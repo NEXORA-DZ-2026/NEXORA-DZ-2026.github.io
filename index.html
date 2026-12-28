@@ -720,6 +720,12 @@ main{padding-bottom:22px}
 .nx-chat-inbox .nx-inbox-top h2{font-size:23px!important;}
 .nx-chat-inbox .nx-inbox-tools{gap:6px!important;}
 .nx-chat-inbox .nx-inbox-tools button{width:31px!important;height:31px!important;min-width:31px!important;padding:0!important;border:1px solid var(--line)!important;border-radius:9px!important;background:var(--card)!important;font-size:17px!important;display:grid!important;place-items:center!important;}
+
+/* Home feed: stack every post and video with zero blank gap between cards */
+#postsList{display:flex!important;flex-direction:column!important;gap:0!important;row-gap:0!important;margin:0!important;padding:0!important;}
+#postsList>.post-card{display:block!important;margin:0!important;margin-block:0!important;padding:0 2px!important;border:0!important;border-radius:0!important;box-shadow:none!important;}
+#postsList>.post-card+.post-card{margin-top:0!important;padding-top:0!important;border-top:0!important;}
+#postsList>.post-card .post-media{margin-top:0!important;border-radius:0!important;}
 </style>
 </head>
 <body>
