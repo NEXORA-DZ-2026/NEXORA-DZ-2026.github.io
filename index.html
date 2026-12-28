@@ -581,13 +581,14 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 .nx-chat-home .nx-chat-online-toggle.is-off{background:#7b8492}
 .nx-chat-home .chat-person.is-add .chat-heart{margin-top:-1px}
 
-/* Unified NEXORA section buttons: purple fill with a clear black outline. */
-main button,.modal-card button,.drawer-menu button,.nx-chat-home button{background:linear-gradient(135deg,#8b4de0,#7134c5)!important;color:#fff!important;border:1.5px solid #111!important;border-radius:11px!important;box-shadow:0 2px 5px #0002!important}
-main button:disabled,.modal-card button:disabled,.drawer-menu button:disabled,.nx-chat-home button:disabled{opacity:.55}
-main button.danger,.modal-card button.danger{background:#7134c5!important;color:#fff!important}
-main button:active,.modal-card button:active,.drawer-menu button:active,.nx-chat-home button:active{filter:brightness(.92);transform:translateY(1px)}
-/* Preserve icon-only navigation and circular utility controls. */
-main .circle,main .drawer-close,.modal-card .close,.nx-chat-home .chat-person{box-shadow:none!important}
+/* Opened section panels use purple surfaces with a black outline; controls remain independent. */
+#otherPage>.card{background:linear-gradient(145deg,#8245d2,#6930b2)!important;border:2px solid #111!important;color:#fff!important;box-shadow:0 5px 16px #0003!important}
+#otherPage>.card>.section-title{color:#fff!important}
+#otherContent{color:#fff!important}
+#otherContent>.card,#otherContent .nxj-form,#otherContent .nxj-job,#otherContent .nxj-category,#otherContent .nxj-empty,#otherContent .nl-panel,#otherContent .chat-people-card{background:linear-gradient(145deg,#8245d2,#6930b2)!important;border:2px solid #111!important;color:#fff!important;box-shadow:0 3px 12px #0002!important}
+#otherContent .muted,#otherContent small,#otherContent label,#otherContent p{color:#f3eaff}
+#otherContent input,#otherContent textarea,#otherContent select{background:#fff!important;color:#241631!important;border:1px solid #111!important}
+#otherContent button{border:1px solid #111!important}
 </style>
 </head>
 <body>
