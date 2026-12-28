@@ -2001,7 +2001,26 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    const filtered=stores.filter(st=>[st.store_name,st.shop_address,st.trade_type,st.business_type].join(" ").toLowerCase().includes(term)||products.some(p=>p.merchant_id===st.id&&[p.title,p.description,p.category].join(" ").toLowerCase().includes(term)));
    if(!filtered.length){list.innerHTML='<div class="nx-delivery-card nx-muted">لا توجد متاجر أو منتجات مطابقة حالياً.</div>';return}
    for(const st of filtered){
-    const card=document.createElement("section");card.className="nx-delivery-card";const heading=document.createElement("h3");heading.textContent="🏪 "+st.store_name;const info=document.createElement("p");info.className="nx-muted";info.textContent=[st.trade_type,st.shop_address].filter(Boolean).join(" • ");const desc=document.createElement("p");desc.textContent=st.store_description||"";card.append(heading,info,desc);
+    const card=document.createElement("section");card.className="nx-delivery-card nx-store-card";
+    const coverThemes={
+     store:{icon:"🏬",label:"محل تجاري",bg:"linear-gradient(120deg,#173b66,#367fbd,#8cc8e8)"},
+     ecommerce:{icon:"🛍️",label:"تجارة إلكترونية",bg:"linear-gradient(120deg,#43206f,#8a4fc4,#d2a3f2)"},
+     cafe:{icon:"☕",label:"مقهى",bg:"linear-gradient(120deg,#59351f,#a96b3d,#e7bd83)"},
+     restaurant:{icon:"🍽️",label:"مطعم",bg:"linear-gradient(120deg,#762c26,#cf6043,#f2b36c)"},
+     grocery:{icon:"🥬",label:"مواد غذائية",bg:"linear-gradient(120deg,#14583d,#3c9a68,#a9d77a)"},
+     electronics:{icon:"💻",label:"إلكترونيات",bg:"linear-gradient(120deg,#172d50,#3769a6,#8bb8e9)"},
+     other:{icon:"🏪",label:"نشاط تجاري",bg:"linear-gradient(120deg,#374151,#64748b,#cbd5e1)"}
+    };
+    const theme=coverThemes[st.business_type]||coverThemes.other;
+    const cover=document.createElement("div");cover.className="nx-store-cover";
+    cover.style.cssText="height:142px;margin:-16px -16px 14px;border-radius:14px 14px 10px 10px;display:flex;align-items:center;justify-content:space-between;padding:18px 22px;overflow:hidden;position:relative;background:"+theme.bg+";color:#fff;box-shadow:inset 0 -35px 55px #0002";
+    const coverText=document.createElement("div");coverText.style.cssText="position:relative;z-index:1;min-width:0";
+    const coverTag=document.createElement("span");coverTag.textContent=theme.label;coverTag.style.cssText="display:inline-block;padding:5px 10px;border-radius:20px;background:#ffffff30;border:1px solid #ffffff55;font-size:12px;margin-bottom:9px";
+    const coverName=document.createElement("div");coverName.textContent=st.store_name||"متجر NEXORA";coverName.style.cssText="font-size:21px;font-weight:800;text-shadow:0 2px 8px #0005;max-width:220px;overflow:hidden;text-overflow:ellipsis";
+    const coverIcon=document.createElement("div");coverIcon.textContent=theme.icon;coverIcon.style.cssText="font-size:64px;line-height:1;filter:drop-shadow(0 5px 8px #0004);position:relative;z-index:1";
+    const decor=document.createElement("div");decor.style.cssText="position:absolute;width:190px;height:190px;border:1px solid #ffffff35;border-radius:50%;left:-55px;top:-85px;box-shadow:0 0 0 22px #ffffff0c,0 0 0 46px #ffffff0a";
+    coverText.append(coverTag,coverName);cover.append(decor,coverText,coverIcon);
+    const heading=document.createElement("h3");heading.textContent="🏪 "+st.store_name;const info=document.createElement("p");info.className="nx-muted";info.textContent=[st.trade_type,st.shop_address].filter(Boolean).join(" • ");const desc=document.createElement("p");desc.textContent=st.store_description||"";card.append(cover,heading,info,desc);
     const items=products.filter(p=>p.merchant_id===st.id&&(!term||[p.title,p.description,p.category,st.store_name].join(" ").toLowerCase().includes(term)));
     if(!items.length){const empty=document.createElement("p");empty.className="nx-muted";empty.textContent="لا توجد منتجات منشورة حالياً.";card.append(empty)}
     for(const p of items){
