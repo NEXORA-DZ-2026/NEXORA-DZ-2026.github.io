@@ -2636,12 +2636,12 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>NEXORA Delivery</h3><p>اختر أحد الأقسام الرئيسية لفتح مجلداته.</p></div><div class="nx-delivery-cover-grid" id="nxDeliveryHomeCovers"></div></div>';
   const grid=el("nxDeliveryHomeCovers");
   const cards=[
+   ...(owner?[["admin","مالك التطبيق","لوحة إدارة NEXORA Delivery وملفاتها ومجلداتها","admin"]]:[]),
    ["send","توصيل الطرود","إرسال الطرود واستلامها","services"],
-    ["shop","اقضيلي","خدمة قضاء وشراء الأغراض","aqdili"],
+   ["shop","اقضيلي","خدمة قضاء وشراء الأغراض","aqdili"],
    ["member","طلب العضوية","طلب عضوية التاجر ومتابعة حساب التاجر","membership"],
    ["courier","طلب العمل كمندوب ديليفري","التسجيل كمندوب وفتح مجلدات حسابك بعد الموافقة","courierWork"]
   ];
-  if(owner)cards.push(["admin","مالك التطبيق","لوحة إدارة NEXORA Delivery وملفاتها ومجلداتها","admin"]);
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
  }
