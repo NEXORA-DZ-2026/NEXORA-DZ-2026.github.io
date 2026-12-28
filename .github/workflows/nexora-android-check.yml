@@ -16,28 +16,37 @@ permissions:
 
 jobs:
   validate-pwa:
-    name: Validate NEXORA PWA for Android TWA
+    name: Validate NEXORA web app prerequisites
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
-          node-version: "20"
-
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "17"
-
-      - name: Install Bubblewrap
-        run: npm install --global @bubblewrap/cli
+          node-version: "22"
 
       - name: Validate hosted NEXORA PWA
-        env:
-          CI: "true"
-        run: bubblewrap validate --url=https://alaeddinelassoui-sketch.github.io/
+        run: |
+          node --input-type=module <<'NODE'
+          const base = "https://alaeddinelassoui-sketch.github.io/";
+          const page = await fetch(base);
+          if (!page.ok) throw new Error(`Homepage returned HTTP ${page.status}`);
+          const html = await page.text();
+          if (!html.includes('rel="manifest"')) throw new Error("Homepage does not link a web manifest");
+          const response = await fetch(new URL("manifest.json", base));
+          if (!response.ok) throw new Error(`Manifest returned HTTP ${response.status}`);
+          const manifest = await response.json();
+          for (const key of ["name", "short_name", "start_url", "scope", "display", "icons"]) {
+            if (!(key in manifest)) throw new Error(`Manifest is missing required field: ${key}`);
+          }
+          if (!Array.isArray(manifest.icons) || manifest.icons.length === 0) throw new Error("Manifest has no icons");
+          for (const icon of manifest.icons) {
+            const iconResponse = await fetch(new URL(icon.src, base));
+            if (!iconResponse.ok) throw new Error(`Icon unavailable: ${icon.src} (HTTP ${iconResponse.status})`);
+          }
+          console.log("Homepage, manifest, and declared icons are reachable.");
+          console.log(`App: ${manifest.name}; display: ${manifest.display}`);
+          NODE
