@@ -1020,11 +1020,25 @@ function nexoraStartLiveSounds(){
   }).subscribe();
 }
 
-let NEXORA_LOCALE=(localStorage.getItem("nexora-preferred-language")||((navigator.languages&&navigator.languages[0])||navigator.language||"ar").split("-")[0]||"ar");
+function nexoraLocaleTag(language,country){
+ const lang=language||"ar";
+ const defaults={ar:"ar-DZ",fr:"fr-FR",en:"en-US"};
+ const countryLocales={DZ:{ar:"ar-DZ",fr:"fr-DZ",en:"en-US"},MA:{ar:"ar-MA",fr:"fr-MA",en:"en-US"},TN:{ar:"ar-TN",fr:"fr-TN",en:"en-US"},EG:{ar:"ar-EG",fr:"fr-FR",en:"en-US"},SA:{ar:"ar-SA",fr:"fr-FR",en:"en-US"},AE:{ar:"ar-AE",fr:"fr-FR",en:"en-US"},TR:{ar:"ar",fr:"fr-FR",en:"en-US"},FR:{ar:"ar",fr:"fr-FR",en:"en-US"},DE:{ar:"ar",fr:"fr-FR",en:"en-US"},ES:{ar:"ar",fr:"fr-FR",en:"en-US"},IT:{ar:"ar",fr:"fr-FR",en:"en-US"},PT:{ar:"ar",fr:"fr-FR",en:"en-US"},GB:{ar:"ar",fr:"fr-FR",en:"en-GB"},US:{ar:"ar",fr:"fr-FR",en:"en-US"},CA:{ar:"ar",fr:"fr-CA",en:"en-CA"},AU:{ar:"ar",fr:"fr-FR",en:"en-AU"},JP:{ar:"ar",fr:"fr-FR",en:"en-US"}};
+ return (countryLocales[country]&&countryLocales[country][lang])||defaults[lang]||"ar";
+}
+let NEXORA_LOCALE=nexoraLocaleTag(localStorage.getItem("nexora-preferred-language")||"ar",localStorage.getItem("nexora-preferred-country")||"DZ");
+function nexoraApplyLocale(language,country){
+ const lang=language||"ar";
+ NEXORA_LOCALE=nexoraLocaleTag(lang,country||"DZ");
+ document.documentElement.lang=NEXORA_LOCALE;
+ document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ const ogLocale=document.querySelector('meta[property="og:locale"]');
+ if(ogLocale)ogLocale.content=lang==="ar"?"ar_AR":lang==="fr"?"fr_FR":"en_US";
+}
 function nexoraFormatDate(value,options={}){if(!value)return "";const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))return "";try{return new Intl.DateTimeFormat(NEXORA_LOCALE,options).format(date)}catch(e){return date.toLocaleString()}}
 function nexoraFormatNumber(value,options={}){const number=Number(value);if(!Number.isFinite(number))return "0";try{return new Intl.NumberFormat(NEXORA_LOCALE,options).format(number)}catch(e){return String(number)}}
 function nexoraFormatCurrency(value,currency){const amount=Number(value);if(!Number.isFinite(amount))return "—";const code=currency||localStorage.getItem("nexora-preferred-currency")||"DZD";try{return new Intl.NumberFormat(NEXORA_LOCALE,{style:"currency",currency:code,maximumFractionDigits:2}).format(amount)}catch(e){return nexoraFormatNumber(amount)+" "+code}}
-function nexoraInitRegionalPreferences(){const country=el("nxPreferredCountry"),language=el("nxPreferredLanguage"),currency=el("nxPreferredCurrency"),preview=el("nxRegionalPreview"),message=el("nxRegionalMessage");if(!country||!language||!currency)return;country.value=localStorage.getItem("nexora-preferred-country")||"DZ";language.value=localStorage.getItem("nexora-preferred-language")||"ar";currency.value=localStorage.getItem("nexora-preferred-currency")||"DZD";const update=()=>{NEXORA_LOCALE=language.value;try{localStorage.setItem("nexora-preferred-country",country.value);localStorage.setItem("nexora-preferred-language",language.value);localStorage.setItem("nexora-preferred-currency",currency.value)}catch(e){}if(preview)preview.textContent="معاينة: "+nexoraFormatDate(new Date(),{dateStyle:"long"})+" · "+nexoraFormatNumber(1234567.89)+" · "+nexoraFormatCurrency(1234.56,currency.value);if(message)message.textContent="تم حفظ تفضيلات البلد واللغة والعملة على هذا الجهاز."};if(!country.dataset.nxBound){[country,language,currency].forEach(control=>control.addEventListener("change",update));country.dataset.nxBound="1"}update()}
+function nexoraInitRegionalPreferences(){const country=el("nxPreferredCountry"),language=el("nxPreferredLanguage"),currency=el("nxPreferredCurrency"),preview=el("nxRegionalPreview"),message=el("nxRegionalMessage");if(!country||!language||!currency)return;country.value=localStorage.getItem("nexora-preferred-country")||"DZ";language.value=localStorage.getItem("nexora-preferred-language")||"ar";currency.value=localStorage.getItem("nexora-preferred-currency")||"DZD";const update=()=>{nexoraApplyLocale(language.value,country.value);try{localStorage.setItem("nexora-preferred-country",country.value);localStorage.setItem("nexora-preferred-language",language.value);localStorage.setItem("nexora-preferred-currency",currency.value)}catch(e){}if(preview)preview.textContent="معاينة: "+nexoraFormatDate(new Date(),{dateStyle:"long"})+" · "+nexoraFormatNumber(1234567.89)+" · "+nexoraFormatCurrency(1234.56,currency.value);if(message)message.textContent="تم حفظ تفضيلات البلد واللغة والعملة على هذا الجهاز."};if(!country.dataset.nxBound){[country,language,currency].forEach(control=>control.addEventListener("change",update));country.dataset.nxBound="1"}update()}
 const el=id=>document.getElementById(id);
 let currentUser=null,currentProfile={},selectedPostFile=null,selectedPostFiles=[],selectedPostMusic=null,selectedAvatarFile=null,storyFiles=[],storyRecords=[],activeStoryIndex=0;
 let nxCourierLocationWatch=null,nxCourierLocationHeartbeat=null,nxCourierLocationLastSent=0,nxCourierMapRefreshTimer=null;
