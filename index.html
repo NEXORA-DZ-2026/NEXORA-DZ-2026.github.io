@@ -1514,7 +1514,7 @@ async function renderNexoraJobs(box){
  const hero=document.createElement("div");hero.className="nxj-hero";hero.innerHTML="<h2>💼 NEXORA Jobs</h2><p>فرص العمل والبحث عن العمال في مكان واحد. جميع المهن متاحة للنساء والرجال، وإدارة NEXORA تحمي بيانات الاتصال للطرفين.</p>";
  const actions=document.createElement("div");actions.className="nxj-actions";
  actions.innerHTML='<button type="button" class="nxj-action seek" data-mode="seek"><span class="art">🧑‍🔧👩‍🍳</span><strong>أبحث عن عمل</strong><small>أنشئ ملفك المهني وتقدم للفرص المناسبة بسرية.</small></button><button type="button" class="nxj-action hire" data-mode="hire"><span class="art">👨‍💼👩‍💼</span><strong>أبحث عن عامل</strong><small>انشر فرصة عمل وحدد الشروط التي تحتاجها.</small></button>';
- const catHead=document.createElement("div");catHead.className="nxj-section-head";catHead.innerHTML="<h3>مجالات العمل</h3><span class="muted">كل المهن مرحب بها</span>";
+ const catHead=document.createElement("div");catHead.className="nxj-section-head";catHead.innerHTML='<h3>مجالات العمل</h3><span class="muted">كل المهن مرحب بها</span>';
  const cats=document.createElement("div");cats.className="nxj-categories";cats.innerHTML=nxJobsCategories.map(c=>'<div class="nxj-category"><div class="art">'+c[0]+'</div><strong>'+nxJobsEsc(c[1])+'</strong><small>'+nxJobsEsc(c[2])+'</small></div>').join("");
  const content=document.createElement("div");content.id="nxJobsContent";
  box.append(hero,actions,catHead,cats,content);
