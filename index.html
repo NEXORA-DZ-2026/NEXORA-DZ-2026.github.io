@@ -2209,7 +2209,8 @@ async function renderNexoraJobs(box){
  const content=document.createElement("div");content.id="nxJobsContent";
  box.append(hero,actions,categoryFolder,content);
  function nxJobsOpenFolder(target,kind){
-  target.innerHTML="";
+  hero.hidden=true;actions.hidden=true;categoryFolder.hidden=true;
+  target.hidden=false;target.innerHTML="";
   const back=document.createElement("button");back.className="nxj-back";back.textContent="← العودة إلى ملفات الوظائف";back.onclick=()=>renderNexoraJobs(el("otherContent"));target.append(back);
   const heading=document.createElement("div");heading.className="nxj-section-head";heading.innerHTML=kind==="seek"?"<h3>🧑‍🔧 ملف البحث عن عمل</h3>":"<h3>🏪 ملف البحث عن عامل</h3>";target.append(heading);
   const covers=document.createElement("div");covers.className="nxj-feed-covers";
