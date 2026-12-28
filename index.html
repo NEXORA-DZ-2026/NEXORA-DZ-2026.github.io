@@ -2458,11 +2458,11 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   (isDeliveryStaff?nxDeliveryTabButton("staff","خانة الموظفين",tab==="staff"):"")+
   (staff?.can_manage_merchants?nxDeliveryTabButton("marketplaceAdmin","طلبات المتاجر",tab==="marketplaceAdmin"):"")+
   (isMerchant?nxDeliveryTabButton("merchant","حساب التاجر",tab==="merchant"):"")+
-  nxDeliveryTabButton("services","الخدمات",tab==="services")+
-  nxDeliveryTabButton("customer","طلباتي",tab==="customer")+
-  nxDeliveryTabButton("new","طلب جديد",tab==="new")+
-  (!isCourier&&!owner?nxDeliveryTabButton("join","التسجيل كمندوب",false):"")+
-  (!owner&&!isMerchant?nxDeliveryTabButton("merchantApply",merchant?.status==="pending"?"طلب التاجر قيد المراجعة":"التسجيل كتاجر",tab==="merchantApply"):"")+
+  (owner?nxDeliveryTabButton("services","توصيل الطرود",tab==="services"):"")+
+  (owner?nxDeliveryTabButton("customer","طلباتي",tab==="customer"):"")+
+  (owner?nxDeliveryTabButton("new","طلب جديد",tab==="new"):"")+
+  (owner?nxDeliveryTabButton("join","طلبات المندوبين",tab==="join"):"")+
+  (owner?nxDeliveryTabButton("merchantApply","طلبات التجار",tab==="merchantApply"):"")+
   (standaloneStores?"":'</div>')+'<button type="button" class="nx-delivery-back" id="nxDeliveryBack" hidden>‹ العودة إلى الأقسام الرئيسية</button><div id="nxDeliveryBody"></div></div>';
  const body=el("nxDeliveryBody");
  function nxServiceIllustration(kind){
@@ -2597,29 +2597,34 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   return '<button type="button" class="nx-delivery-cover" data-cover-route="'+route+'"><span class="nx-delivery-cover-art">'+nxServiceIllustration(kind)+'</span><span class="nx-delivery-cover-shade"></span><span class="nx-delivery-cover-copy"><strong>'+title+'</strong><small>'+description+'</small><em>NEXORA</em></span><span class="nx-delivery-cover-arrow">‹</span></button>';
  }
  async function renderDeliveryHome(){
-  body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>أقسام NEXORA Delivery</h3><p>اختر القسم للدخول إلى فروعه وخدماته.</p></div><div class="nx-delivery-cover-grid" id="nxDeliveryHomeCovers"></div></div>';
+  body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>NEXORA Delivery</h3><p>اختر أحد الأقسام الرئيسية لفتح مجلداته.</p></div><div class="nx-delivery-cover-grid" id="nxDeliveryHomeCovers"></div></div>';
   const grid=el("nxDeliveryHomeCovers");
   const cards=[
-   ["send","توصيل الطرود","إرسال الطرود والشراء وتتبعها","services"],
-   ["receive","طلباتي وتتبعها","متابعة جميع الطلبات والطرود","customer"],
-   ["stores","متاجر NEXORA","تصفح المتاجر والمنتجات وطلب الشراء","stores"],
-   ...((!owner&&(!isCourier||!isMerchant))?[["member","طلب العضوية","الانضمام كمندوب أو تاجر ومتابعة الطلب","membership"]]:[])
+   ["send","توصيل الطرود","إرسال الطرود واستلامها وطلب شراء غرض","services"],
+   ["member","طلب العضوية","طلب عضوية التاجر ومتابعة حساب التاجر","membership"],
+   ["courier","طلب العمل كمندوب ديليفري","التسجيل كمندوب وفتح مجلدات حسابك بعد الموافقة","courierWork"]
   ];
-  if(isCourier)cards.push(["courier","حساب المندوب","الطلبات المسندة وسجل التوصيل","courier"]);
-  if(isMerchant)cards.push(["merchant","حساب التاجر","إدارة المتجر والمنتجات والطلبات","merchant"]);
-  if(isDeliveryStaff)cards.push(["staff","الموظفون","مهام وصلاحيات فريق العمل الممنوحة لك","staff"]);
-  if(owner||staff?.can_manage_merchants)cards.push(["merchant","إدارة طلبات المتاجر","مراجعة طلبات المتاجر وتحويلها للتوصيل","marketplaceAdmin"]);
-  if(owner)cards.push(["admin","الإدارة","إدارة الطلبات والمندوبين والموظفين والإعدادات","admin"]);
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
  }
  async function renderDeliveryMembership(){
-  body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>طلب العضوية</h3><p>اختر نوع العضوية لعرض فروعها وإرسال طلبك.</p></div><div class="nx-delivery-cover-grid" id="nxMembershipCovers"></div></div>';
+  body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>طلب العضوية</h3><p>مجلد عضوية التاجر وإدارة المتجر.</p></div><div class="nx-delivery-cover-grid" id="nxMembershipCovers"></div></div>';
   const grid=el("nxMembershipCovers");
-  if(!isCourier&&!owner)grid.insertAdjacentHTML("beforeend",nxDeliveryCover("courier","طلب عضوية مندوب","التسجيل للعمل ضمن فريق التوصيل","join"));
-  if(!isMerchant&&!owner)grid.insertAdjacentHTML("beforeend",nxDeliveryCover("merchant","طلب عضوية تاجر","التسجيل كتاجر أو صاحب مشروع","merchantApply"));
-  if(isCourier)grid.insertAdjacentHTML("beforeend",nxDeliveryCover("courier","حساب المندوب","أنت مسجل كمندوب بالفعل","courier"));
+  if(!isMerchant&&!owner)grid.insertAdjacentHTML("beforeend",nxDeliveryCover("merchant","استمارة عضوية تاجر","التسجيل كتاجر أو صاحب مشروع","merchantApply"));
   if(isMerchant)grid.insertAdjacentHTML("beforeend",nxDeliveryCover("merchant","حساب التاجر","الدخول إلى لوحة متجرك","merchant"));
+  grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
+ }
+ async function renderCourierWorkHome(){
+  const {data:approvedCourier,error}=await db.from("nexora_delivery_couriers").select("id").eq("user_id",currentUser.id).maybeSingle();
+  if(error){body.innerHTML='<div class="nx-delivery-card">تعذر التحقق من حالة اعتماد حساب المندوب: '+nxDeliveryEsc(error.message)+'</div>';return}
+  if(approvedCourier){
+   await renderCourierPanel();
+   nxWrapCurrentPanel("حساب المندوب","courier");
+   return;
+  }
+  body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>طلب العمل كمندوب ديليفري</h3><p>افتح مجلد الاستمارة لتسجيل طلب الانضمام. بعد الموافقة سيظهر حساب المندوب بدلاً منها.</p></div><div class="nx-delivery-cover-grid" id="nxCourierWorkCovers"></div></div>';
+  const grid=el("nxCourierWorkCovers");
+  grid.insertAdjacentHTML("beforeend",nxDeliveryCover("courier","استمارة التسجيل","تقديم طلب العمل كمندوب ديليفري","join"));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
  }
  async function renderDeliveryServices(){
@@ -2692,6 +2697,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   const back=el("nxDeliveryBack");if(back)back.hidden=next==="home";
   if(next==="home"){await renderDeliveryHome();return}
   if(next==="membership"){await renderDeliveryMembership();return}
+  if(next==="courierWork"){await renderCourierWorkHome();return}
   if(next==="stores"){await renderMarketplaceStores();return}
   if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxWrapCurrentPanel("إدارة طلبات المتاجر","merchant");return}
   if(next==="services"){await renderDeliveryServices();return}
