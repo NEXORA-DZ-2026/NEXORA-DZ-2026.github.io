@@ -727,13 +727,19 @@ main{padding-bottom:22px}
 #postsList>.post-card+.post-card{margin-top:0!important;padding-top:0!important;border-top:0!important;}
 #postsList>.post-card .post-media{margin-top:0!important;border-radius:0!important;}
 
-/* Home feed posts and videos use a centered portrait column, not full-screen width */
-#postsList>.post-card{width:min(100%,390px)!important;max-width:390px!important;margin-left:auto!important;margin-right:auto!important;padding:0!important;}
-#postsList>.post-card .post-media{display:block;width:100%!important;max-width:100%!important;aspect-ratio:4/5!important;max-height:520px!important;object-fit:cover!important;border-radius:10px!important;}
-#postsList>.post-card video.post-media{aspect-ratio:9/16!important;max-height:560px!important;object-fit:cover!important;background:#000!important;}
-#postsList>.post-card .post-image-gallery{width:100%!important;overflow:hidden;border-radius:10px!important;}
-#postsList>.post-card .post-image-gallery .post-media{aspect-ratio:4/5!important;max-height:360px!important;}
-@media(max-width:430px){#postsList>.post-card{width:calc(100% - 28px)!important;max-width:390px!important;}}
+/* Home feed: edge-to-edge posts with no side gutters or gaps */
+#homePage #postsList{width:calc(100% + 22px)!important;margin-inline:-11px!important;padding:0!important;gap:0!important;row-gap:0!important;}
+#homePage #postsList>.post-card{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:hidden!important;}
+#homePage #postsList>.post-card+.post-card{margin:0!important;padding:0!important;border:0!important;}
+#homePage #postsList>.post-card .post-content{padding:0 11px!important;margin:10px 0!important;}
+#homePage #postsList>.post-card .post-head,
+#homePage #postsList>.post-card .post-reaction-bar,
+#homePage #postsList>.post-card .post-actions{margin-inline:11px!important;}
+#homePage #postsList>.post-card .post-media{display:block;width:100%!important;max-width:100%!important;aspect-ratio:4/5!important;max-height:520px!important;object-fit:cover!important;border-radius:0!important;margin:0!important;}
+#homePage #postsList>.post-card video.post-media{aspect-ratio:9/16!important;max-height:560px!important;object-fit:cover!important;background:#000!important;}
+#homePage #postsList>.post-card .post-image-gallery{display:grid!important;width:100%!important;gap:0!important;overflow:hidden;border-radius:0!important;}
+#homePage #postsList>.post-card .post-image-gallery .post-media{aspect-ratio:4/5!important;max-height:520px!important;}
+
 </style>
 </head>
 <body>
