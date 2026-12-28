@@ -476,18 +476,21 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 #app.hidden .nexora-home-refresh{display:none}
 @supports(padding-bottom:env(safe-area-inset-bottom)){.nexora-home-refresh{bottom:calc(16px + env(safe-area-inset-bottom))}}
 
-/* Header rebuilt with independent search and action containers. */
-.top{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:7px!important;padding:8px 10px!important}
-.menu-button{grid-column:1!important;grid-row:1!important;justify-self:start!important}
-.brand-wrap{grid-column:2!important;grid-row:1!important;justify-self:end!important;text-align:right!important}
-.top-actions{grid-column:1!important;grid-row:2!important;display:flex!important;min-width:0!important;width:100%!important}
-.top-actions .search{width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
-.top-quick-actions{grid-column:2!important;grid-row:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-width:0!important;overflow:visible!important}
-.top-quick-actions>button.circle,.top-quick-actions>.nx-top-more-wrap{display:flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}
-.top-quick-actions>.nx-top-more-wrap .circle{width:40px!important;height:40px!important}
-.nav{width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
-.nav button{flex:0 0 16.6667%!important;min-width:48px!important}
-@media(max-width:380px){.top-quick-actions{gap:3px!important}.top-quick-actions>button.circle,.top-quick-actions>.nx-top-more-wrap{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}}
+/* Keep the complete header on one horizontal bar on phones. */
+@media(max-width:600px){
+  .top{display:grid!important;grid-template-columns:36px auto minmax(52px,1fr) auto!important;grid-template-rows:42px!important;align-items:center!important;column-gap:5px!important;row-gap:0!important;padding:6px 8px!important}
+  .menu-button{grid-column:1!important;grid-row:1!important;width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important;justify-self:start!important}
+  .brand-wrap{grid-column:2!important;grid-row:1!important;justify-self:center!important;text-align:center!important;white-space:nowrap!important}
+  .brand-tagline{display:none!important}
+  .top-actions{grid-column:3!important;grid-row:1!important;display:flex!important;min-width:0!important;width:100%!important}
+  .top-actions .search{width:100%!important;min-width:0!important;max-width:none!important;height:36px!important;box-sizing:border-box!important;padding-inline:7px!important;font-size:12px!important}
+  .top-quick-actions{grid-column:4!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:3px!important;min-width:0!important;overflow:visible!important}
+  .top-quick-actions>button.circle,.top-quick-actions>.nx-top-more-wrap{display:flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:34px!important;min-height:34px!important}
+  .top-quick-actions>.nx-top-more-wrap .circle{width:32px!important;height:34px!important;min-width:32px!important}
+  .nav{grid-column:1 / -1!important;width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
+  .nav button{flex:0 0 16.6667%!important;min-width:48px!important}
+}
+
 </style>
 </head>
 <body>
