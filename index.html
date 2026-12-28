@@ -3243,27 +3243,83 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   else{const r=reportRows?.[0]||{};const summary=document.createElement("p");summary.textContent="إجمالي الطلبات: "+(r.total_orders??0)+" • تم تسليمها: "+(r.delivered_orders??0)+" • متوسط التقييم: "+(r.rating_count?Number(r.average_rating||0).toFixed(1)+"/5":"لا توجد تقييمات بعد")+" • عدد التقييمات: "+(r.rating_count??0);reportCard.append(summary)}
   const onlineCount=(couriers||[]).filter(c=>c.status==="active"&&c.is_online).length;const onlineLabel=document.createElement("p");onlineLabel.className="nx-muted";onlineLabel.textContent="المندوبون النشطون: "+(couriers||[]).filter(c=>c.status==="active").length+" • المتصلون الآن: "+onlineCount+" • طلبات انضمام قيد المراجعة: "+(apps||[]).filter(a=>a.status==="pending").length;reportCard.append(onlineLabel);body.append(reportCard);
   await renderMarketplaceOwnerPanel();
-  const staffPanel=document.createElement("div");staffPanel.className="nx-delivery-card";
-  const staffTitle=document.createElement("h3");staffTitle.textContent="إضافة موظف وتحديد صلاحياته";staffPanel.append(staffTitle);
-  const staffHint=document.createElement("p");staffHint.className="nx-muted";staffHint.textContent="أدخل معرّف حساب الشخص الذي اخترته بنفسك، ثم حدد صلاحياته.";staffPanel.append(staffHint);
-  const staffId=document.createElement("input");staffId.className="field";staffId.placeholder="UUID حساب الموظف";staffPanel.append(staffId);
   const permissionNames=[["can_view_orders","مشاهدة الطلبات"],["can_manage_orders","إدارة الطلبات"],["can_view_customer_data","مشاهدة بيانات الزبائن"],["can_manage_couriers","إدارة المندوبين"],["can_assign_couriers","تعيين المندوبين"],["can_manage_prices","إدارة الأسعار"],["can_view_reports","مشاهدة التقارير"],["can_manage_settings","إدارة الإعدادات"],["can_manage_staff","إدارة الموظفين"],["can_manage_complaints","إدارة الشكاوى"],["can_reply_to_customers","مراسلة الزبائن"],["can_view_courier_history","مشاهدة سجل التوصيلات"],["can_confirm_cash","تأكيد استلام المبالغ النقدية"],["can_manage_merchants","إدارة التجار"],["can_view_courier_locations","مشاهدة مواقع المندوبين"],["can_receive_payment_notifications","إشعارات الدفع التفصيلية"],["can_manage_jobs","الإشراف على طلبات العمل والبحث عن عمل"]];
-  const permissionInputs={};const permissionBox=document.createElement("div");permissionBox.className="nx-delivery-grid";
-  permissionNames.forEach(([key,label])=>{const wrap=document.createElement("label");const check=document.createElement("input");check.type="checkbox";permissionInputs[key]=check;wrap.append(check,document.createTextNode(" "+label));permissionBox.append(wrap)});staffPanel.append(permissionBox);
-  const staffSave=document.createElement("button");staffSave.className="primary";staffSave.textContent="حفظ صلاحيات الموظف";staffSave.disabled=true;staffPanel.append(staffSave);
-  const staffMsg=document.createElement("p");staffMsg.className="message";staffPanel.append(staffMsg);
   let staffRows=[];
-  staffSave.onclick=async()=>{const uid=staffId.value.trim();if(!/^[0-9a-f-]{36}$/i.test(uid)){staffMsg.textContent="أدخل UUID صحيحاً.";return}const existing=(staffRows||[]).find(x=>x.user_id===uid);const record={user_id:uid,is_active:existing?existing.is_active:true};Object.entries(permissionInputs).forEach(([key,input])=>record[key]=input.checked);staffSave.disabled=true;const {error}=await db.from("nexora_delivery_staff").upsert(record,{onConflict:"user_id"});staffMsg.textContent=error?"تعذر الحفظ: "+error.message:"تم حفظ صلاحيات الموظف.";staffSave.disabled=false};
-  body.insertBefore(staffPanel,body.firstChild);
-  const staffManagement=document.createElement("div");staffManagement.className="nx-delivery-card";
-  const staffManagementTitle=document.createElement("h3");staffManagementTitle.textContent="الموظفون وصلاحياتهم";staffManagement.append(staffManagementTitle);
-  const staffManagementHint=document.createElement("p");staffManagementHint.className="nx-muted";staffManagementHint.textContent="يمكنك إيقاف موظف دون حذف سجله، وإعادة تفعيله عند الحاجة.";staffManagement.append(staffManagementHint);
   const {data:loadedStaffRows,error:staffRowsError}=await db.from("nexora_delivery_staff").select("*").order("created_at",{ascending:false});
-  staffRows=loadedStaffRows||[];staffSave.disabled=false;
+  staffRows=loadedStaffRows||[];
+  const staffWorkspace=document.createElement("div");staffWorkspace.className="nx-delivery-card";
+  const staffHome=document.createElement("div");staffHome.className="nx-delivery-home";
+  const staffIntro=document.createElement("div");staffIntro.className="nx-delivery-home-intro";
+  const staffHeading=document.createElement("h3");staffHeading.textContent="إدارة الموظفين";const staffDescription=document.createElement("p");staffDescription.className="nx-muted";staffDescription.textContent="اختر الغلاف المطلوب، ثم انتقل إلى الصفحة الكاملة لإتمام المهمة.";staffIntro.append(staffHeading,staffDescription);
+  const staffGrid=document.createElement("div");staffGrid.className="nx-delivery-cover-grid";
+  const staffPage=document.createElement("div");staffPage.className="nx-delivery-home hidden";
+  staffHome.append(staffIntro,staffGrid);staffWorkspace.append(staffHome,staffPage);
+  function openStaffAdminPage(title,content){
+   staffHome.classList.add("hidden");staffPage.classList.remove("hidden");staffPage.innerHTML="";
+   const back=document.createElement("button");back.type="button";back.className="nx-delivery-back";back.textContent="‹ العودة إلى إدارة الموظفين";back.onclick=()=>{staffPage.classList.add("hidden");staffHome.classList.remove("hidden")};
+   const intro=document.createElement("div");intro.className="nx-delivery-home-intro";const h=document.createElement("h3");h.textContent=title;intro.append(h);staffPage.append(back,intro,content);
+  }
+  function addStaffCover(title,description,action){
+   const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover("staff",title,description,"staffAdmin");
+   const cover=holder.firstElementChild;cover.addEventListener("click",action);staffGrid.append(cover);
+  }
+  const addEmployeePage=document.createElement("div");addEmployeePage.className="nx-delivery-card";
+  const idLabel=document.createElement("label");idLabel.textContent="معرّف حساب الموظف (UUID)";
+  const staffId=document.createElement("input");staffId.className="field";staffId.placeholder="أدخل UUID الحساب";staffId.autocomplete="off";idLabel.append(staffId);
+  const continuePermissions=document.createElement("button");continuePermissions.className="primary";continuePermissions.textContent="الانتقال إلى تحديد الصلاحيات";
+  const staffMsg=document.createElement("p");staffMsg.className="message";addEmployeePage.append(idLabel,continuePermissions,staffMsg);
+  const permissionPage=document.createElement("div");permissionPage.className="nx-delivery-card";
+  const permissionHint=document.createElement("p");permissionHint.className="nx-muted";permissionHint.textContent="اختر الصلاحيات المطلوبة. افتح غلاف كل صلاحية لتفعيلها أو إلغائها.";permissionPage.append(permissionHint);
+  const permissionGrid=document.createElement("div");permissionGrid.className="nx-delivery-cover-grid";permissionPage.append(permissionGrid);
+  const permissionInputs={};
+  permissionNames.forEach(([key,label])=>{
+   const tile=document.createElement("div");tile.className="nx-delivery-card";
+   const toggle=document.createElement("button");toggle.type="button";toggle.className="nx-delivery-cover";toggle.setAttribute("aria-pressed","false");
+   const title=document.createElement("strong");title.textContent=label;
+   const state=document.createElement("span");state.className="nx-muted";state.textContent="غير مفعّلة";
+   toggle.append(title,state);
+   const check=document.createElement("input");check.type="checkbox";check.hidden=true;permissionInputs[key]=check;
+   const update=()=>{state.textContent=check.checked?"مفعّلة":"غير مفعّلة";toggle.setAttribute("aria-pressed",String(check.checked));toggle.classList.toggle("active",check.checked)};
+   toggle.addEventListener("click",()=>{check.checked=!check.checked;update()});
+   tile.append(toggle,check);permissionGrid.append(tile);
+  });
+  const staffSave=document.createElement("button");staffSave.className="primary";staffSave.textContent="حفظ صلاحيات الموظف";
+  const saveHint=document.createElement("p");saveHint.className="message";permissionPage.append(staffSave,saveHint);
+  continuePermissions.onclick=()=>{
+   const uid=staffId.value.trim();
+   if(!/^[0-9a-f-]{36}$/i.test(uid)){staffMsg.textContent="أدخل UUID صحيحاً.";return}
+   staffMsg.textContent="";openStaffAdminPage("تحديد صلاحيات الموظف",permissionPage);
+  };
+  staffSave.onclick=async()=>{
+   const uid=staffId.value.trim();if(!/^[0-9a-f-]{36}$/i.test(uid)){saveHint.textContent="أدخل UUID صحيحاً أولاً.";return}
+   const existing=staffRows.find(x=>x.user_id===uid);const record={user_id:uid,is_active:existing?existing.is_active:true};
+   Object.entries(permissionInputs).forEach(([key,input])=>record[key]=input.checked);
+   staffSave.disabled=true;const {error}=await db.from("nexora_delivery_staff").upsert(record,{onConflict:"user_id"});
+   saveHint.textContent=error?"تعذر الحفظ: "+error.message:"تم حفظ صلاحيات الموظف بنجاح.";staffSave.disabled=false;
+   if(!error){const refreshed=await db.from("nexora_delivery_staff").select("*").order("created_at",{ascending:false});if(!refreshed.error)staffRows=refreshed.data||[]}
+  };
+  const staffManagement=document.createElement("div");staffManagement.className="nx-delivery-card";
+  const staffManagementTitle=document.createElement("h3");staffManagementTitle.textContent="الموظفون وصلاحياتهم";
+  const staffManagementHint=document.createElement("p");staffManagementHint.className="nx-muted";staffManagementHint.textContent="يمكنك مراجعة الموظفين وتعديل صلاحياتهم أو إيقافهم وإعادة تفعيلهم.";
+  staffManagement.append(staffManagementTitle,staffManagementHint);
   if(staffRowsError){const note=document.createElement("p");note.textContent="تعذر تحميل الموظفين: "+staffRowsError.message;staffManagement.append(note)}
-  else if(!staffRows?.length){const note=document.createElement("p");note.className="nx-muted";note.textContent="لم تتم إضافة موظفين بعد.";staffManagement.append(note)}
-  else for(const member of staffRows){const row=document.createElement("div");row.className="nx-event";const title=document.createElement("strong");title.textContent="حساب موظف: "+member.user_id;const state=document.createElement("p");state.className="nx-muted";state.textContent=member.is_active?"نشط":"موقوف";const perms=permissionNames.filter(([key])=>member[key]===true).map(([,label])=>label);const summary=document.createElement("p");summary.textContent=perms.length?perms.join(" • "):"لا توجد صلاحيات إضافية";const edit=document.createElement("button");edit.className="secondary";edit.textContent="تعديل صلاحيات الموظف";edit.onclick=()=>{staffId.value=member.user_id;Object.entries(permissionInputs).forEach(([key,input])=>input.checked=member[key]===true);staffMsg.textContent="تم تحميل صلاحيات هذا الموظف. عدّل الاختيارات ثم اضغط حفظ صلاحيات الموظف.";staffPanel.scrollIntoView({behavior:"smooth",block:"center"})};const toggle=document.createElement("button");toggle.className=member.is_active?"secondary":"primary";toggle.textContent=member.is_active?"إيقاف الموظف":"إعادة تفعيل الموظف";toggle.onclick=async()=>{toggle.disabled=true;const {error}=await db.from("nexora_delivery_staff").update({is_active:!member.is_active}).eq("id",member.id);if(error){alert("تعذر تغيير حالة الموظف: "+error.message);toggle.disabled=false}else renderAdminPanel()};row.append(title,state,summary,edit,toggle);staffManagement.append(row)}
-  body.insertBefore(staffManagement,staffPanel.nextSibling);
+  else if(!staffRows.length){const note=document.createElement("p");note.className="nx-muted";note.textContent="لم تتم إضافة موظفين بعد.";staffManagement.append(note)}
+  else for(const member of staffRows){
+   const row=document.createElement("div");row.className="nx-event";
+   const title=document.createElement("strong");title.textContent="حساب موظف: "+member.user_id;
+   const state=document.createElement("p");state.className="nx-muted";state.textContent=member.is_active?"نشط":"موقوف";
+   const perms=permissionNames.filter(([key])=>member[key]===true).map(([,label])=>label);
+   const summary=document.createElement("p");summary.textContent=perms.length?perms.join(" • "):"لا توجد صلاحيات إضافية";
+   const edit=document.createElement("button");edit.className="secondary";edit.textContent="تعديل صلاحيات الموظف";
+   edit.onclick=()=>{staffId.value=member.user_id;Object.entries(permissionInputs).forEach(([key,input])=>input.checked=member[key]===true);permissionPage.querySelectorAll(".nx-delivery-cover").forEach((cover,i)=>{const key=permissionNames[i][0],check=permissionInputs[key],stateText=cover.querySelector("span");if(stateText)stateText.textContent=check.checked?"مفعّلة":"غير مفعّلة";cover.setAttribute("aria-pressed",String(check.checked));cover.classList.toggle("active",check.checked)});saveHint.textContent="تم تحميل صلاحيات الموظف. افتح الأغلفة وعدّلها ثم احفظ.";openStaffAdminPage("تعديل صلاحيات الموظف",permissionPage)};
+   const toggle=document.createElement("button");toggle.className=member.is_active?"secondary":"primary";toggle.textContent=member.is_active?"إيقاف الموظف":"إعادة تفعيل الموظف";
+   toggle.onclick=async()=>{toggle.disabled=true;const {error}=await db.from("nexora_delivery_staff").update({is_active:!member.is_active}).eq("id",member.id);if(error){alert("تعذر تغيير حالة الموظف: "+error.message);toggle.disabled=false}else renderAdminPanel()};
+   row.append(title,state,summary,edit,toggle);staffManagement.append(row);
+  }
+  addStaffCover("إضافة موظف","إدخال معرّف حساب الموظف",()=>openStaffAdminPage("إضافة موظف",addEmployeePage));
+  addStaffCover("تحديد الصلاحيات","كل صلاحية في غلاف مستقل",()=>{staffId.value=staffId.value.trim();openStaffAdminPage("تحديد صلاحيات الموظف",permissionPage)});
+  addStaffCover("الموظفون الحاليون","مراجعة الحسابات وتعديلها",()=>openStaffAdminPage("الموظفون وصلاحياتهم",staffManagement));
+  body.insertBefore(staffWorkspace,body.firstChild);
   const orderSection=document.createElement("section");orderSection.className="nx-delivery-card";
   const orderHeading=document.createElement("h3");orderHeading.textContent="متابعة الطلبات وتوزيعها";orderSection.append(orderHeading);
   const orderStats=document.createElement("div");orderStats.className="nx-delivery-grid";
