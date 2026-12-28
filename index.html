@@ -3429,11 +3429,11 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
     button.style.position="relative";
   }
   window.refreshNexoraNavBadges=async function(){
-    if(!window.currentUser||!window.db)return;
+    if(typeof currentUser==="undefined"||!currentUser||typeof db==="undefined"||!db)return;
     try{
       const [notifsResult,friendResult]=await Promise.all([
-        window.db.from("notifications").select("type").eq("user_id",window.currentUser.id).eq("is_read",false).limit(1000),
-        window.db.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",window.currentUser.id).eq("status","pending")
+        db.from("notifications").select("type").eq("user_id",currentUser.id).eq("is_read",false).limit(1000),
+        db.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",window.currentUser.id).eq("status","pending")
       ]);
       const unread=notifsResult.data||[];
       const countFor=fn=>unread.filter(n=>fn(String(n.type||"").toLowerCase())).length;
