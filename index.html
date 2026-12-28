@@ -550,6 +550,35 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
   .nav-bar .nav button{min-height:48px!important;height:48px!important;font-size:23px!important}
 }
 
+
+/* NEXORA visual update: royal violet navigation and right-aligned home shortcut */
+.nav-bar{
+  background:linear-gradient(115deg,#6036b5 0%,#4937a5 52%,#3346a8 100%)!important;
+  border-color:#6047bd!important;
+  box-shadow:0 5px 18px rgba(76,48,160,.28)!important;
+}
+.nav-bar .nav{background:transparent!important}
+.nav-bar .nav button{
+  color:#fff!important;
+  background:transparent!important;
+  border-color:rgba(255,255,255,.2)!important;
+}
+.nav-bar .nav button.active{
+  color:#fff!important;
+  background:rgba(255,255,255,.22)!important;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)!important;
+}
+.nexora-home-refresh{
+  left:auto!important;
+  right:16px!important;
+  transform:none!important;
+}
+.nexora-home-refresh:active{transform:scale(.94)!important}
+@media(max-width:600px){
+  .nexora-home-refresh{right:14px!important;bottom:16px!important}
+}
+/* End NEXORA visual update */
+
 </style>
 </head>
 <body>
