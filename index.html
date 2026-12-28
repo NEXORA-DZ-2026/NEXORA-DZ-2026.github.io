@@ -2271,7 +2271,7 @@ async function renderNexoraJobs(box){
   if(notifErr){const m=document.createElement("p");m.className="muted";m.textContent="تعذر تحميل الإشعارات: "+notifErr.message;note.append(m)}
   else if(!notifs?.length){const m=document.createElement("p");m.className="muted";m.textContent="لا توجد إشعارات وظائف حالياً.";note.append(m)}
   else for(const n of notifs){const row=document.createElement("div");row.className="nxj-job";const msg=document.createElement("p");msg.textContent=n.content||"تحديث جديد في قسم الوظائف";const meta=document.createElement("small");meta.className="muted";meta.textContent=nexoraFormatDate(n.created_at,{dateStyle:"medium",timeStyle:"short"})+(n.is_read?" — مقروء":" — جديد");row.append(msg,meta);if(!n.is_read){const read=document.createElement("button");read.className="secondary";read.textContent="تحديد كمقروء";read.onclick=async()=>{const {error}=await db.from("notifications").update({is_read:true}).eq("id",n.id);if(error)alert("تعذر تحديث الإشعار: "+error.message);else{read.disabled=true;meta.textContent=nexoraFormatDate(n.created_at,{dateStyle:"medium",timeStyle:"short"})+" — مقروء"}};row.append(read)}note.append(row)}
-  box.insertBefore(roleBar,catHead);box.insertBefore(note,catHead);
+  box.insertBefore(roleBar,categoryFolder);box.insertBefore(note,categoryFolder);
  }
 
  async function nxJobsRenderOwnerPanel(target){
