@@ -2559,7 +2559,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="merchantApply"){await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية تاجر","merchant");return}
   if(next==="courier"){await renderCourierPanel();nxWrapCurrentPanel("حساب المندوب","courier");return}
   if(next==="staff"){await renderStaffPanel();nxWrapCurrentPanel("الموظفون","staff");return}
-  if(next==="admin"){await renderAdminPanel();nxWrapCurrentPanel("الإدارة وطلبات التوصيل","admin");return}
+  if(next==="admin"){await renderAdminPanel();return}
  }
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
  const nxBackButton=el("nxDeliveryBack");if(nxBackButton)nxBackButton.onclick=()=>changeTab("home");
@@ -3367,6 +3367,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><h3>المندوبون ('+(couriers||[]).length+')</h3></div>');
   for(const c of couriers||[]){const card=document.createElement("div");card.className="nx-delivery-card";card.innerHTML='<div class="nx-row"><strong>'+nxDeliveryEsc(c.full_name)+'</strong><span class="nx-status">'+(c.is_online?"متصل":"غير متصل")+'</span></div><p>'+nxDeliveryEsc(c.phone)+'</p><p>الجنس: '+nxDeliveryEsc(c.gender==="male"?"ذكر":c.gender==="female"?"أنثى":"غير محدد")+' — العمر: '+nxDeliveryEsc(c.age==null?"غير محدد":String(c.age))+'</p><p>وسيلة النقل: '+nxDeliveryEsc(nxCourierTransportLabel(c.transport_type))+'</p><button data-courier-toggle="'+c.id+'" data-active="'+(c.status==="active"?"1":"0")+'">'+(c.status==="active"?"إيقاف المندوب":"إعادة تفعيل المندوب")+'</button>';const historyAccess=document.createElement("button");historyAccess.className=c.can_view_own_delivery_history?"secondary":"primary";historyAccess.style.marginTop="8px";historyAccess.textContent=c.can_view_own_delivery_history?"إلغاء تفويض سجل التسليمات":"تفويضه لرؤية سجل تسليماته";historyAccess.onclick=async()=>{historyAccess.disabled=true;const {error}=await db.rpc("nexora_owner_set_courier_history_access",{p_courier_id:c.id,p_enabled:!c.can_view_own_delivery_history});if(error){alert("تعذر تغيير التفويض: "+error.message);historyAccess.disabled=false}else renderAdminPanel()};card.append(historyAccess);body.append(card)}
   body.querySelectorAll("[data-courier-toggle]").forEach(b=>b.onclick=async()=>{const active=b.dataset.active==="1";const {error}=await db.from("nexora_delivery_couriers").update({status:active?"suspended":"active",is_online:false}).eq("id",b.dataset.courierToggle);if(error)alert(error.message);else renderAdminPanel()});
+  nxWrapCurrentPanel("الإدارة","admin");
  }
  if(nexoraDeliveryRealtimeChannel){try{await db.removeChannel(nexoraDeliveryRealtimeChannel)}catch(e){}nexoraDeliveryRealtimeChannel=null}
  let deliveryRefreshTimer=null,deliveryRefreshBusy=false,deliveryRefreshPending=false;
