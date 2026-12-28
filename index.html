@@ -2534,5 +2534,55 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   else attachNexoraLoginRecovery();
 })();
 </script>
+<script>
+(function(){
+  // Isolated login guard: intercept before any older button handler can run.
+  function ensureClient(){
+    if(window.db && window.db.auth) return window.db;
+    if(window.supabase && typeof window.supabase.createClient==="function"){
+      window.db=window.supabase.createClient(
+        "https://axobukkkzamsejlemzhn.supabase.co",
+        "sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS",
+        {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
+      );
+      return window.db;
+    }
+    return null;
+  }
+  document.addEventListener("click",async function(event){
+    const btn=event.target && event.target.closest ? event.target.closest("#loginBtn") : null;
+    if(!btn) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const message=document.getElementById("authMessage");
+    const identifier=(document.getElementById("loginEmail")?.value||"").trim();
+    const password=document.getElementById("loginPassword")?.value||"";
+    if(!identifier||!password){if(message)message.textContent="أدخل البريد الإلكتروني وكلمة المرور.";return;}
+    const client=ensureClient();
+    if(!client || !client.auth || typeof client.auth.signInWithPassword!=="function"){
+      if(message)message.textContent="خدمة الدخول لم تُحمّل. التشخيص: SDK="+typeof window.supabase+"؛ client="+typeof window.db+"؛ أعد المحاولة بعد التأكد من اتصال الإنترنت.";
+      return;
+    }
+    btn.disabled=true;
+    if(message)message.textContent="جارٍ تسجيل الدخول...";
+    try{
+      const credentials=identifier.includes("@")?{email:identifier,password}:{phone:identifier.replace(/[\\s().-]/g,""),password};
+      const {data,error}=await client.auth.signInWithPassword(credentials);
+      if(error)throw error;
+      if(!data || !data.user)throw new Error("لم يرجع خادم الدخول بيانات الحساب.");
+      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier);
+      if(typeof window.enterApp==="function"){
+        if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
+        await window.enterApp(data.user);
+      }else{
+        if(message)message.textContent="تم تسجيل الدخول بنجاح. أعد تحميل الصفحة لفتح التطبيق.";
+      }
+    }catch(error){
+      console.error("NEXORA isolated login:",error);
+      if(message)message.textContent="تعذر تسجيل الدخول: "+(error && error.message ? error.message : "خطأ غير معروف");
+    }finally{btn.disabled=false;}
+  },true);
+})();
+</script>
 </body>
 </html>
