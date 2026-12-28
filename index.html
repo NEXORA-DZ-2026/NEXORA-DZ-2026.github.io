@@ -4654,6 +4654,7 @@ window.nexoraRefreshHome=async function(){
    const {data,error}=await window.db.rpc("nexora_public_track_purchase",{p_tracking_code:code});
    if(error)throw error;
    if(!data){addLine(result,"لم نعثر على طلب بهذا الكود. تحقق من الكود وحاول مجدداً.","muted");return}
+   if(data.tracking_disabled){addLine(result,"انتهت صلاحية كود التتبع العام بعد أن أكد المندوب التسليم. لم يعد الكود يتيح الوصول إلى حالة الطلب. يمكنك متابعة سجل طلبك من داخل حسابك في NEXORA.","muted");return}
    const status=document.createElement("div");status.className="nx-delivery-card";
    const heading=document.createElement("strong");heading.textContent="الحالة الحالية: "+(labels[data.status]||"قيد المعالجة");status.append(heading);
    if(data.created_at)addLine(status,"تاريخ إنشاء الطلب: "+formatDate(data.created_at),"muted");
