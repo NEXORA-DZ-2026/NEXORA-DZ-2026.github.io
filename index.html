@@ -583,7 +583,7 @@ main{padding-bottom:22px}
 #otherContent button{border:1px solid #111!important}
 
 /* NEXORA Messenger-style private chat: black canvas, compact bubbles, hidden per-chat colors. */
-.nx-chat-thread{background:#050505!important;border:1px solid #222!important;color:#f7f7f7!important;padding:10px!important}
+.nx-chat-thread{background:var(--nx-chat-panel,#000)!important;border:0!important;color:#f7f7f7!important;padding:10px!important;min-height:calc(100dvh - 120px);box-shadow:none!important}
 .nx-chat-thread .composer-row{gap:8px;align-items:center;flex-wrap:nowrap}
 .nx-chat-thread .nx-chat-header{display:flex;align-items:center;gap:10px;min-height:54px;padding:3px 2px 10px;border-bottom:1px solid #292929}
 .nx-chat-thread .nx-chat-header-main{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
@@ -595,7 +595,7 @@ main{padding-bottom:22px}
 .nx-chat-thread .nx-chat-custom-panel.open{display:block}
 .nx-chat-thread .nx-chat-color-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;font-size:13px}
 .nx-chat-thread .nx-chat-color-row input[type=color]{width:42px;height:30px;border:1px solid #777;border-radius:7px;background:transparent;padding:1px}
-.nx-chat-thread #chatMessages{background:var(--nx-chat-panel,#000);border-radius:10px;padding:12px 8px!important;margin:8px 0;max-height:55vh!important;min-height:220px;overflow:auto}
+.nx-chat-thread #chatMessages{background:transparent!important;border-radius:0;padding:12px 8px!important;margin:8px 0;max-height:none!important;min-height:calc(100dvh - 285px);overflow:auto;flex:1}
 .nx-chat-message{display:block;width:fit-content;max-width:min(82%,420px);padding:10px 14px;border:0;border-radius:22px;color:#fff;box-shadow:none;overflow-wrap:anywhere;word-break:break-word;line-height:1.55}
 .nx-chat-message.is-own{background:var(--nx-chat-own,#2167f5)!important;color:#fff!important;border-bottom-left-radius:5px;border-bottom-right-radius:22px}
 .nx-chat-message.is-other{background:var(--nx-chat-other,#353535)!important;color:#fff!important;border-bottom-right-radius:5px;border-bottom-left-radius:22px}
