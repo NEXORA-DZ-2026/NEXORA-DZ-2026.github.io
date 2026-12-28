@@ -578,6 +578,15 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
   .nexora-home-refresh{right:14px!important;bottom:16px!important}
 }
 /* End NEXORA visual update */
+/* NEXORA top controls: lower search and overflow menu for easier tapping */
+.top-actions,.top-quick-actions{
+  transform:translateY(9px);
+}
+@media(max-width:600px){
+  .top-actions,.top-quick-actions{transform:translateY(9px)}
+}
+/* End NEXORA top controls update */
+
 
 </style>
 </head>
@@ -3597,6 +3606,33 @@ window.nexoraRefreshHome=async function(){
     if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
   }
 };
+</script>
+<script>
+/* NEXORA full-page pull-to-refresh: reload the entire app when pulled down at page top. */
+(function(){
+  if(window.__nexoraFullPagePullRefreshInstalled)return;
+  window.__nexoraFullPagePullRefreshInstalled=true;
+  let startY=0,startX=0,tracking=false,reloading=false;
+  const threshold=95;
+  document.addEventListener("touchstart",function(event){
+    if(event.touches.length!==1)return;
+    const touch=event.touches[0];
+    startY=touch.clientY;startX=touch.clientX;
+    tracking=(window.scrollY<=2 && document.documentElement.scrollTop<=2);
+  },{passive:true});
+  document.addEventListener("touchmove",function(event){
+    if(!tracking||reloading||event.touches.length!==1)return;
+    const touch=event.touches[0];
+    const dy=touch.clientY-startY,dx=touch.clientX-startX;
+    if(Math.abs(dx)>Math.abs(dy)*1.2){tracking=false;return;}
+    if(dy>threshold && (window.scrollY<=2 && document.documentElement.scrollTop<=2)){
+      tracking=false;reloading=true;
+      window.location.reload();
+    }
+  },{passive:true});
+  document.addEventListener("touchend",function(){tracking=false;},{passive:true});
+  document.addEventListener("touchcancel",function(){tracking=false;},{passive:true});
+})();
 </script>
 </body>
 </html>
