@@ -2459,7 +2459,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   const grid=el("nxDeliveryHomeCovers");
   const cards=[
    ["send","توصيل الطرود","إرسال الطرود والشراء وتتبعها","services"],
-   ["member","طلب العضوية","الانضمام كمندوب أو تاجر","membership"],
+   ...((!owner&&(!isCourier||!isMerchant))?[["member","طلب العضوية","الانضمام كمندوب أو تاجر","membership"]]:[]),
    ["receive","طلباتي وتتبعها","متابعة الطلبات والطرود","customer"]
   ];
   if(isCourier)cards.push(["courier","حساب المندوب","الطلبات المسندة وسجل التوصيل","courier"]);
