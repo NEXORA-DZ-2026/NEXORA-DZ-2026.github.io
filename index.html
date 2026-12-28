@@ -2516,7 +2516,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
         message.textContent="جارٍ تسجيل الدخول...";
         const client=window.db;
         if(!client||!client.auth||typeof client.auth.signInWithPassword!=="function"){const check="SDK="+typeof window.supabase+"; createClient="+typeof window.supabase?.createClient+"; client="+typeof client+"; auth="+typeof client?.auth+"; signInWithPassword="+typeof client?.auth?.signInWithPassword;throw new Error("خدمة تسجيل الدخول غير جاهزة. فحص تقني: "+check+". أرسل هذه الرسالة للدعم.");}
-        const credentials=isEmail?{email:identifier,password}:{phone:identifier.replace(/[\\s().-]/g,""),password};
+        const credentials=isEmail?{email:identifier,password}:{phone:identifier.replace(/[\s().-]/g,""),password};
         const {data,error}=await client.auth.signInWithPassword(credentials);
         if(error)throw error;
         if(!data?.user)throw new Error("لم يتم العثور على حساب مستخدم بعد الاتصال.");
