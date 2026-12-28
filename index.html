@@ -3169,7 +3169,53 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    else for(const member of members||[]){const row=document.createElement("div");row.className="nx-event";const label=document.createElement("strong");label.textContent="حساب موظف: "+member.user_id;const state=document.createElement("p");state.textContent=member.is_active?"نشط":"موقوف";const toggle=document.createElement("button");toggle.className="secondary";toggle.textContent=member.is_active?"إيقاف":"إعادة تفعيل";toggle.onclick=async()=>{toggle.disabled=true;const {error}=await db.rpc("nexora_staff_set_delivery_staff_active",{p_staff_id:member.id,p_active:!member.is_active});if(error){alert(error.message);toggle.disabled=false}else renderStaffPanel()};row.append(label,state,toggle);section.append(row)}
    body.append(section);
   }
- }
+ 
+  /* Turn the employee workspace into nested cover navigation without changing permissions or data actions. */
+  const staffIntro=body.firstElementChild;
+  const staffSections=[...body.querySelectorAll(":scope > .nx-delivery-card")].filter(node=>node!==staffIntro);
+  const staffHome=document.createElement("div");staffHome.className="nx-delivery-home";
+  const staffIntroTitle=document.createElement("div");staffIntroTitle.className="nx-delivery-home-intro";
+  staffIntroTitle.innerHTML="<h3>أقسام الموظفين</h3><p>اختر غلاف القسم لعرض فروعه ومهامه.</p>";
+  const staffGrid=document.createElement("div");staffGrid.className="nx-delivery-cover-grid";
+  const staffBranch=document.createElement("div");staffBranch.className="nx-delivery-home hidden";staffBranch.id="nxStaffBranchView";
+  staffHome.append(staffIntroTitle,staffGrid);
+  body.innerHTML="";body.append(staffIntro,staffHome,staffBranch);
+  function openStaffBranch(title,content){
+   staffHome.classList.add("hidden");staffBranch.classList.remove("hidden");staffBranch.innerHTML="";
+   const intro=document.createElement("div");intro.className="nx-delivery-home-intro";
+   const h=document.createElement("h3");h.textContent=title;const p=document.createElement("p");p.textContent="فروع قسم "+title;intro.append(h,p);
+   const back=document.createElement("button");back.type="button";back.className="nx-delivery-back";back.textContent="‹ العودة إلى أقسام الموظفين";back.onclick=()=>{staffBranch.classList.add("hidden");staffHome.classList.remove("hidden")};
+   staffBranch.append(back,intro,content);
+  }
+  staffSections.forEach((section,index)=>{
+   const heading=section.querySelector(":scope > h3,:scope > h2,:scope > h4");
+   const title=(heading?.textContent||"قسم الموظفين").trim();
+   const kind=title.includes("طلب")?"receive":title.includes("مندوب")?"courier":title.includes("تقارير")?"admin":title.includes("صلاحيات")?"staff":"merchant";
+   const shell=document.createElement("div");shell.className="nx-delivery-card";
+   const content=section;
+   const coverWrap=document.createElement("div");coverWrap.innerHTML=nxDeliveryCover(kind,title,"فتح فروع القسم","staffBranch");
+   const cover=coverWrap.firstElementChild;
+   cover.onclick=()=>{
+    if(title==="صلاحيات حسابك"){
+     const grantedGrid=document.createElement("div");grantedGrid.className="nx-delivery-cover-grid";
+     const labels=permissionLabels;
+     const grantedKeys=Object.keys(labels).filter(key=>has(key));
+     if(!grantedKeys.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="لم تُمنح لهذا الحساب صلاحيات إضافية بعد.";grantedGrid.append(empty)}
+     grantedKeys.forEach(key=>{
+      const wrap=document.createElement("div");wrap.innerHTML=nxDeliveryCover("staff",labels[key],"صلاحية مفعّلة لهذا الحساب","permission");
+      const permissionCover=wrap.firstElementChild;
+      permissionCover.onclick=()=>{const detail=document.createElement("div");detail.className="nx-delivery-card";const h=document.createElement("h3");h.textContent=labels[key];const p=document.createElement("p");p.className="nx-muted";p.textContent="هذه الصلاحية مفعّلة لحسابك حالياً، وتبقى حدود استخدامها كما حددتها إدارة NEXORA.";detail.append(h,p);openStaffBranch(labels[key],detail)};
+      grantedGrid.append(permissionCover);
+     });
+     openStaffBranch(title,grantedGrid);
+    }else{
+     const contentWrap=document.createElement("div");contentWrap.append(content);
+     openStaffBranch(title,contentWrap);
+    }
+   };
+   shell.append(cover);staffGrid.append(shell);
+  });
+
  async function renderAdminPanel(){
   body.innerHTML='<div class="nx-delivery-card">جارٍ تحميل لوحة إدارة التوصيل...</div>';
   const [{data:orders,error:oerr},{data:apps,error:aerr},{data:couriers,error:cerr}]=await Promise.all([
