@@ -475,6 +475,20 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 .nav button[data-page="delivery"]{display:grid!important}
 #app.hidden .nexora-home-refresh{display:none}
 @supports(padding-bottom:env(safe-area-inset-bottom)){.nexora-home-refresh{bottom:calc(16px + env(safe-area-inset-bottom))}}
+
+/* Mobile header: put search and every action on a dedicated full-width row so none are squeezed out. */
+@media(max-width:600px){
+ .top{display:grid!important;grid-template-columns:auto 1fr!important;grid-template-rows:auto auto!important;gap:7px!important;padding:8px 10px!important}
+ .brand-wrap{grid-column:2!important;grid-row:1!important;justify-self:end!important;text-align:right!important}
+ .menu-button{grid-column:1!important;grid-row:1!important;justify-self:start!important}
+ .top-actions{grid-column:1 / -1!important;grid-row:2!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;width:100%!important;min-width:0!important}
+ .top-actions .search{width:auto!important;min-width:0!important;flex:1 1 auto!important}
+ .top-actions>button.circle,.top-actions>.nx-top-more-wrap{flex:0 0 36px!important;width:36px!important;min-width:36px!important}
+ .top-actions>.nx-top-more-wrap .circle{width:36px!important;height:36px!important}
+ .top-actions>button.circle{height:36px!important}
+ .nav{width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
+ .nav button{flex:0 0 16.6667%!important;min-width:48px!important}
+}
 </style>
 </head>
 <body>
@@ -3038,10 +3052,40 @@ el("useAnotherAccount").onclick=async()=>{await db.auth.signOut();pendingSession
 let nexoraPullStartY=0,nexoraPullTracking=false,nexoraPullRefreshing=false;
 document.documentElement.style.overscrollBehaviorY="contain";
 document.body.style.overscrollBehaviorY="contain";
-function nexoraPullEligible(target){const main=target&&target.closest?target.closest("main"):null;const top=Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);return !!currentUser&&!el("homePage").classList.contains("hidden")&&!!main&&top<=3&&target&&target.closest&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer,.story-row")}
-document.addEventListener("touchstart",e=>{if(e.touches.length!==1||!nexoraPullEligible(e.target)){nexoraPullTracking=false;return}nexoraPullStartY=e.touches[0].clientY;nexoraPullTracking=true},{passive:true});
-document.addEventListener("touchmove",e=>{if(!nexoraPullTracking||e.touches.length!==1)return;const distance=e.touches[0].clientY-nexoraPullStartY;if(distance<0){nexoraPullTracking=false;return}if(distance>8&&e.cancelable)e.preventDefault()},{passive:false});
-document.addEventListener("touchend",async e=>{if(!nexoraPullTracking||nexoraPullRefreshing)return;nexoraPullTracking=false;const end=e.changedTouches?.[0]?.clientY||nexoraPullStartY;if(end-nexoraPullStartY<85)return;nexoraPullRefreshing=true;const list=el("postsList");let indicator=el("nexoraRefreshNotice");if(!indicator){indicator=document.createElement("div");indicator.id="nexoraRefreshNotice";indicator.className="card empty";indicator.style.cssText="margin:8px 0;text-align:center;color:#1877f2";list.parentNode.insertBefore(indicator,list)}indicator.textContent="⟳ جارٍ تحديث المنشورات الجديدة...";indicator.classList.remove("hidden");try{const results=await Promise.all([loadPosts({silent:true}),loadStories()]);const ok=results[0]!==false;indicator.textContent=ok?"✓ تم تحديث المنشورات والستوريات":"تعذر تحديث المنشورات";}catch(err){indicator.textContent="تعذر تحديث المنشورات والستوريات"}finally{setTimeout(()=>indicator.classList.add("hidden"),1600);nexoraPullRefreshing=false}},{passive:true});
+/* Start the gesture anywhere on the home screen, including the header; never hijack controls or story scrolling. */
+function nexoraPullEligible(target){
+ const top=Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);
+ return !!currentUser&&!el("homePage").classList.contains("hidden")&&top<=3&&!!target&&!!target.closest&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer,.story-row");
+}
+document.addEventListener("touchstart",e=>{
+ if(e.touches.length!==1||!nexoraPullEligible(e.target)){nexoraPullTracking=false;return}
+ nexoraPullStartY=e.touches[0].clientY;nexoraPullTracking=true;
+},{passive:true});
+document.addEventListener("touchmove",e=>{
+ if(!nexoraPullTracking||e.touches.length!==1)return;
+ if(e.touches[0].clientY<nexoraPullStartY){nexoraPullTracking=false;}
+},{passive:true});
+document.addEventListener("touchcancel",()=>{nexoraPullTracking=false},{passive:true});
+document.addEventListener("touchend",async e=>{
+ if(!nexoraPullTracking||nexoraPullRefreshing)return;
+ nexoraPullTracking=false;
+ const end=e.changedTouches?.[0]?.clientY??nexoraPullStartY;
+ if(end-nexoraPullStartY<65)return;
+ const top=Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);
+ if(top>3||el("homePage").classList.contains("hidden"))return;
+ nexoraPullRefreshing=true;
+ const list=el("postsList");
+ let indicator=el("nexoraRefreshNotice");
+ if(!indicator&&list?.parentNode){indicator=document.createElement("div");indicator.id="nexoraRefreshNotice";indicator.className="card empty";indicator.style.cssText="margin:8px 0;text-align:center;color:#1877f2";list.parentNode.insertBefore(indicator,list)}
+ if(indicator){indicator.textContent="⟳ جارٍ تحديث المنشورات والقصص...";indicator.classList.remove("hidden")}
+ try{
+  const results=await Promise.allSettled([loadPosts({silent:false}),loadStories()]);
+  const postsOK=results[0].status==="fulfilled"&&results[0].value!==false;
+  const storiesOK=results[1].status==="fulfilled"&&!!el("storyRow")?.children.length;
+  if(indicator)indicator.textContent=postsOK&&storiesOK?"✓ تم تحديث المنشورات والقصص":!postsOK&&!storiesOK?"تعذر تحديث المنشورات والقصص":!postsOK?"تعذر تحديث المنشورات":"تعذر تحديث القصص";
+ }catch(err){console.error("NEXORA pull refresh:",err);if(indicator)indicator.textContent="تعذر تحديث المحتوى"}
+ finally{if(indicator)setTimeout(()=>indicator.classList.add("hidden"),2200);nexoraPullRefreshing=false}
+},{passive:true});
 let deferredInstallPrompt=null;
 const installAppBtn=document.getElementById("installAppBtn");
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;if(installAppBtn)installAppBtn.classList.remove("hidden")});
