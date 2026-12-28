@@ -3139,6 +3139,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   $("nexoraRecoveryIdentifier").type=method==="email"?"email":"tel";
   $("nexoraRecoveryIdentifier").inputMode=method==="email"?"email":"tel";
   $("nexoraRecoveryIdentifier").placeholder=method==="email"?"البريد الإلكتروني المسجّل":"رقم الهاتف (مثال: 0555123456)";
+  $("nexoraRecoveryIdentifier").value="";
   $("nexoraRecoveryOtpArea").classList.add("hidden");
   $("nexoraRecoveryPasswordArea").classList.add("hidden");
   $("nexoraRecoveryMessage").textContent="";
@@ -3172,7 +3173,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   btn.disabled=true;msg.textContent="جارٍ إرسال طلب الاستعادة...";
   try{
    if(method==="email"){
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier))throw new Error("صيغة البريد الإلكتروني غير صحيحة.");
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier))throw new Error("صيغة البريد الإلكتروني غير صحيحة.");
     const {error}=await client.auth.resetPasswordForEmail(identifier,{redirectTo:window.location.origin+window.location.pathname});
     if(error)throw error;
     msg.textContent="إذا كان هذا البريد مرتبطاً بحساب، فسيصلك رابط الاستعادة. افتح الرابط من هذا الجهاز لتعيين كلمة مرور جديدة.";
@@ -3193,7 +3194,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   const phone=typeof window.nexoraNormalizeAlgerianPhone==="function"?window.nexoraNormalizeAlgerianPhone(identifier):null;
   const token=$("nexoraRecoveryOtp").value.trim(),msg=$("nexoraRecoveryMessage"),btn=$("nexoraRecoveryVerify");
   if(!phone){msg.textContent="تحقق من رقم الهاتف أولاً.";return;}
-  if(!/^\\d{6}$/.test(token)){msg.textContent="أدخل رمزاً صحيحاً من 6 أرقام.";return;}
+  if(!/^\d{6}$/.test(token)){msg.textContent="أدخل رمزاً صحيحاً من 6 أرقام.";return;}
   btn.disabled=true;msg.textContent="جارٍ التحقق من الرمز...";
   try{
    const {error}=await window.db.auth.verifyOtp({phone,token,type:"sms"});
