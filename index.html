@@ -1278,7 +1278,7 @@ async function renderPost(post,list,isDetail=false){
  const [reactionCounts,comments,myLike]=await Promise.all([db.rpc("nexora_post_reaction_counts",{target_post_id:post.id}),db.from("comments").select("id",{count:"exact",head:true}).eq("post_id",post.id),db.from("likes").select("id,emoji").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle()]);
  if(reactionCounts.error){const e=document.createElement("div");e.className="muted";e.textContent="تعذر تحميل إحصائيات التفاعلات: "+reactionCounts.error.message;card.append(e)}
  const reactionBar=document.createElement("div");reactionBar.className="post-reaction-bar";
- const emojis=["😘","❤️","😂","👌","😉","😭"];
+ const emojis=["👍","😘","❤️","😂","👌","😉","😭"];
  function drawReactionCounts(){reactionBar.innerHTML="";const counts={};(reactionCounts.data||[]).forEach(x=>{const em=x.emoji||"👍";counts[em]=Number(x.reaction_count)||0});emojis.forEach(emoji=>{if(!counts[emoji])return;const b=document.createElement("span");b.className="post-reaction-count"+(myLike.data?.emoji===emoji?" selected":"");b.textContent=emoji+" "+counts[emoji];reactionBar.append(b)})}
  async function refreshReactionUI(){const [countsResult,myLikeResult]=await Promise.all([db.rpc("nexora_post_reaction_counts",{target_post_id:post.id}),db.from("likes").select("id,emoji").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle()]);if(countsResult.error||myLikeResult.error){alert("تعذر تحديث التفاعلات: "+(countsResult.error||myLikeResult.error).message);return false}reactionCounts.data=countsResult.data||[];myLike.data=myLikeResult.data||null;likeBtn.textContent=(myLike.data?.emoji||"👍")+" إعجاب";likeBtn.classList.toggle("liked",!!myLike.data);drawReactionCounts();return true}
  drawReactionCounts();
