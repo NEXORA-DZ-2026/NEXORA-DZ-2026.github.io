@@ -2739,35 +2739,36 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    if(cover)cover.addEventListener("click",onOpen);
    wrap.append(cover);targetGrid.append(wrap);
   };
+  const renderFolder=(target,node,label,onBack)=>{
+   target.innerHTML="";
+   const back=document.createElement("button");back.type="button";back.className="nx-delivery-back";back.textContent="‹ العودة";back.onclick=onBack;
+   const title=document.createElement("div");title.className="nx-delivery-home-intro";
+   const titleText=document.createElement("h3");titleText.textContent=label;title.append(titleText);
+   target.append(back,title);
+   const heading=node.querySelector(":scope > h3,:scope > h2,:scope > h4,:scope > strong");
+   const nested=[...node.children].filter(child=>child!==heading&&(child.classList?.contains("nx-delivery-card")||child.tagName==="FORM"||child.tagName==="SECTION"));
+   if(!nested.length){target.append(node);return}
+   const content=document.createElement("div");content.className="nx-delivery-card";
+   for(const child of [...node.children])if(child!==heading&&!nested.includes(child))content.append(child);
+   if(content.childNodes.length)target.append(content);
+   const nestedGrid=document.createElement("div");nestedGrid.className="nx-delivery-cover-grid";
+   const nestedPage=document.createElement("div");nestedPage.className="nx-delivery-home hidden";
+   target.append(nestedGrid,nestedPage);
+   nested.forEach((child,index)=>{
+    const childHeading=child.querySelector(":scope > h3,:scope > h2,:scope > h4,:scope > strong");
+    const childLabel=(childHeading?.textContent||label+" — "+(index+1)).trim();
+    makeCover(nestedGrid,childLabel,coverKindFor(childLabel,child),"فتح المجلد",()=>{
+     nestedGrid.classList.add("hidden");nestedPage.classList.remove("hidden");
+     renderFolder(nestedPage,child,childLabel,()=>{nestedPage.classList.add("hidden");nestedGrid.classList.remove("hidden")});
+    });
+   });
+  };
   blocks.forEach((block,index)=>{
    const heading=block.querySelector(":scope > h3,:scope > h2,:scope > h4,:scope > strong");
    const label=(heading?.textContent||sectionTitle+" — "+(index+1)).trim();
-   const branchKind=coverKindFor(label,block);
-   makeCover(grid,label,branchKind,"فتح المجلد",()=>{
-    home.classList.add("hidden");page.classList.remove("hidden");page.innerHTML="";
-    const back=document.createElement("button");back.type="button";back.className="nx-delivery-back";back.textContent="‹ العودة إلى "+sectionTitle;back.onclick=()=>{page.classList.add("hidden");home.classList.remove("hidden")};
-    const title=document.createElement("div");title.className="nx-delivery-home-intro";
-    const titleText=document.createElement("h3");titleText.textContent=label;title.append(titleText);
-    page.append(back,title);
-    const nested=[...block.children].filter(node=>node!==heading&&(node.classList?.contains("nx-delivery-card")||node.tagName==="FORM"||node.tagName==="SECTION"));
-    if(nested.length>=1){
-     const nestedGrid=document.createElement("div");nestedGrid.className="nx-delivery-cover-grid";
-     const nestedPage=document.createElement("div");nestedPage.className="nx-delivery-home hidden";
-     const content=document.createElement("div");content.className="nx-delivery-card";
-     for(const child of [...block.children])if(child!==heading&&!nested.includes(child))content.append(child);
-     if(content.childNodes.length)page.append(content);
-     page.append(nestedGrid,nestedPage);
-     nested.forEach((child,childIndex)=>{
-      const childHeading=child.querySelector(":scope > h3,:scope > h2,:scope > h4,:scope > strong");
-      const childLabel=(childHeading?.textContent||label+" — "+(childIndex+1)).trim();
-      makeCover(nestedGrid,childLabel,coverKindFor(childLabel,child),"فتح المحتويات",()=>{
-       nestedGrid.classList.add("hidden");nestedPage.classList.remove("hidden");nestedPage.innerHTML="";
-       const childBack=document.createElement("button");childBack.type="button";childBack.className="nx-delivery-back";childBack.textContent="‹ العودة إلى "+label;childBack.onclick=()=>{nestedPage.classList.add("hidden");nestedGrid.classList.remove("hidden")};
-       const childTitle=document.createElement("div");childTitle.className="nx-delivery-home-intro";const childH=document.createElement("h3");childH.textContent=childLabel;childTitle.append(childH);
-       nestedPage.append(childBack,childTitle,child);
-      });
-     });
-    }else page.append(block);
+   makeCover(grid,label,coverKindFor(label,block),"فتح المجلد",()=>{
+    home.classList.add("hidden");page.classList.remove("hidden");
+    renderFolder(page,block,label,()=>{page.classList.add("hidden");home.classList.remove("hidden")});
    });
   });
  }
