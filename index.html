@@ -3216,6 +3216,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    shell.append(cover);staffGrid.append(shell);
   });
 
+ }
  async function renderAdminPanel(){
   body.innerHTML='<div class="nx-delivery-card">جارٍ تحميل لوحة إدارة التوصيل...</div>';
   const [{data:orders,error:oerr},{data:apps,error:aerr},{data:couriers,error:cerr}]=await Promise.all([
