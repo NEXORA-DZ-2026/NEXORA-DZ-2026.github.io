@@ -1,0 +1,1 @@
+// Shared Android project configuration.
