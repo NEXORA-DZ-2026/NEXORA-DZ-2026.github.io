@@ -2784,6 +2784,24 @@ async function renderStoryAt(stories,uid,storyOwnerName="عضو"){
   const replyBox=document.createElement("div");replyBox.className="story-reply-box";
   const replyLabel=document.createElement("strong");replyLabel.textContent="الرد على القصة برسالة";
   const replyInput=document.createElement("textarea");replyInput.className="field";replyInput.rows=2;replyInput.maxLength=1500;replyInput.placeholder="اكتب تعليقك أو ردك...";
+  const emojiToggle=document.createElement("button");emojiToggle.type="button";emojiToggle.className="secondary";emojiToggle.textContent="😊 إضافة إيموجي";
+  const emojiPicker=document.createElement("div");emojiPicker.className="story-reply-emoji-picker";emojiPicker.hidden=true;
+  emojiPicker.style.cssText="display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;max-height:190px;overflow:auto;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin:7px 0";
+  const emojiGroups=[
+   ["الوجوه","😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡 🤫 🫠 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 😵‍💫 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕"],
+   ["القلوب والمشاعر","❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 🩷 🩵 🩶 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💌 💋 🫶 💑 💏"],
+   ["الأيدي والإشارات","👋 🤚 🖐️ ✋ 🖖 🫱 🫲 🫳 🫴 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 💪 🦾"],
+   ["الاحتفال والمرح","🎉 🎊 🎈 🎁 🎀 🪅 🪩 🎇 🎆 ✨ 🌟 ⭐ 💫 🔥 💥 💯 🏆 🥇 🥈 🥉 🎯 🎮 🎵 🎶 🎤 🎧 🥳"],
+   ["الحيوانات والطبيعة","🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🐤 🦆 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🪱 🦋 🐌 🐞 🐜 🪰 🪲 🦟 🦗 🕷️ 🦂 🐢 🐍 🦎 🐙 🦑 🦀 🦞 🦐 🐠 🐟 🐬 🐳 🦈 🐊 🐘 🦒 🦓 🦍 🦧 🐪 🐫 🦙 🐄 🐎 🐑 🐐 🦌 🐕 🐈 🐓 🦃 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦔 🌵 🌲 🌳 🌴 🌱 🌿 ☘️ 🍀 🍁 🍂 🍃 🌸 🌼 🌻 🌹 🥀 🌺 🌷 💐 🍄"],
+   ["الطعام والشراب","🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🥦 🥬 🥒 🌶️ 🫑 🌽 🥕 🧄 🧅 🥔 🍠 🥐 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓 🥩 🍗 🍖 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🍤 🍙 🍚 🍘 🍥 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🍰 🎂 🍮 🍭 🍬 🍫 🍿 🍩 🍪 🌰 🥜 🍯 🥛 ☕ 🫖 🍵 🧃 🥤 🧋 🍶 🍺 🥂 🍷 🥃"],
+   ["السفر والأشياء والرموز","🚗 🚕 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🚚 🚲 🛵 🏍️ ✈️ 🛫 🚀 🚁 🚢 ⛵ 🚤 🚆 🚇 🚉 🏠 🏡 🏢 🏰 🏖️ 🏝️ 🌍 🌎 🌏 🌙 ☀️ 🌤️ ⛅ 🌈 ☔ ⚡ ❄️ ☃️ 🔥 💧 🌊 🎄 🎃 🎂 📱 💻 ⌚ 📷 🎥 💡 🔑 🔒 💎 💍 👑 🎓 📚 ✏️ 📝 📌 📍 📦 💰 💵 🪙 ⚽ 🏀 🏈 ⚾ 🎾 🏐 🎱 🏓 🏸 🥊 🏋️ 🏄 🏊 🚴 🧘"]
+  ];
+  emojiGroups.forEach(([label,items])=>{
+   const heading=document.createElement("div");heading.textContent=label;heading.style.cssText="grid-column:1/-1;font-size:12px;font-weight:bold;color:var(--muted);padding:5px 2px 1px";emojiPicker.append(heading);
+   items.split(" ").forEach(emoji=>{const eb=document.createElement("button");eb.type="button";eb.textContent=emoji;eb.title=emoji;eb.setAttribute("aria-label","إضافة "+emoji);eb.style.cssText="font-size:23px;line-height:1.5;padding:3px 0;background:var(--card);border:1px solid var(--line);border-radius:8px";eb.onclick=()=>{replyInput.value+=emoji;replyInput.focus();replyInput.dispatchEvent(new Event("input",{bubbles:true}))};emojiPicker.append(eb)});
+  });
+  emojiToggle.onclick=()=>{emojiPicker.hidden=!emojiPicker.hidden;emojiToggle.textContent=emojiPicker.hidden?"😊 إضافة إيموجي":"إخفاء الإيموجيات"};
+
   const replyActions=document.createElement("div");replyActions.className="story-reply-actions";
   const replyStatus=document.createElement("span");replyStatus.className="muted";replyStatus.setAttribute("aria-live","polite");
   const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="primary";replyButton.textContent="إرسال إلى المحادثة";
@@ -2804,7 +2822,7 @@ async function renderStoryAt(stories,uid,storyOwnerName="عضو"){
    finally{replyButton.disabled=false}
   };
   replyInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();replyButton.click()}});
-  replyActions.append(replyStatus,replyButton);replyBox.append(replyLabel,replyInput,replyActions);viewer.append(replyBox);
+  replyActions.append(replyStatus,replyButton);replyBox.append(replyLabel,replyInput,emojiToggle,emojiPicker,replyActions);viewer.append(replyBox);
  }else{
   const owner=document.createElement("div");owner.className="story-owner-tools";
   const stats=document.createElement("button");stats.className="story-eye-btn";stats.innerHTML="&#128065; <span>المشاهدات والتفاعلات</span>";stats.onclick=()=>showStoryInsights(s);
