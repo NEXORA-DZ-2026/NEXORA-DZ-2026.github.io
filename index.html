@@ -448,7 +448,7 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 <section id="authScreen"><div class="auth-card">
 <div class="logo">NEX<span>ORA</span></div><div class="tag">تواصل • شارك • اكتشف</div>
 <button id="installAppBtn" class="primary hidden" type="button" style="width:100%;margin:0 0 18px">تثبيت NEXORA على الجهاز</button>
-<div id="returningUserPanel" class="hidden"><h2>مرحباً بعودتك إلى NEXORA</h2><p id="returningUserEmail" class="muted" style="text-align:center;margin:0 0 18px"></p><button id="continueSessionBtn" class="primary" style="width:100%">الدخول إلى حسابي</button><div class="switch" id="useAnotherAccount" style="text-align:center;margin-top:16px;cursor:pointer">تسجيل الدخول بحساب آخر</div></div><div id="loginForm"><h2>تسجيل الدخول</h2><input id="loginEmail" class="field" type="text" inputmode="email" placeholder="البريد الإلكتروني أو رقم الهاتف" autocomplete="username"><input id="loginPassword" class="field" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button id="loginBtn" class="primary">تسجيل دخول</button><label style="display:flex;align-items:center;gap:9px;margin:10px 2px;font-size:14px;cursor:pointer"><input id="nexoraRememberAccount" type="checkbox" style="width:18px;height:18px;accent-color:var(--blue)"> حفظ هذا الحساب على هذا الجهاز</label><button id="showSignupBtn" type="button" onclick="window.showSignup()" style="appearance:none;display:block;width:100%;min-height:52px;margin:16px 0 8px;padding:14px 18px;background:linear-gradient(110deg,#1877f2,#7655df)!important;color:#ffffff!important;border:2px solid #ffffff!important;border-radius:12px!important;box-shadow:0 4px 12px #1877f255!important;font-size:17px!important;font-weight:800!important;line-height:1.4;text-align:center;cursor:pointer!important;position:relative;z-index:5">＋ إنشاء حساب جديد</button><div id="savedAccountsSection" style="margin-top:22px"><h3 style="font-size:16px;text-align:center;margin:0 0 10px">الحسابات المحفوظة</h3><div id="savedAccountsList" class="muted" style="font-size:13px;text-align:center">ستظهر هنا الحسابات التي سجلت الدخول بها على هذا الجهاز.</div></div></div>
+<div id="returningUserPanel" class="hidden"><h2>مرحباً بعودتك إلى NEXORA</h2><p id="returningUserEmail" class="muted" style="text-align:center;margin:0 0 18px"></p><button id="continueSessionBtn" class="primary" style="width:100%">الدخول إلى حسابي</button><div class="switch" id="useAnotherAccount" style="text-align:center;margin-top:16px;cursor:pointer">تسجيل الدخول بحساب آخر</div></div><div id="loginForm"><h2>تسجيل الدخول</h2><input id="loginEmail" class="field" type="text" inputmode="email" placeholder="البريد الإلكتروني أو رقم الهاتف" autocomplete="username"><input id="loginPassword" class="field" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button id="loginBtn" class="primary">تسجيل دخول</button><label style="display:flex;align-items:center;gap:9px;margin:10px 2px;font-size:14px;cursor:pointer"><input id="nexoraRememberAccount" type="checkbox" style="width:18px;height:18px;accent-color:var(--blue)"> حفظ هذا الحساب على هذا الجهاز</label><button id="showSignupBtn" type="button" onclick="return window.nexoraForceSignup(event)" style="appearance:none;display:block;width:100%;min-height:52px;margin:16px 0 8px;padding:14px 18px;background:linear-gradient(110deg,#1877f2,#7655df)!important;color:#ffffff!important;border:2px solid #ffffff!important;border-radius:12px!important;box-shadow:0 4px 12px #1877f255!important;font-size:17px!important;font-weight:800!important;line-height:1.4;text-align:center;cursor:pointer!important;position:relative;z-index:5">＋ إنشاء حساب جديد</button><div id="savedAccountsSection" style="margin-top:22px"><h3 style="font-size:16px;text-align:center;margin:0 0 10px">الحسابات المحفوظة</h3><div id="savedAccountsList" class="muted" style="font-size:13px;text-align:center">ستظهر هنا الحسابات التي سجلت الدخول بها على هذا الجهاز.</div></div></div>
 <div id="signupForm" class="hidden"><h2>إنشاء حساب</h2><p class="muted" style="text-align:center">اختر طريقة التسجيل التي تناسبك.</p><div class="nx-signup-methods"><button id="signupEmailMethod" type="button" class="primary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">✉️ بالبريد الإلكتروني</button><button id="signupPhoneMethod" type="button" class="secondary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">📱 برقم الهاتف</button></div><input id="signupEmail" class="field" type="email" inputmode="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="signupPassword" class="field" type="password" placeholder="كلمة المرور - 6 أحرف على الأقل" autocomplete="new-password"><button id="signupBtn" class="primary">إنشاء الحساب</button>
 <button id="nexoraForgotPasswordLink" type="button" class="switch" style="display:block;width:100%;background:none;color:var(--blue);padding:10px 6px">هل نسيت كلمة المرور؟</button>
 <div id="nexoraRecoveryPanel" class="hidden" style="margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)">
@@ -475,6 +475,29 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 </div></section>
 <script>
 (function(){
+ function forceSignup(event){
+  if(event){event.preventDefault();event.stopPropagation();}
+  var login=document.getElementById("loginForm");
+  var signup=document.getElementById("signupForm");
+  ["returningUserPanel","profileSetupForm","phoneOtpForm"].forEach(function(id){var node=document.getElementById(id);if(node)node.classList.add("hidden");});
+  if(login)login.classList.add("hidden");
+  if(signup)signup.classList.remove("hidden");
+  var input=document.getElementById("signupEmail");
+  var emailBtn=document.getElementById("signupEmailMethod");
+  var phoneBtn=document.getElementById("signupPhoneMethod");
+  if(input){input.type="email";input.inputMode="email";input.placeholder="البريد الإلكتروني";input.value="";}
+  if(emailBtn)emailBtn.className="primary";
+  if(phoneBtn)phoneBtn.className="secondary";
+  var message=document.getElementById("authMessage");
+  if(message)message.textContent="";
+  return false;
+ }
+ window.nexoraForceSignup=forceSignup;
+ document.addEventListener("click",function(event){
+  var target=event.target;
+  var button=target&&target.closest?target.closest("#showSignupBtn"):null;
+  if(button)forceSignup(event);
+ },true);
  const button=document.getElementById("showSignupBtn");
  if(!button)return;
  button.addEventListener("click",function(){
