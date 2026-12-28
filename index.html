@@ -2516,22 +2516,50 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    details.addEventListener("toggle",()=>{mark.textContent=details.open?"−":"＋"});
   });
  }
+ function nxWrapCurrentPanel(sectionTitle,kind){
+  const blocks=[...body.children].filter(node=>node.classList?.contains("nx-delivery-card")||node.tagName==="FORM"||node.tagName==="SECTION");
+  if(!blocks.length)return;
+  const home=document.createElement("div");home.className="nx-delivery-home";
+  const intro=document.createElement("div");intro.className="nx-delivery-home-intro";
+  const h=document.createElement("h3");h.textContent=sectionTitle;
+  const p=document.createElement("p");p.textContent="اختر غلاف الفرع لفتح صفحته الكاملة.";
+  intro.append(h,p);
+  const grid=document.createElement("div");grid.className="nx-delivery-cover-grid";
+  const page=document.createElement("div");page.className="nx-delivery-home hidden";
+  home.append(intro,grid);
+  body.innerHTML="";body.append(home,page);
+  blocks.forEach((block,index)=>{
+   const heading=block.querySelector(":scope > h3,:scope > h2,:scope > h4,:scope > strong");
+   const label=(heading?.textContent||sectionTitle+" — "+(index+1)).trim();
+   const wrap=document.createElement("div");wrap.className="nx-delivery-card";
+   const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover(kind,label,"فتح الصفحة الكاملة","deliveryBranch");
+   const cover=holder.firstElementChild;
+   cover.addEventListener("click",()=>{
+    home.classList.add("hidden");page.classList.remove("hidden");page.innerHTML="";
+    const back=document.createElement("button");back.type="button";back.className="nx-delivery-back";back.textContent="‹ العودة إلى "+sectionTitle;back.onclick=()=>{page.classList.add("hidden");home.classList.remove("hidden")};
+    const title=document.createElement("div");title.className="nx-delivery-home-intro";
+    const titleText=document.createElement("h3");titleText.textContent=label;title.append(titleText);
+    page.append(back,title,block);
+   });
+   wrap.append(cover);grid.append(wrap);
+  });
+ }
  async function changeTab(next){
   tab=next;box.querySelectorAll("[data-nx-tab]").forEach(b=>b.classList.toggle("active",b.dataset.nxTab===next));
   const back=el("nxDeliveryBack");if(back)back.hidden=next==="home";
   if(next==="home"){await renderDeliveryHome();return}
   if(next==="membership"){await renderDeliveryMembership();return}
   if(next==="stores"){await renderMarketplaceStores();return}
-  if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();return}
+  if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxWrapCurrentPanel("إدارة طلبات المتاجر","merchant");return}
   if(next==="services"){await renderDeliveryServices();return}
-  if(next==="new"){await renderNewOrder(requestedDeliveryService);return}
-  if(next==="customer"){await renderCustomerOrders();return}
-  if(next==="join"){await renderCourierApplication();return}
-  if(next==="merchant"){await renderMerchantPanel();return}
-  if(next==="merchantApply"){await renderMerchantApplication();return}
-  if(next==="courier"){await renderCourierPanel();return}
-  if(next==="staff"){await renderStaffPanel();return}
-  if(next==="admin"){await renderAdminPanel();return}
+  if(next==="new"){await renderNewOrder(requestedDeliveryService);nxWrapCurrentPanel("إنشاء طلب توصيل","send");return}
+  if(next==="customer"){await renderCustomerOrders();nxWrapCurrentPanel("طلباتي وتتبعها","receive");return}
+  if(next==="join"){await renderCourierApplication();nxWrapCurrentPanel("طلب عضوية مندوب","courier");return}
+  if(next==="merchant"){await renderMerchantPanel();nxWrapCurrentPanel("حساب التاجر","merchant");return}
+  if(next==="merchantApply"){await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية تاجر","merchant");return}
+  if(next==="courier"){await renderCourierPanel();nxWrapCurrentPanel("حساب المندوب","courier");return}
+  if(next==="staff"){await renderStaffPanel();nxWrapCurrentPanel("الموظفون","staff");return}
+  if(next==="admin"){await renderAdminPanel();nxWrapCurrentPanel("الإدارة وطلبات التوصيل","admin");return}
  }
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
  const nxBackButton=el("nxDeliveryBack");if(nxBackButton)nxBackButton.onclick=()=>changeTab("home");
@@ -3170,51 +3198,6 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    body.append(section);
   }
  
-  /* Turn the employee workspace into nested cover navigation without changing permissions or data actions. */
-  const staffIntro=body.firstElementChild;
-  const staffSections=[...body.querySelectorAll(":scope > .nx-delivery-card")].filter(node=>node!==staffIntro);
-  const staffHome=document.createElement("div");staffHome.className="nx-delivery-home";
-  const staffIntroTitle=document.createElement("div");staffIntroTitle.className="nx-delivery-home-intro";
-  staffIntroTitle.innerHTML="<h3>أقسام الموظفين</h3><p>اختر غلاف القسم لعرض فروعه ومهامه.</p>";
-  const staffGrid=document.createElement("div");staffGrid.className="nx-delivery-cover-grid";
-  const staffBranch=document.createElement("div");staffBranch.className="nx-delivery-home hidden";staffBranch.id="nxStaffBranchView";
-  staffHome.append(staffIntroTitle,staffGrid);
-  body.innerHTML="";body.append(staffIntro,staffHome,staffBranch);
-  function openStaffBranch(title,content){
-   staffHome.classList.add("hidden");staffBranch.classList.remove("hidden");staffBranch.innerHTML="";
-   const intro=document.createElement("div");intro.className="nx-delivery-home-intro";
-   const h=document.createElement("h3");h.textContent=title;const p=document.createElement("p");p.textContent="فروع قسم "+title;intro.append(h,p);
-   const back=document.createElement("button");back.type="button";back.className="nx-delivery-back";back.textContent="‹ العودة إلى أقسام الموظفين";back.onclick=()=>{staffBranch.classList.add("hidden");staffHome.classList.remove("hidden")};
-   staffBranch.append(back,intro,content);
-  }
-  staffSections.forEach((section,index)=>{
-   const heading=section.querySelector(":scope > h3,:scope > h2,:scope > h4");
-   const title=(heading?.textContent||"قسم الموظفين").trim();
-   const kind=title.includes("طلب")?"receive":title.includes("مندوب")?"courier":title.includes("تقارير")?"admin":title.includes("صلاحيات")?"staff":"merchant";
-   const shell=document.createElement("div");shell.className="nx-delivery-card";
-   const content=section;
-   const coverWrap=document.createElement("div");coverWrap.innerHTML=nxDeliveryCover(kind,title,"فتح فروع القسم","staffBranch");
-   const cover=coverWrap.firstElementChild;
-   cover.onclick=()=>{
-    if(title==="صلاحيات حسابك"){
-     const grantedGrid=document.createElement("div");grantedGrid.className="nx-delivery-cover-grid";
-     const labels=permissionLabels;
-     const grantedKeys=Object.keys(labels).filter(key=>has(key));
-     if(!grantedKeys.length){const empty=document.createElement("p");empty.className="empty";empty.textContent="لم تُمنح لهذا الحساب صلاحيات إضافية بعد.";grantedGrid.append(empty)}
-     grantedKeys.forEach(key=>{
-      const wrap=document.createElement("div");wrap.innerHTML=nxDeliveryCover("staff",labels[key],"صلاحية مفعّلة لهذا الحساب","permission");
-      const permissionCover=wrap.firstElementChild;
-      permissionCover.onclick=()=>{const detail=document.createElement("div");detail.className="nx-delivery-card";const h=document.createElement("h3");h.textContent=labels[key];const p=document.createElement("p");p.className="nx-muted";p.textContent="هذه الصلاحية مفعّلة لحسابك حالياً، وتبقى حدود استخدامها كما حددتها إدارة NEXORA.";detail.append(h,p);openStaffBranch(labels[key],detail)};
-      grantedGrid.append(permissionCover);
-     });
-     openStaffBranch(title,grantedGrid);
-    }else{
-     const contentWrap=document.createElement("div");contentWrap.append(content);
-     openStaffBranch(title,contentWrap);
-    }
-   };
-   shell.append(cover);staffGrid.append(shell);
-  });
 
  }
  async function renderAdminPanel(){
