@@ -497,6 +497,13 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
   const message=document.getElementById("authMessage");
   if(message)message.textContent="";
  });
+ const loginLink=document.getElementById("nexoraGoToLogin");
+ if(loginLink){loginLink.addEventListener("click",function(event){
+  event.preventDefault();event.stopPropagation();
+  ["returningUserPanel","profileSetupForm","phoneOtpForm","signupForm"].forEach(function(id){var node=document.getElementById(id);if(node)node.classList.add("hidden");});
+  var login=document.getElementById("loginForm");if(login)login.classList.remove("hidden");
+  var message=document.getElementById("authMessage");if(message)message.textContent="";
+ },true);}
 })();
 </script>
 <div id="app" class="hidden">
