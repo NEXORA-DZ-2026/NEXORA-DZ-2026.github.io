@@ -2566,7 +2566,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
     btn.disabled=true;
     if(message)message.textContent="جارٍ تسجيل الدخول...";
     try{
-      const credentials=identifier.includes("@")?{email:identifier,password}:{phone:identifier.replace(/[\\s().-]/g,""),password};
+      const credentials=identifier.includes("@")?{email:identifier,password}:{phone:identifier.replace(/[\s().-]/g,""),password};
       const {data,error}=await client.auth.signInWithPassword(credentials);
       if(error)throw error;
       if(!data || !data.user)throw new Error("لم يرجع خادم الدخول بيانات الحساب.");
