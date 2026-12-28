@@ -476,19 +476,20 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 #app.hidden .nexora-home-refresh{display:none}
 @supports(padding-bottom:env(safe-area-inset-bottom)){.nexora-home-refresh{bottom:calc(16px + env(safe-area-inset-bottom))}}
 
-/* Keep the complete header on one horizontal bar on phones. */
+/* Single-line mobile header: menu, brand, search, notifications, taxi and more. */
 @media(max-width:600px){
-  .top{display:grid!important;grid-template-columns:36px auto minmax(52px,1fr) auto!important;grid-template-rows:42px!important;align-items:center!important;column-gap:5px!important;row-gap:0!important;padding:6px 8px!important}
-  .menu-button{grid-column:1!important;grid-row:1!important;width:34px!important;min-width:34px!important;height:36px!important;min-height:36px!important;justify-self:start!important}
-  .brand-wrap{grid-column:2!important;grid-row:1!important;justify-self:center!important;text-align:center!important;white-space:nowrap!important}
-  .brand-tagline{display:none!important}
-  .top-actions{grid-column:3!important;grid-row:1!important;display:flex!important;min-width:0!important;width:100%!important}
-  .top-actions .search{width:100%!important;min-width:0!important;max-width:none!important;height:36px!important;box-sizing:border-box!important;padding-inline:7px!important;font-size:12px!important}
-  .top-quick-actions{grid-column:4!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:3px!important;min-width:0!important;overflow:visible!important}
-  .top-quick-actions>button.circle,.top-quick-actions>.nx-top-more-wrap{display:flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:34px!important;min-height:34px!important}
-  .top-quick-actions>.nx-top-more-wrap .circle{width:32px!important;height:34px!important;min-width:32px!important}
-  .nav{grid-column:1 / -1!important;width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
-  .nav button{flex:0 0 16.6667%!important;min-width:48px!important}
+  header .top{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:4px!important;width:100%!important;padding:6px 7px!important;min-width:0!important}
+  header .top>.menu-button{display:flex!important;flex:0 0 32px!important;width:32px!important;min-width:32px!important;height:34px!important;min-height:34px!important;align-items:center!important;justify-content:center!important}
+  header .top>.brand-wrap{display:block!important;flex:0 1 auto!important;min-width:0!important;max-width:78px!important;text-align:center!important;white-space:nowrap!important;overflow:hidden!important}
+  header .top>.brand-wrap .brand{font-size:20px!important;line-height:1.1!important}
+  header .top>.brand-wrap .brand-tagline{display:none!important}
+  header .top>.top-actions{display:flex!important;flex:1 1 70px!important;width:auto!important;min-width:42px!important;max-width:none!important}
+  header .top>.top-actions .search{display:block!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:34px!important;padding:7px 8px!important;font-size:11px!important;box-sizing:border-box!important}
+  header .top>.top-quick-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:2px!important;min-width:0!important;overflow:visible!important}
+  header .top>.top-quick-actions>button.circle,header .top>.top-quick-actions>.nx-top-more-wrap{display:flex!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:34px!important;min-height:34px!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important}
+  header .top>.top-quick-actions>.nx-top-more-wrap .circle{width:30px!important;min-width:30px!important;height:34px!important}
+  header .nav{display:flex!important;width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
+  header .nav button{flex:0 0 16.6667%!important;min-width:48px!important}
 }
 
 </style>
