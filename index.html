@@ -2268,24 +2268,69 @@ async function renderNexoraJobs(box){
  }
 
  async function nxJobsRenderOwnerPanel(target){
-  target.innerHTML='<div class="nxj-form"><h3>👑 لوحة مالك التطبيق</h3><p class="muted">متابعة طلبات الوظائف والباحثين وأصحاب العمل وموافقات مشاركة معلومات الاتصال.</p></div>';
-  const [apps,profiles,employers,listings,consents]=await Promise.all([
-   db.from("nexora_jobs_applications").select("id",{count:"exact",head:true}),
-   db.from("nexora_jobs_applicant_private").select("user_id",{count:"exact",head:true}),
-   db.from("nexora_jobs_employer_private").select("user_id",{count:"exact",head:true}),
-   db.from("nexora_jobs_listings").select("id",{count:"exact",head:true}),
-   db.from("nexora_jobs_contact_requests").select("id",{count:"exact",head:true}).eq("consent_status","pending")
-  ]);
-  const stats=document.createElement("div");stats.className="nxj-categories";
-  [["الترشحات",apps.count],["ملفات الباحثين",profiles.count],["أصحاب العمل",employers.count],["إعلانات العمل",listings.count],["موافقات الاتصال المعلقة",consents.count]].forEach(([label,count])=>{const c=document.createElement("div");c.className="nxj-category";const n=document.createElement("strong");n.textContent=count??"—";const t=document.createElement("small");t.textContent=label;c.append(n,t);stats.append(c)});
-  target.append(stats);
-  const {data:privateEmployers,error:empErr}=await db.from("nexora_jobs_employer_private").select("user_id,full_name,phone,address,created_at").order("created_at",{ascending:false}).limit(100);
-  const head=document.createElement("div");head.className="nxj-section-head";head.innerHTML="<h3>بيانات أصحاب العمل — للمالك فقط</h3>";target.append(head);
-  if(empErr){const e=document.createElement("p");e.textContent="تعذر تحميل بيانات أصحاب العمل: "+empErr.message;target.append(e)}
-  for(const p of privateEmployers||[]){const c=document.createElement("div");c.className="nxj-job";const t=document.createElement("strong");t.textContent=p.full_name;const d=document.createElement("p");d.className="nxj-meta";d.textContent="الهاتف: "+p.phone+" | العنوان: "+p.address; c.append(t,d);target.append(c)}
-  const {data:pending}=await db.from("nexora_jobs_contact_requests").select("id,application_id,employer_id,applicant_id,consent_status,requested_at").eq("consent_status","pending").order("requested_at",{ascending:false});
-  const ph=document.createElement("div");ph.className="nxj-section-head";ph.innerHTML="<h3>طلبات موافقة مشاركة معلومات الاتصال</h3>";target.append(ph);
-  for(const r of pending||[]){const [ap,em]=await Promise.all([db.from("nexora_jobs_applicant_private").select("full_name,phone,address").eq("user_id",r.applicant_id).maybeSingle(),db.from("nexora_jobs_employer_private").select("full_name,phone,address").eq("user_id",r.employer_id).maybeSingle()]);const c=document.createElement("div");c.className="nxj-job";const t=document.createElement("strong");t.textContent="طلب موافقة بانتظار قرار المرشح";const d=document.createElement("p");d.className="nxj-meta";d.textContent="طالب العمل: "+(ap.data?.full_name||"")+" — صاحب العمل: "+(em.data?.full_name||"");c.append(t,d);target.append(c)}
+  const rootTitle="👑 لوحة مالك التطبيق";
+  const stack=[];
+  const rootFolders=[
+   {title:"📊 الإحصائيات",desc:"ملخص أعداد ملفات الوظائف والطلبات",subs:[["إحصائيات عامة","عرض أعداد الملفات والإعلانات والترشحات وموافقات الاتصال","stats"]]},
+   {title:"🧑‍🔧 ملفات الباحثين",desc:"إدارة ملفات طالبي العمل الخاصة",subs:[["جميع ملفات الباحثين","عرض الملفات المهنية وبيانات الاتصال السرية","applicants"]]},
+   {title:"🏪 أصحاب العمل",desc:"متابعة حسابات أصحاب العمل وبياناتهم",subs:[["جميع أصحاب العمل","عرض بيانات أصحاب العمل الخاصة","employers"]]},
+   {title:"📢 إعلانات العمل",desc:"متابعة الإعلانات المنشورة",subs:[["جميع الإعلانات","عرض إعلانات العمل وحالاتها","listings"]]},
+   {title:"📨 الترشحات",desc:"متابعة طلبات الترشح الواردة",subs:[["جميع الترشحات","عرض بيانات الترشح وحالاتها","applications"]]},
+   {title:"🔐 موافقات الاتصال",desc:"إدارة طلبات مشاركة معلومات الاتصال",subs:[["طلبات بانتظار الموافقة","الطلبات التي لم يرد عليها أصحابها","consent-pending"],["الموافقات والرفض","الطلبات التي صدر فيها قرار","consent-decided"]]}
+  ];
+  async function showLevel(items,title){
+   target.innerHTML="";
+   const back=document.createElement("button");back.type="button";back.className="nxj-back";back.textContent="← رجوع";back.onclick=()=>{const prev=stack.pop();if(prev)showLevel(prev.items,prev.title);else showRoot()};target.append(back);
+   const h=document.createElement("div");h.className="nxj-section-head";const hh=document.createElement("h3");hh.textContent=title;h.append(hh);target.append(h);
+   const grid=document.createElement("div");grid.className="nxj-feed-covers";
+   for(const item of items){const c=document.createElement("button");c.type="button";c.className="nxj-folder-cover nxj-owner-folder";c.innerHTML='<span class="nxj-folder-art"><i>📁</i><i>👑</i></span><strong>'+nxJobsEsc(item.title)+'</strong><small>'+nxJobsEsc(item.desc||"فتح هذا الفرع")+'</small><span class="nxj-folder-open">فتح الفرع ←</span>';c.addEventListener("click",()=>{stack.push({items,title});if(item.subs)showLevel(item.subs,item.title);else showLeaf(item.key,item.title)});grid.append(c)}
+   target.append(grid);
+  }
+  function showRoot(){stack.length=0;showLevel(rootFolders,rootTitle)}
+  async function showLeaf(key,title){
+   target.innerHTML="";
+   const back=document.createElement("button");back.type="button";back.className="nxj-back";back.textContent="← العودة إلى الفروع";back.onclick=()=>{const prev=stack.pop();showLevel(prev.items,prev.title)};target.append(back);
+   const h=document.createElement("div");h.className="nxj-section-head";const hh=document.createElement("h3");hh.textContent=title;h.append(hh);target.append(h);
+   const loading=document.createElement("div");loading.className="nxj-empty";loading.textContent="جارٍ تحميل البيانات...";target.append(loading);
+   const addMessage=msg=>{loading.remove();const e=document.createElement("div");e.className="nxj-empty";e.textContent=msg;target.append(e)};
+   try{
+    if(key==="stats"){
+     const [a,p,e,l,c]=await Promise.all([
+      db.from("nexora_jobs_applications").select("id",{count:"exact",head:true}),
+      db.from("nexora_jobs_applicant_private").select("user_id",{count:"exact",head:true}),
+      db.from("nexora_jobs_employer_private").select("user_id",{count:"exact",head:true}),
+      db.from("nexora_jobs_listings").select("id",{count:"exact",head:true}),
+      db.from("nexora_jobs_contact_requests").select("id",{count:"exact",head:true}).eq("consent_status","pending")
+     ]);
+     loading.remove();const stats=document.createElement("div");stats.className="nxj-categories";
+     [["الترشحات",a.count],["ملفات الباحثين",p.count],["أصحاب العمل",e.count],["إعلانات العمل",l.count],["موافقات الاتصال المعلقة",c.count]].forEach(([label,count])=>{const card=document.createElement("div");card.className="nxj-category";const n=document.createElement("strong");n.textContent=count??"—";const t=document.createElement("small");t.textContent=label;card.append(n,t);stats.append(card)});target.append(stats);return;
+    }
+    const configs={
+     applicants:["nexora_jobs_applicant_private","user_id,full_name,phone,address,age,education_level,certificates,experience,skills,preferred_work,created_at"],
+     employers:["nexora_jobs_employer_private","user_id,full_name,phone,address,created_at"],
+     listings:["nexora_jobs_listings","id,employer_id,work_type,description,location,status,salary,schedule,created_at"],
+     applications:["nexora_jobs_applications","id,listing_id,applicant_id,age,preferred_work,education_level,certificates,experience,skills,status,created_at"],
+     "consent-pending":["nexora_jobs_contact_requests","id,application_id,employer_id,applicant_id,consent_status,requested_at"],
+     "consent-decided":["nexora_jobs_contact_requests","id,application_id,employer_id,applicant_id,consent_status,requested_at"]
+    };
+    const [table,columns]=configs[key];let q=db.from(table).select(columns).order(key.startsWith("consent")?"requested_at":"created_at",{ascending:false}).limit(150);
+    if(key==="consent-pending")q=q.eq("consent_status","pending");
+    if(key==="consent-decided")q=q.in("consent_status",["approved","rejected"]);
+    const {data,error}=await q;if(error)throw error;loading.remove();
+    if(!data?.length){addMessage("لا توجد بيانات في هذا الفرع حالياً.");return}
+    for(const row of data){const card=document.createElement("article");card.className="nxj-job";
+     const title=document.createElement("strong");
+     let detail="";
+     if(key==="applicants"){title.textContent="طالب العمل: "+(row.full_name||"—");detail="الهاتف: "+(row.phone||"—")+" | العنوان: "+(row.address||"—")+" | العمر: "+(row.age??"—")+" | العمل: "+(row.preferred_work||"—")+" | المستوى: "+(row.education_level||"—")+" | الشهادة: "+(row.certificates||"—")+" | الخبرة: "+(row.experience||"—")+" | المهارات: "+(row.skills||"—")}
+     else if(key==="employers"){title.textContent=row.full_name||"صاحب عمل";detail="الهاتف: "+(row.phone||"—")+" | العنوان: "+(row.address||"—")}
+     else if(key==="listings"){title.textContent=(row.work_type||"عمل")+" — "+(row.location||"");detail="الحالة: "+(row.status||"—")+" | الأجر: "+(row.salary||"غير محدد")+" | الدوام: "+(row.schedule||"غير محدد")+" | "+(row.description||"")}
+     else if(key==="applications"){title.textContent="ترشح: "+(row.preferred_work||"—")+" — العمر: "+(row.age??"—");detail="المستوى: "+(row.education_level||"—")+" | الشهادة: "+(row.certificates||"—")+" | الخبرة: "+(row.experience||"—")+" | المهارات: "+(row.skills||"—")+" | الحالة: "+(row.status||"—")}
+     else{title.textContent="طلب مشاركة معلومات الاتصال";detail="الحالة: "+row.consent_status+" | رقم الترشح: "+row.application_id}
+     const p=document.createElement("p");p.className="nxj-meta";p.textContent=detail;card.append(title,p);target.append(card)
+    }
+   }catch(error){loading.remove();addMessage("تعذر تحميل البيانات: "+(error?.message||"خطأ غير معروف"))}
+  }
+  showRoot();
  }
  async function nxJobsRenderStaffPanel(target){
   target.innerHTML='<div class="nxj-form"><h3>🛡️ إشراف الوظائف</h3><p class="muted">صلاحية محدودة: متابعة إعلانات العمل والطلبات وملفات الترشيح المجهولة. لا يمكنك رؤية الاسم أو الهاتف أو العنوان أو ملفات الاتصال الخاصة.</p></div>';
