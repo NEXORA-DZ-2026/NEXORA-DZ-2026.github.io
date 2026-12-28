@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexora-v6";
+const CACHE_NAME = "nexora-v7";
 
 const APP_FILES = [
   "./",
@@ -6,7 +6,6 @@ const APP_FILES = [
   "./track.html",
   "./manifest.json",
   "./icon.svg",
-  "./icon-192.png"
 ];
 
 self.addEventListener("install", (event) => {
