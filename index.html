@@ -1530,8 +1530,41 @@ async function renderNexoraJobs(box){
  card.innerHTML='<div class="nxj-job-top"><div class="nxj-job-art">'+nxJobsCategoryArt(j.work_type)+'</div><div><h4>'+nxJobsEsc(j.work_type)+'</h4><div class="muted">📍 '+nxJobsEsc(j.location)+'</div></div></div><div class="nxj-meta">'+nxJobsEsc(j.description||"لم يضف صاحب الإعلان وصفاً إضافياً.")+'</div><div class="nxj-pills"><span class="nxj-pill">الجنس: '+gender+'</span>'+(j.worker_age?'<span class="nxj-pill">العمر: '+j.worker_age+'</span>':'')+(j.required_certificate?'<span class="nxj-pill">الشهادة: '+nxJobsEsc(j.required_certificate)+'</span>':'<span class="nxj-pill">الشهادة غير مشترطة</span>')+(j.required_experience?'<span class="nxj-pill">الخبرة: '+nxJobsEsc(j.required_experience)+'</span>':'<span class="nxj-pill">الخبرة غير مشترطة</span>')+(j.salary?'<span class="nxj-pill">الأجر: '+nxJobsEsc(j.salary)+'</span>':'')+(j.schedule?'<span class="nxj-pill">الدوام: '+nxJobsEsc(j.schedule)+'</span>':'')+'</div>';
  const apply=document.createElement("button");apply.className="primary";apply.type="button";apply.textContent="ترشح لهذا العمل";apply.style.marginTop="12px";apply.addEventListener("click",()=>nxJobsApply(j));card.append(apply);list.append(card)}
  content.append(list);
+ const {data:myJobs}=await db.from("nexora_jobs_listings").select("id,work_type,location,status").eq("employer_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+ if(myJobs?.length){
+  const mh=document.createElement("div");mh.className="nxj-section-head";mh.innerHTML="<h3>إعلاناتي والمرشحون</h3>";content.append(mh);
+  for(const j of myJobs){
+   const wrap=document.createElement("div");wrap.className="nxj-job";const title=document.createElement("strong");title.textContent=nxJobsCategoryArt(j.work_type)+" "+j.work_type+" — "+j.location;wrap.append(title);
+   const {data:apps}=await db.from("nexora_jobs_applications").select("id,age,preferred_work,education_level,certificates,experience,skills,status,created_at").eq("listing_id",j.id).order("created_at",{ascending:false});
+   if(!apps?.length){const m=document.createElement("p");m.className="muted";m.textContent="لا توجد ترشحات لهذا الإعلان بعد.";wrap.append(m)}
+   for(const a of apps||[]){
+    const candidate=document.createElement("div");candidate.className="nxj-form";
+    const summary=document.createElement("div");summary.textContent="مرشح دون اسم — العمر: "+a.age+" — نوع العمل: "+a.preferred_work+" — المستوى: "+a.education_level;
+    const extra=document.createElement("div");extra.className="nxj-meta";extra.textContent="الشهادة: "+(a.certificates||"غير مذكورة")+" | الخبرة: "+(a.experience||"غير مذكورة")+" | المهارات: "+(a.skills||"غير مذكورة");
+    candidate.append(summary,extra);
+    const req=await db.from("nexora_jobs_contact_requests").select("id,consent_status").eq("application_id",a.id).maybeSingle();
+    if(req.data){const state=document.createElement("p");state.className="muted";state.textContent=req.data.consent_status==="pending"?"طلب معلومات الاتصال بانتظار موافقة المرشح":req.data.consent_status==="approved"?"وافق المرشح؛ ستنسق إدارة NEXORA مشاركة بيانات الاتصال.":"رفض المرشح مشاركة معلومات الاتصال.";candidate.append(state)}
+    else {const ask=document.createElement("button");ask.className="secondary";ask.textContent="طلب معلومات الاتصال عبر إدارة NEXORA";ask.onclick=async()=>{ask.disabled=true;const {error}=await db.from("nexora_jobs_contact_requests").insert({application_id:a.id,listing_id:j.id,employer_id:currentUser.id,applicant_id:(await db.from("nexora_jobs_applications").select("applicant_id").eq("id",a.id).single()).data.applicant_id});if(error){alert("تعذر إرسال الطلب: "+error.message);ask.disabled=false}else{alert("أُرسل طلبك إلى إدارة NEXORA والمرشح للموافقة.");renderNexoraJobs(box)}};candidate.append(ask)}
+    wrap.append(candidate);
+   }
+   content.append(wrap);
+  }
+ }
  const requests=await db.from("nexora_jobs_contact_requests").select("id,consent_status,requested_at,listing_id").eq("applicant_id",currentUser.id).eq("consent_status","pending").order("requested_at",{ascending:false});
  if(!requests.error&&requests.data?.length){const rh=document.createElement("div");rh.className="nxj-section-head";rh.innerHTML="<h3>طلبات موافقتك على مشاركة معلومات الاتصال</h3>";content.append(rh);for(const r of requests.data){const c=document.createElement("div");c.className="nxj-job";c.textContent="يوجد طلب من إدارة NEXORA لمشاركة معلومات الاتصال مع صاحب عمل بخصوص فرصة ترشحت لها.";for(const [status,label,cls] of [["approved","أوافق","primary"],["rejected","أرفض","danger"]]){const b=document.createElement("button");b.className=cls;b.textContent=label;b.style.margin="8px 6px 0 0";b.onclick=async()=>{const {error}=await db.from("nexora_jobs_contact_requests").update({consent_status:status,responded_at:new Date().toISOString()}).eq("id",r.id);if(error)alert("تعذر حفظ ردك: "+error.message);else renderNexoraJobs(box)};c.append(b)}content.append(c)}}
+ const {data:isJobsAdmin}=await db.rpc("nexora_is_delivery_owner");
+ if(isJobsAdmin===true){
+  const ah=document.createElement("div");ah.className="nxj-section-head";ah.innerHTML="<h3>🔐 لوحة إدارة NEXORA — بيانات سرية</h3>";content.append(ah);
+  const {data:privateApplicants, error:paErr}=await db.from("nexora_jobs_applicant_private").select("user_id,full_name,phone,address,age,education_level,certificates,experience,skills,preferred_work,created_at").order("created_at",{ascending:false}).limit(100);
+  if(paErr){const e=document.createElement("p");e.className="muted";e.textContent="تعذر تحميل ملفات الباحثين: "+paErr.message;content.append(e)}
+  for(const p of privateApplicants||[]){const card=document.createElement("div");card.className="nxj-job";const t=document.createElement("strong");t.textContent="طالب عمل: "+p.full_name;const d=document.createElement("div");d.className="nxj-meta";d.textContent="الهاتف: "+p.phone+" | العنوان: "+p.address+" | العمر: "+p.age+" | المستوى: "+p.education_level+" | العمل: "+p.preferred_work+" | الشهادة: "+(p.certificates||"غير مذكورة")+" | الخبرة: "+(p.experience||"غير مذكورة");card.append(t,d);content.append(card)}
+  const {data:approved}=await db.from("nexora_jobs_contact_requests").select("id,application_id,employer_id,applicant_id,consent_status").eq("consent_status","approved").order("responded_at",{ascending:false}).limit(100);
+  const ch=document.createElement("div");ch.className="nxj-section-head";ch.innerHTML="<h3>طلبات مشاركة الاتصال الموافق عليها</h3>";content.append(ch);
+  for(const r of approved||[]){
+   const [ap,em]=await Promise.all([db.from("nexora_jobs_applicant_private").select("full_name,phone,address").eq("user_id",r.applicant_id).maybeSingle(),db.from("nexora_jobs_employer_private").select("full_name,phone,address").eq("user_id",r.employer_id).maybeSingle()]);
+   const card=document.createElement("div");card.className="nxj-job";const t=document.createElement("strong");t.textContent="موافقة صريحة مسجلة — مشاركة معلومات الاتصال";const d=document.createElement("div");d.className="nxj-meta";d.textContent="المرشح: "+(ap.data?.full_name||"")+" — هاتفه: "+(ap.data?.phone||"")+" — العنوان: "+(ap.data?.address||"")+" | صاحب العمل: "+(em.data?.full_name||"")+" — هاتفه: "+(em.data?.phone||"");card.append(t,d);content.append(card);
+  }
+ }
 }
 function nxJobsFormField(label,name,placeholder,type="text",required=false){return '<label>'+label+(required?' *':'')+'<input name="'+name+'" type="'+type+'" placeholder="'+(placeholder||"")+'" '+(required?'required':'')+'></label>'}
 async function nxJobsOpenMode(target,mode){
