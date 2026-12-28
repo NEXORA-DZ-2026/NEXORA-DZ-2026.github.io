@@ -2843,11 +2843,19 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const {data:assignments,error}=await db.from("nexora_delivery_assignments").select("*").eq("courier_id",c.id).order("assigned_at",{ascending:false});
   if(error){body.textContent="تعذر تحميل الطلبات: "+error.message;return}
   const ids=(assignments||[]).map(a=>a.order_id);
-  const [{data:orders,error:ordersError},{data:details,error:detailsError}]=await Promise.all([
+  const [{data:orders,error:ordersError},{data:details,error:detailsError},{data:deliveryEvents,error:eventsError}]=await Promise.all([
    ids.length?db.from("nexora_delivery_orders").select("*").in("id",ids):Promise.resolve({data:[],error:null}),
-   ids.length?db.from("nexora_delivery_order_details").select("*").in("order_id",ids):Promise.resolve({data:[],error:null})
+   ids.length?db.from("nexora_delivery_order_details").select("*").in("order_id",ids):Promise.resolve({data:[],error:null}),
+   ids.length?db.from("nexora_delivery_events").select("order_id,event_type,created_at").eq("courier_id",c.id).in("order_id",ids):Promise.resolve({data:[],error:null})
   ]);
-  if(ordersError||detailsError){body.textContent="تعذر تحميل تفاصيل الطلبات: "+(ordersError||detailsError).message;return}
+  if(ordersError||detailsError||eventsError){body.textContent="تعذر تحميل تفاصيل الطلبات: "+(ordersError||detailsError||eventsError).message;return}
+  const courierEvents=deliveryEvents||[];
+  const priority={assigned:0,accepted:1,picked_up:1,purchased:2,in_transit:3,delivery_reported:4,return_requested:5,return_in_progress:6,delivered:7,returned:8,cancelled:9,reassigned:9};
+  assignments.sort((x,y)=>{
+   const ox=(orders||[]).find(z=>z.id===x.order_id)||{},oy=(orders||[]).find(z=>z.id===y.order_id)||{};
+   const px=priority[ox.status]??10,py=priority[oy.status]??10;
+   return px-py||new Date(x.assigned_at||0)-new Date(y.assigned_at||0);
+  });
   body.innerHTML='<div class="nx-delivery-card"><div class="nx-row"><strong>حالة اتصالك</strong><span class="nx-status">'+(c.is_online?"متصل":"غير متصل")+'</span></div><p class="nx-muted">يمكنك استلام عدة طرود دون حد أقصى. عند عدم الاتصال لن تُسند إليك طلبات جديدة، وتبقى طلباتك الحالية محفوظة.</p><button class="primary" id="nxCourierOnline">'+(c.is_online?"التحول إلى غير متصل":"التحول إلى متصل")+'</button></div>';
   el("nxCourierOnline").onclick=async()=>{const {error}=await db.from("nexora_delivery_couriers").update({is_online:!c.is_online,last_seen_at:new Date().toISOString()}).eq("id",c.id);if(error)alert(error.message);else renderCourierPanel()};
   const locationNote=document.createElement("p");locationNote.id="nxCourierLocationMessage";locationNote.className="nx-muted";locationNote.textContent=c.is_online?"مشاركة الموقع أثناء اتصالك مفعّلة عند السماح من المتصفح.":"تحول إلى متصل لتفعيل مشاركة الموقع.";body.firstElementChild.append(locationNote);
@@ -2888,6 +2896,19 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const note=document.createElement("p");note.className="nx-muted";note.textContent="تم إلغاء هذا الطلب قبل تأكيد استلامه، ولم يعد ضمن طلباتك النشطة.";card.append(note);body.append(card);continue;
    }
    card.insertAdjacentHTML("beforeend",'<p>مكان الشراء/الاستلام: '+nxDeliveryEsc(d.purchase_place_name||d.pickup_address||"راجع الإدارة")+'</p><p><strong>عنوان التسليم:</strong> '+nxDeliveryEsc(d.delivery_address||"غير متوفر")+'</p><p>ميزانية الشراء: '+(d.purchase_budget==null?"غير محددة":nxDeliveryEsc(d.purchase_budget)+" دج")+'</p>'+(d.allow_recipient_open_before_payment?'<p>يسمح المستلم بالمعاينة قبل الدفع.</p>':''));
+   if(o.payment_method==="cash_on_delivery"){
+    const cash=document.createElement("div");cash.className="nx-event";
+    const cashState=o.cash_collection_status==="received"?"أكدت الإدارة استلام المبلغ النقدي":o.cash_collection_status==="courier_collected"?"أبلغتَ عن استلام النقد — بانتظار تأكيد الإدارة":"لم تسجل استلام المبلغ النقدي بعد";
+    const cashLabel=document.createElement("p");cashLabel.textContent="التحصيل النقدي: "+cashState;cash.append(cashLabel);
+    if(o.cash_collection_status==="pending"&&["delivery_reported","delivered"].includes(o.status)){
+     const reportCash=document.createElement("button");reportCash.className="primary";reportCash.textContent="إبلاغ الإدارة باستلام المبلغ نقداً";
+     reportCash.onclick=async()=>{if(!confirm("هل استلمت المبلغ النقدي فعلياً من الزبون؟"))return;reportCash.disabled=true;const {error}=await db.rpc("nexora_courier_report_cash_collection",{p_order_id:o.id});if(error){alert("تعذر تسجيل استلام النقد: "+error.message);reportCash.disabled=false}else renderCourierPanel()};
+     cash.append(reportCash);
+    }else if(o.cash_collection_status==="courier_collected"){
+     const hint=document.createElement("p");hint.className="nx-muted";hint.textContent="لا يلزمك إجراء آخر. تأكيد التحصيل النهائي من صلاحية الإدارة فقط.";cash.append(hint);
+    }
+    card.append(cash);
+   }
    const destination=d.customer_latitude!=null&&d.customer_longitude!=null?d.customer_latitude+","+d.customer_longitude:(d.delivery_address||"");
    if(destination){const route=document.createElement("a");route.className="primary";route.textContent="افتح الطريق إلى عنوان التسليم";route.target="_blank";route.rel="noopener";route.href="https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(destination)+"&travelmode=driving";route.style.display="inline-block";route.style.textDecoration="none";route.style.margin="6px 0";card.append(route)}
    if(o.service_type==="purchase"&&d.purchase_place_name){
