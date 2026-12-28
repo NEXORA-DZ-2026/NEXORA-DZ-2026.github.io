@@ -3817,6 +3817,8 @@ window.nexoraRefreshHome=async function(){
  const app=document.getElementById("app");
  const flash=document.getElementById("nexoraRefreshFlash");
  const originalNavigate=window.nexoraNavigate;
+ const originalShowPage=window.showPage;
+ if(typeof originalShowPage==="function"){window.showPage=function(page){activePage=page||"home";return originalShowPage(page)}}
  if(typeof originalNavigate==="function"){
    window.nexoraNavigate=async function(page){activePage=page||"home";return originalNavigate(page)};
  }
