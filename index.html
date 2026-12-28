@@ -189,7 +189,7 @@ body.dark .quick-dot{border-color:#202a3a}
 .post-detail-body .card{margin-bottom:20px;cursor:default!important}
 .post-media{cursor:zoom-in}
 .post-media-viewer{position:fixed;inset:0;z-index:120;background:#050608f5;display:flex;align-items:center;justify-content:center;padding:54px 8px 12px;touch-action:pan-y}
-.post-media-viewer img,.post-media-viewer video{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:#050608}
+.post-media-viewer img,.post-media-viewer video{ -webkit-touch-callout:none; user-select:none; -webkit-user-select:none;display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;background:#050608}
 .post-media-viewer video{width:100%;height:100%}
 .post-media-viewer-close{position:absolute;top:calc(10px + env(safe-area-inset-top));right:12px;width:42px;height:42px;border-radius:50%;background:#ffffff20;color:#fff;font-size:27px;z-index:2;border:1px solid #ffffff40}
 .comments-screen{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;color:var(--text)}
@@ -810,7 +810,7 @@ async function openReshareDialog(post){
 function openPostPermissionEditor(post,field){
  const title=field==="visibility"?"من يمكنه رؤية المنشور؟":field==="download_permission"?"من يمكنه حفظ صورة المنشور أو الفيديو؟":"من يمكنه مشاركة منشوري؟";
  const current=post[field]||"public";
- const options=[["public","الجميع","🌍","يمكن لجميع مستخدمي NEXORA الوصول إلى هذا الخيار."],["friends","الأصدقاء فقط","👥","يقتصر هذا الخيار على الأصدقاء."],["private","لا أحد","🔒","يبقى هذا الخيار خاصاً بك ولا يُتاح للآخرين."]];
+ const options=[["public","الجميع","🌍",field==="download_permission"?"يمكن للجميع مشاهدة المنشور وحفظ وسائطه.":"يمكن لجميع مستخدمي NEXORA الوصول إلى هذا الخيار."],["friends","الأصدقاء فقط","👥",field==="download_permission"?"الأصدقاء المقبولون فقط يمكنهم حفظ الوسائط.":"يقتصر هذا الخيار على الأصدقاء."],["private","لا أحد","🔒",field==="download_permission"?"يمكن للجميع مشاهدة المنشور، لكن الحفظ داخل NEXORA متاح لصاحب المنشور فقط.":"يبقى هذا الخيار خاصاً بك ولا يُتاح للآخرين."]];
  const wrap=document.createElement("div");wrap.className="modal nx-permission-modal";
  const panel=document.createElement("div");panel.className="modal-card nx-permission-card";
  const top=document.createElement("div");top.className="nx-permission-head";
@@ -831,7 +831,7 @@ function openPostPermissionEditor(post,field){
   b.append(symbol,copy,mark);b.onclick=()=>{selected=value;buttons.forEach(x=>{x.setAttribute("aria-pressed",String(x.dataset.value===selected));x.querySelector(".nx-permission-check").textContent=x.dataset.value===selected?"✓":""})};b.dataset.value=value;buttons.push(b);choices.append(b);
  });
  panel.append(choices);
- const note=document.createElement("p");note.className="nx-permission-note";note.textContent="سيُحفظ اختيارك مع المنشور. يجب أن تدعم سياسات Supabase هذا الاختيار حتى يُطبّق منع الوصول فعلياً.";panel.append(note);
+ const note=document.createElement("p");note.className="nx-permission-note";note.textContent=field==="download_permission"?"هذا الإعداد مستقل تماماً عن خصوصية رؤية المنشور: يمكنك جعل المنشور عاماً ليشاهده الجميع، مع اختيار «لا أحد» لمنع زر الحفظ داخل NEXORA. لا يغيّر هذا الاختيار من يستطيع مشاهدة المنشور.":"سيُحفظ اختيارك مع المنشور ويُطبّق على الصلاحية المحددة.";panel.append(note);
  const row=document.createElement("div");row.className="nx-permission-actions";
  const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="إلغاء";cancel.onclick=()=>wrap.remove();
  const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="حفظ الاختيار";
