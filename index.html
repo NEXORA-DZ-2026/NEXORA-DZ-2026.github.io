@@ -363,17 +363,15 @@ body.dark .nx-permission-option[aria-pressed="true"]{background:#202f49}
 .nx-delivery-home-intro h3{margin:0 0 5px;font-size:19px}
 .nx-delivery-home-intro p{margin:0;color:var(--muted);font-size:13px}
 .nx-delivery-cover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-.nx-delivery-cover{position:relative;display:block;overflow:hidden;min-width:0;aspect-ratio:1.18/1;border:0;border-radius:19px;padding:0;text-align:right;color:#fff;background:#183b4a;box-shadow:0 7px 20px #102b351c;isolation:isolate}
+.nx-delivery-cover{position:relative;display:block;overflow:hidden;min-width:0;aspect-ratio:1/1;border:0;border-radius:22px;padding:0;text-align:right;color:#fff;background:#183b4a;box-shadow:0 9px 24px #102b3524;isolation:isolate;transition:transform .18s ease,box-shadow .18s ease}
 .nx-delivery-cover-art,.nx-delivery-cover-art svg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
-.nx-delivery-cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,#07141b00 22%,#07141b32 48%,#07141bdc 100%);z-index:1}
-.nx-delivery-cover-copy{position:absolute;z-index:2;right:14px;left:14px;bottom:12px;display:grid;gap:4px}
-.nx-delivery-cover-copy strong{font-size:17px;line-height:1.35;text-shadow:0 2px 8px #0008}
-.nx-delivery-cover-copy small{font-size:11px;line-height:1.45;opacity:.95}
-.nx-delivery-cover-copy em{font-style:normal;font-size:9px;letter-spacing:2px;opacity:.8;margin-top:5px}
-.nx-delivery-cover-arrow{position:absolute;z-index:2;top:10px;left:12px;width:29px;height:29px;display:grid;place-items:center;border-radius:50%;background:#ffffff35;font-size:22px}
-.nx-delivery-cover:active{transform:scale(.985)}
-@media(min-width:700px){.nx-delivery-cover-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nx-delivery-cover{aspect-ratio:1.28/1}}
-@media(max-width:360px){.nx-delivery-cover-grid{gap:9px}.nx-delivery-cover-copy{right:10px;left:10px}.nx-delivery-cover-copy strong{font-size:15px}}
+.nx-delivery-cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,#07141b00 55%,#07141b20 72%,#07141b9c 100%);z-index:1;pointer-events:none}
+.nx-delivery-cover-copy{position:absolute;z-index:2;right:11px;left:11px;bottom:10px;display:flex;justify-content:center;align-items:center;min-height:38px;padding:7px 12px;border:1px solid #ffffff45;border-radius:13px;background:#10232fc9;backdrop-filter:blur(8px)}
+.nx-delivery-cover-copy strong{font-size:14px;line-height:1.3;font-weight:850;text-align:center;text-shadow:0 1px 4px #0008}
+.nx-delivery-cover-arrow{position:absolute;z-index:2;top:9px;left:9px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#ffffffb8;color:#243342;font-size:21px;box-shadow:0 2px 8px #102b3520}
+.nx-delivery-cover:active{transform:scale(.975);box-shadow:0 4px 12px #102b3530}
+@media(min-width:700px){.nx-delivery-cover-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.nx-delivery-cover{aspect-ratio:1.12/1}}
+@media(max-width:360px){.nx-delivery-cover-grid{gap:9px}.nx-delivery-cover-copy{right:8px;left:8px;bottom:8px}.nx-delivery-cover-copy strong{font-size:12px}}
 
 /* NEXORA Delivery structured dashboard sections */
 .nx-delivery-section{margin:0 0 12px;border:1px solid #d9d0eb;border-radius:17px;background:var(--card);overflow:hidden;box-shadow:0 4px 15px #3210640d}
@@ -2486,10 +2484,10 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   (standaloneStores?"":'</div>')+'<button type="button" class="nx-delivery-back" id="nxDeliveryBack" hidden>‹ العودة إلى الأقسام الرئيسية</button><div id="nxDeliveryBody"></div></div>';
  const body=el("nxDeliveryBody");
  function nxServiceIllustration(kind){
-  const art={send:["📦","✈️","طلب إرسال الطرد"],receive:["🤝","📦","استلام الطرد"],shop:["🛒","🥬","طلب شراء غرض"],member:["👑","🏪","عضوية التاجر"],courier:["🛵","📍","مندوب التوصيل"],merchant:["🏪","🛍️","التاجر"],staff:["👥","🧑‍💼","الموظفون"],admin:["📊","⚙️","الإدارة"]}[kind];
-  const palettes={send:["#eee5ff","#b99af0","#6730bd"],receive:["#e5f4ff","#91c7ef","#2867a8"],shop:["#e8f7ec","#a9d9ad","#287a49"],member:["#fff4d5","#e9c66b","#80540c"],courier:["#e7eaff","#a5b4f3","#4431a0"],merchant:["#fff0df","#edb77c","#9b531b"],staff:["#e5f3f1","#8ac9bc","#176b5a"],admin:["#e8eafa","#9ba8e6","#39458d"]};
-  const p=palettes[kind];
-  return '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+art[2]+'"><defs><linearGradient id="g'+kind+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+p[0]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient><filter id="s'+kind+'"><feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#28104c" flood-opacity=".22"/></filter></defs><rect width="600" height="300" fill="url(#g'+kind+')"/><circle cx="500" cy="40" r="120" fill="#fff" opacity=".25"/><circle cx="90" cy="270" r="130" fill="'+p[2]+'" opacity=".12"/><path d="M0 250 Q160 190 300 250 T600 225 V300 H0Z" fill="#fff" opacity=".3"/><g filter="url(#s'+kind+')" text-anchor="middle"><text x="300" y="183" font-size="145">'+art[0]+'</text><text x="465" y="90" font-size="54">'+art[1]+'</text></g><path d="M40 35h115" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".6"/><path d="M65 58h65" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".45"/></svg>';
+  const art={send:["📦","🚚","إرسال طرد"],receive:["📦","🤲","استلام طرد"],shop:["🛒","🛍️","شراء غرض"],member:["🏪","🪪","عضوية تاجر"],courier:["🛵","📍","مندوب توصيل"],merchant:["🏬","🛍️","حساب تاجر"],staff:["👥","🧑‍💼","الموظفون"],admin:["🏢","⚙️","الإدارة"]}[kind]||["📁","✨","قسم"];
+  const palettes={send:["#e8dcff","#9f7aea","#5424a8"],receive:["#d9efff","#7eb9ed","#1763a4"],shop:["#dff5e5","#83c995","#176b3b"],member:["#fff0c9","#e6bd59","#80540c"],courier:["#e0e5ff","#929fee","#343d9a"],merchant:["#ffead6","#e6a66a","#8c4819"],staff:["#d9f0ec","#75bdb0","#145d51"],admin:["#e0e5fa","#8798d7","#293b83"]};
+  const p=palettes[kind]||palettes.send;
+  return '<svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+art[2]+'"><defs><linearGradient id="nxg'+kind+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+p[0]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient><filter id="nxs'+kind+'" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="15" stdDeviation="13" flood-color="'+p[2]+'" flood-opacity=".22"/></filter></defs><rect width="600" height="420" fill="url(#nxg'+kind+')"/><circle cx="500" cy="65" r="145" fill="#fff" opacity=".28"/><circle cx="65" cy="350" r="170" fill="'+p[2]+'" opacity=".10"/><path d="M0 340 Q150 275 300 335 T600 310 V420 H0Z" fill="#fff" opacity=".25"/><g fill="none" stroke="#fff" stroke-width="5" opacity=".45"><circle cx="95" cy="90" r="28"/><path d="M82 90h26M95 77v26"/><circle cx="500" cy="300" r="18"/></g><g filter="url(#nxs'+kind+')" text-anchor="middle"><circle cx="300" cy="205" r="126" fill="#fff" opacity=".48"/><text x="285" y="265" font-size="178">'+art[0]+'</text><text x="440" y="125" font-size="82">'+art[1]+'</text></g></svg>';
  }
 
  function nxMarketplaceStatus(status){return ({pending_owner:"بانتظار مراجعة المالك",sent_to_merchant:"تم الإرسال إلى المتجر",merchant_accepted:"وافق المتجر",merchant_rejected:"رفض المتجر",delivery_created:"قيد التوصيل",delivered:"تم التسليم",return_in_progress:"الطرد في طريق الرجوع",returned:"عاد إلى المتجر",cancelled:"ملغى"})[status]||status||"—"}
@@ -2614,7 +2612,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   body.append(section);
  }
  function nxDeliveryCover(kind,title,description,route){
-  return '<button type="button" class="nx-delivery-cover" data-cover-route="'+route+'"><span class="nx-delivery-cover-art">'+nxServiceIllustration(kind)+'</span><span class="nx-delivery-cover-shade"></span><span class="nx-delivery-cover-copy"><strong>'+title+'</strong><small>'+description+'</small><em>NEXORA</em></span><span class="nx-delivery-cover-arrow">‹</span></button>';
+  return '<button type="button" class="nx-delivery-cover" data-cover-route="'+route+'" aria-label="'+title+'"><span class="nx-delivery-cover-art">'+nxServiceIllustration(kind)+'</span><span class="nx-delivery-cover-shade"></span><span class="nx-delivery-cover-copy"><strong>'+title+'</strong></span><span class="nx-delivery-cover-arrow" aria-hidden="true">‹</span></button>';
  }
  async function renderDeliveryHome(){
   body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>NEXORA Delivery</h3><p>اختر أحد الأقسام الرئيسية لفتح مجلداته.</p></div><div class="nx-delivery-cover-grid" id="nxDeliveryHomeCovers"></div></div>';
@@ -2624,7 +2622,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    ["member","طلب العضوية","طلب عضوية التاجر ومتابعة حساب التاجر","membership"],
    ["courier","طلب العمل كمندوب ديليفري","التسجيل كمندوب وفتح مجلدات حسابك بعد الموافقة","courierWork"]
   ];
-  if(owner)cards.push(["staff","مالك التطبيق","لوحة إدارة NEXORA Delivery وملفاتها ومجلداتها","admin"]);
+  if(owner)cards.push(["admin","مالك التطبيق","لوحة إدارة NEXORA Delivery وملفاتها ومجلداتها","admin"]);
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
  }
