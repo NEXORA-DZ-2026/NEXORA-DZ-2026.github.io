@@ -476,16 +476,17 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 #app.hidden .nexora-home-refresh{display:none}
 @supports(padding-bottom:env(safe-area-inset-bottom)){.nexora-home-refresh{bottom:calc(16px + env(safe-area-inset-bottom))}}
 
-/* Mobile header: put search and every action on a dedicated full-width row so none are squeezed out. */
+/* Mobile header: reserve fixed slots for every action, including notifications. */
 @media(max-width:600px){
- .top{display:grid!important;grid-template-columns:auto 1fr!important;grid-template-rows:auto auto!important;gap:7px!important;padding:8px 10px!important}
+ .top{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:7px!important;padding:8px 10px!important}
  .brand-wrap{grid-column:2!important;grid-row:1!important;justify-self:end!important;text-align:right!important}
  .menu-button{grid-column:1!important;grid-row:1!important;justify-self:start!important}
- .top-actions{grid-column:1 / -1!important;grid-row:2!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:7px!important;width:100%!important;min-width:0!important}
- .top-actions .search{width:auto!important;min-width:0!important;flex:1 1 auto!important}
- .top-actions>button.circle,.top-actions>.nx-top-more-wrap{flex:0 0 36px!important;width:36px!important;min-width:36px!important}
- .top-actions>.nx-top-more-wrap .circle{width:36px!important;height:36px!important}
- .top-actions>button.circle{height:36px!important}
+ .top-actions{grid-column:1 / -1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr) 40px 40px 40px!important;align-items:center!important;gap:6px!important;width:100%!important;min-width:0!important;overflow:visible!important}
+ .top-actions .search{grid-column:1!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
+ .top-actions>button[aria-label="الإشعارات"]{grid-column:2!important;display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important;justify-self:center!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;flex:none!important}
+ .top-actions>button.taxi-top-button{grid-column:3!important;justify-self:center!important;width:40px!important;min-width:40px!important;height:40px!important;flex:none!important}
+ .top-actions>.nx-top-more-wrap{grid-column:4!important;justify-self:center!important;width:40px!important;min-width:40px!important;height:40px!important;flex:none!important}
+ .top-actions>.nx-top-more-wrap .circle{width:40px!important;height:40px!important}
  .nav{width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
  .nav button{flex:0 0 16.6667%!important;min-width:48px!important}
 }
