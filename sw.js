@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexora-v73";
+const CACHE_NAME = "nexora-v74";
 
 const APP_FILES = [
   "./",
