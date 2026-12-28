@@ -34,16 +34,25 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Prepare release signing key (when secrets are configured)
-        if: ${{ secrets.NEXORA_KEYSTORE_BASE64 != '' && secrets.NEXORA_KEYSTORE_PASSWORD != '' && secrets.NEXORA_KEY_ALIAS != '' && secrets.NEXORA_KEY_PASSWORD != '' }}
+      - name: Prepare release signing key when configured
         env:
           KEYSTORE_BASE64: ${{ secrets.NEXORA_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.NEXORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.NEXORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.NEXORA_KEY_PASSWORD }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nexora-upload.jks"
-          echo "NEXORA_KEYSTORE_PATH=$RUNNER_TEMP/nexora-upload.jks" >> "$GITHUB_ENV"
-          echo "NEXORA_KEYSTORE_PASSWORD=${{ secrets.NEXORA_KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "NEXORA_KEY_ALIAS=${{ secrets.NEXORA_KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "NEXORA_KEY_PASSWORD=${{ secrets.NEXORA_KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nexora-upload.jks"
+            {
+              echo "NEXORA_KEYSTORE_PATH=$RUNNER_TEMP/nexora-upload.jks"
+              echo "NEXORA_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "NEXORA_KEY_ALIAS=$KEY_ALIAS"
+              echo "NEXORA_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Release signing key configured."
+          else
+            echo "Signing secrets are not configured; release AAB will be unsigned."
+          fi
 
       - name: Build debug APK and release AAB
         run: gradle :android:app:assembleDebug :android:app:bundleRelease
