@@ -28,8 +28,16 @@ jobs:
         with:
           node-version: "20"
 
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
       - name: Install Bubblewrap
         run: npm install --global @bubblewrap/cli
 
       - name: Validate hosted NEXORA PWA
+        env:
+          CI: "true"
         run: bubblewrap validate --url=https://alaeddinelassoui-sketch.github.io/
