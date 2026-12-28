@@ -452,6 +452,21 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 .quick-grid .quick:active{transform:scale(.96)}
 .quick-grid .quick-dot{top:3px;left:calc(50% - 18px)}
 @media(max-width:360px){.quick-grid{gap:2px}.quick-grid .quick b{width:34px;height:34px;min-width:34px;min-height:34px}.quick-grid .quick b svg{width:23px;height:23px}}
+
+/* NEXORA post composer — aligned photo actions */
+.composer-tools{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+.post-media-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;direction:rtl}
+.post-media-action{display:flex;align-items:center;justify-content:center;gap:9px;min-width:0;min-height:54px;padding:10px 8px;border:1px solid #d8e2f2;border-radius:13px;background:linear-gradient(135deg,#f4f8ff,#edf2ff);color:#315a9d;font:600 14px system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 7px #243d6510}
+.post-media-action span:first-child{font-size:22px;line-height:1}
+.post-media-action:active{transform:scale(.98)}
+.post-extra-tools{display:flex;flex-direction:column;align-items:stretch;gap:9px;width:100%}
+.post-extra-tools #choosePostMusic{width:100%;text-align:center;border-radius:12px;min-height:42px}
+.post-extra-tools .share-option{display:flex;flex-direction:column;gap:5px}
+.post-extra-tools .share-option select{width:100%;margin:0}
+#postPreview{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#postPreview .preview{width:min(46%,180px)!important;height:150px!important;object-fit:cover;margin:0!important;border-radius:12px}
+body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);border-color:#465a7c;color:#dce8ff}
+@media(max-width:360px){.post-media-actions{gap:7px}.post-media-action{font-size:12px;gap:6px;min-height:50px}}
 </style>
 </head>
 <body>
@@ -562,7 +577,7 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 <button class="quick" onclick="showPage('delivery')"><b>🛵<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="19" r="2"/><circle cx="18" cy="19" r="2"/></svg></b><span>التوصيل</span></button>
 </div>
 <div class="card stories-card"><div class="story-row" id="storyRow"><button class="story add" onclick="openStoryComposer()">＋<br>إضافة قصة</button><button class="story live-story" type="button" onclick="alert('البث المباشر غير متاح بعد؛ يحتاج إلى إكمال ربط خدمة البث الآمنة.')">◉<br>بث مباشر</button></div></div>
-<div class="card composer-card"><div class="composer-compact"><div class="avatar nx-composer-profile-avatar nx-click-profile" id="avatar" role="button" tabindex="0" aria-label="فتح ملفي الشخصي">N</div><button type="button" id="openPostComposer" class="composer-prompt"><span id="displayName">حسابي</span><span>بماذا تفكر؟</span></button></div><div id="postComposerBody" class="hidden"><textarea id="postText" class="field" placeholder="اكتب منشورك هنا..."></textarea><div class="composer-tools"><label class="file-label">＋ إضافة صور<input id="postFile" type="file" accept="image/*" multiple hidden></label><button id="takePostPhoto" type="button" class="secondary">📷 التقاط صورة</button><input id="postCameraFile" type="file" accept="image/*" capture="environment" hidden><label class="file-label"><button id="choosePostMusic" type="button" class="secondary">🎵 إضافة موسيقى من المكتبة</button><div id="postMusicPreview" class="muted"></div><div id="postMusicPicker" class="hidden"></div></label><label class="share-option">من يمكنه مشاركة المنشور؟ <select id="sharePermission" class="field"><option value="private">أنا فقط</option><option value="friends">الأصدقاء</option><option value="public">الجميع</option></select></label></div><div id="postPreview"></div><div class="composer-row"><button id="closePostComposer" class="secondary" type="button">إلغاء</button><button id="publishBtn" class="primary">نشر</button></div><div id="postMessage" class="message"></div></div></div>
+<div class="card composer-card"><div class="composer-compact"><div class="avatar nx-composer-profile-avatar nx-click-profile" id="avatar" role="button" tabindex="0" aria-label="فتح ملفي الشخصي">N</div><button type="button" id="openPostComposer" class="composer-prompt"><span id="displayName">حسابي</span><span>بماذا تفكر؟</span></button></div><div id="postComposerBody" class="hidden"><textarea id="postText" class="field" placeholder="اكتب منشورك هنا..."></textarea><div class="composer-tools"><div class="post-media-actions" aria-label="إضافة صورة للمنشور"><label class="post-media-action post-gallery-action"><span aria-hidden="true">🖼️</span><span>اختيار صورة</span><input id="postFile" type="file" accept="image/*" multiple hidden></label><button id="takePostPhoto" type="button" class="post-media-action"><span aria-hidden="true">📷</span><span>التقاط صورة</span></button><input id="postCameraFile" type="file" accept="image/*" capture="environment" hidden></div><div class="post-extra-tools"><button id="choosePostMusic" type="button" class="secondary">🎵 إضافة موسيقى من المكتبة</button><div id="postMusicPreview" class="muted"></div><div id="postMusicPicker" class="hidden"></div><label class="share-option">من يمكنه مشاركة المنشور؟ <select id="sharePermission" class="field"><option value="private">أنا فقط</option><option value="friends">الأصدقاء</option><option value="public">الجميع</option></select></label></div></div><div id="postPreview"></div><div class="composer-row"><button id="closePostComposer" class="secondary" type="button">إلغاء</button><button id="publishBtn" class="primary">نشر</button></div><div id="postMessage" class="message"></div></div></div>
 <div class="suggested-heading"><div class="section-title">المنشورات</div></div>
 <div id="postsList"><div class="card empty">جارٍ تحميل المنشورات...</div></div>
 </section>
