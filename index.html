@@ -1523,7 +1523,7 @@ async function renderNexoraJobs(box){
  const head=document.createElement("div");head.className="nxj-section-head";head.innerHTML="<h3>أحدث عروض العمل</h3>";
  content.before(head);
  if(error){const e=document.createElement("div");e.className="nxj-empty";e.textContent="تعذر تحميل عروض العمل حالياً: "+error.message;content.append(e);return}
- if(!jobs?.length){const e=document.createElement("div");e.className="nxj-empty";e.textContent="لا توجد عروض منشورة حالياً. يمكنك أن تكون أول من ينشر عرضاً.";content.append(e);return}
+ if(!jobs?.length){const e=document.createElement("div");e.className="nxj-empty";e.textContent="لا توجد عروض منشورة حالياً. يمكنك أن تكون أول من ينشر عرضاً.";content.append(e)}
  const list=document.createElement("div");list.id="nxJobsListings";
  for(const j of jobs){const card=document.createElement("article");card.className="nxj-job";
  const gender=j.worker_gender==="male"?"رجال":j.worker_gender==="female"?"نساء":"الجميع";
