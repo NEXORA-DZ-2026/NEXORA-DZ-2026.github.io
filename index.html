@@ -1610,8 +1610,8 @@ async function renderNexoraDelivery(box){
   if(merchant?.status==="suspended"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>عضوية التاجر موقوفة</strong><p class="nx-muted">يرجى مراسلة إدارة NEXORA للاستفسار.</p></div>');return}
   const form=document.createElement("form");form.className="nx-delivery-card";
   form.innerHTML='<h3>بيانات التاجر أو صاحب المشروع</h3><p class="nx-muted">هذه العضوية مخصصة لأصحاب المحلات والمشاريع الراغبين في استخدام خدمات NEXORA لتوصيل طلباتهم.</p><div class="nx-delivery-grid">'+
-   nxDeliveryInput("الاسم واللقب","nxMerchantName")+nxDeliveryInput("رقم الهاتف","nxMerchantPhone",true,"tel")+
-   nxDeliveryInput("عنوان المحل بالتفصيل","nxMerchantAddress")+nxDeliveryInput("نوع التجارة","nxMerchantTrade")+
+   nxDeliveryInput("الاسم واللقب","nxMerchantName",true)+nxDeliveryInput("رقم الهاتف","nxMerchantPhone",true,"tel")+
+   nxDeliveryInput("عنوان المحل بالتفصيل","nxMerchantAddress",true)+nxDeliveryInput("نوع التجارة","nxMerchantTrade",true)+
    nxDeliverySelect("نوع النشاط","nxMerchantType",'<option value="store">محل تجاري</option><option value="ecommerce">تجارة إلكترونية</option>')+
    nxDeliveryInput("موقع المحل أو رابط المتجر الإلكتروني","nxMerchantLocation",false)+
    '</div><div class="nx-membership-terms"><h4>شروط طلب العضوية</h4><ul><li>أن تكون تاجراً أو صاحب مشروع أو نشاط تجاري قائم.</li><li>تقديم معلومات صحيحة ووسيلة اتصال فعالة.</li><li>الالتزام بقواعد NEXORA واحترام الزبائن والمندوبين.</li><li>تجهيز الطلبات وتغليفها بشكل مناسب وآمن قبل الاستلام.</li><li>عدم طلب نقل مواد ممنوعة أو مخالفة للقوانين.</li><li>الالتزام برسوم وأسعار التوصيل التي يتم إبلاغك بها قبل تفعيل العضوية.</li><li>تفعيل العضوية مشروط بمراجعة الطلب وموافقة إدارة NEXORA.</li></ul></div><label class="nx-membership-consent"><input id="nxMerchantTermsAccepted" type="checkbox" required><span>أؤكد أنني تاجر أو صاحب مشروع، وأن البيانات المقدمة صحيحة، وأوافق على شروط العضوية أعلاه.</span></label><button class="primary" type="submit">إرسال طلب العضوية للمراجعة</button><p class="message" id="nxMerchantApplyMessage"></p>';
