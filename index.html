@@ -3370,6 +3370,46 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
  setMethod("email");
 })();
 </script>
+
+<script>
+/* NEXORA navigation guard: route taps centrally so a drawer/nav tap cannot fall back to home. */
+(function(){
+  if(window.__nexoraNavigationGuardInstalled)return;
+  window.__nexoraNavigationGuardInstalled=true;
+  document.addEventListener("click",function(event){
+    const node=event.target&&event.target.closest?event.target.closest(".nav button[data-page], .drawer-menu button[onclick^='drawerGo(']"):null;
+    if(!node)return;
+    let page=node.dataset.page||"";
+    if(!page){
+      const match=(node.getAttribute("onclick")||"").match(/drawerGo\(['"]([^'"]+)['"]\)/);
+      if(match)page=match[1];
+    }
+    if(!page)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    try{
+      if(typeof closeDrawer==="function")closeDrawer();
+      if(typeof showPage==="function")showPage(page);
+      else throw new Error("دالة التنقل غير متاحة");
+      const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
+      const target=({home:"homePage",profile:"profilePage",privacy:"privacyPage",settings:"settingsPage",pages:"pagesPage"})[page]||"otherPage";
+      ids.forEach(id=>{const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==target)});
+      if(target==="otherPage"){
+        const title=document.getElementById("otherTitle");
+        if(title)title.textContent=({friends:"طلبات الصداقة",messages:"الرسائل والمجموعات",notifications:"الإشعارات",music:"مكتبة الموسيقى",videos:"مقاطع فيديو وReels",stories:"القصص",jobs:"الوظائف",delivery:"التوصيل",ads:"أعلن معنا / الترويج",taxi:"سيارة الأجرة"})[page]||"NEXORA";
+      }
+    }catch(error){
+      console.error("NEXORA navigation error:",error);
+      const target=({home:"homePage",profile:"profilePage",privacy:"privacyPage",settings:"settingsPage",pages:"pagesPage"})[page]||"otherPage";
+      ["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"].forEach(id=>{
+        const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==target);
+      });
+      const box=document.getElementById(target==="otherPage"?"otherContent":"");
+      if(box)box.textContent="تعذر فتح هذه الصفحة. أعد المحاولة.";
+    }
+  },true);
+})();
+</script>
 </body>
 </html>
 <!-- NEXORA inline JavaScript syntax validation -->
