@@ -2896,6 +2896,31 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const note=document.createElement("p");note.className="nx-muted";note.textContent="تم إلغاء هذا الطلب قبل تأكيد استلامه، ولم يعد ضمن طلباتك النشطة.";card.append(note);body.append(card);continue;
    }
    card.insertAdjacentHTML("beforeend",'<p>مكان الشراء/الاستلام: '+nxDeliveryEsc(d.purchase_place_name||d.pickup_address||"راجع الإدارة")+'</p><p><strong>عنوان التسليم:</strong> '+nxDeliveryEsc(d.delivery_address||"غير متوفر")+'</p><p>ميزانية الشراء: '+(d.purchase_budget==null?"غير محددة":nxDeliveryEsc(d.purchase_budget)+" دج")+'</p>'+(d.allow_recipient_open_before_payment?'<p>يسمح المستلم بالمعاينة قبل الدفع.</p>':''));
+   const contactBox=document.createElement("div");contactBox.className="nx-event";
+   const contactTitle=document.createElement("strong");contactTitle.textContent="تفاصيل الاستلام والتواصل";contactBox.append(contactTitle);
+   const addCourierInfo=(label,value)=>{if(value==null||String(value).trim()==="")return;const line=document.createElement("p");line.textContent=label+": "+String(value);contactBox.append(line)};
+   if(o.service_type==="purchase"){
+    addCourierInfo("جهة الاستلام",d.pickup_contact||d.purchase_place_name);
+    addCourierInfo("هاتف جهة الاستلام",d.pickup_phone||d.purchase_place_phone);
+    addCourierInfo("عنوان الاستلام",d.purchase_place_address||d.pickup_address);
+    addCourierInfo("الغرض المطلوب",d.purchase_item||d.item_description);
+    addCourierInfo("الكمية",d.purchase_quantity);
+    addCourierInfo("اسم المستلم",d.recipient_name?((d.recipient_name+" "+(d.recipient_surname||"")).trim()):d.customer_name);
+    addCourierInfo("هاتف المستلم",d.recipient_phone||d.customer_phone);
+   }else{
+    addCourierInfo("اسم المرسل",d.customer_name);
+    addCourierInfo("هاتف المرسل",d.customer_phone);
+    addCourierInfo("عنوان الاستلام",d.pickup_address||d.sender_address);
+    addCourierInfo("اسم المستلم",((d.recipient_name||"")+" "+(d.recipient_surname||"")).trim());
+    addCourierInfo("هاتف المستلم",d.recipient_phone);
+    addCourierInfo("ولاية المستلم",d.recipient_wilaya);
+    addCourierInfo("بلدية المستلم",d.recipient_municipality);
+   }
+   addCourierInfo("حجم الطرد",d.item_size);
+   addCourierInfo("الوزن التقريبي",d.approximate_weight==null?null:String(d.approximate_weight)+" كغ");
+   addCourierInfo("ملاحظات الزبون",d.notes);
+   if(contactBox.childElementCount>1)card.append(contactBox);
+
    if(o.payment_method==="cash_on_delivery"){
     const cash=document.createElement("div");cash.className="nx-event";
     const cashState=o.cash_collection_status==="received"?"أكدت الإدارة استلام المبلغ النقدي":o.cash_collection_status==="courier_collected"?"أبلغتَ عن استلام النقد — بانتظار تأكيد الإدارة":"لم تسجل استلام المبلغ النقدي بعد";
