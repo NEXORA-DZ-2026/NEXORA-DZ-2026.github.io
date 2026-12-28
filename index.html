@@ -648,7 +648,7 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 <div class="drawer-menu">
 <button onclick="drawerGo('profile')">👤 الملف الشخصي</button><button onclick="drawerGo('friends')">👥 طلبات الصداقة</button><button onclick="drawerGo('messages')">✉️ الرسائل والمجموعات</button><button onclick="drawerGo('notifications')">🔔 الإشعارات</button><div class="drawer-divider"></div>
 <button onclick="drawerGo('music')">♫ مكتبة الموسيقى</button><button onclick="drawerGo('videos')">🎬 مقاطع فيديو وReels</button><button onclick="drawerGo('stories')">⭕ القصص</button><button onclick="drawerGo('pages')">📄 الصفحات</button><div class="drawer-divider"></div>
-<button onclick="drawerGo('ads')">📢 أعلن معنا / الترويج</button><button onclick="drawerGo('jobs')">💼 الوظائف</button><button onclick="drawerGo('delivery')">🚚 التوصيل</button><button onclick="drawerGo('marketplace')">🏪 المتاجر</button><div class="drawer-divider"></div>
+<button onclick="drawerGo('ads')">📢 أعلن معنا / الترويج</button><button onclick="drawerGo('jobs')">💼 الوظائف</button><button onclick="drawerGo('delivery')">🚚 التوصيل</button><div class="drawer-divider"></div><button onclick="drawerGo('marketplace')">🏪 المتاجر</button><div class="drawer-divider"></div>
 <button onclick="drawerGo('settings')">⚙️ الإعدادات</button><button onclick="drawerGo('privacy')">🔒 الخصوصية</button><button onclick="toggleDarkMode()">🌙 الوضع الليلي</button><div class="drawer-divider"></div><button onclick="logout()" style="color:#d93025">↪ تسجيل الخروج</button>
 </div></aside>
 <main>
@@ -2106,6 +2106,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="admin")return renderAdminPanel();
  }
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
+ if(standaloneStores)await changeTab("stores");
  async function renderDeliveryNotifications(target,isOwner){
   const section=document.createElement("div");section.className="nx-delivery-card nx-delivery-notifications";
   const title=document.createElement("h3");title.textContent="🔔 إشعارات Delivery";section.append(title);
