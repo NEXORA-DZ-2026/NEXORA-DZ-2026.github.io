@@ -463,7 +463,7 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 .nxj-section-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 2px 10px}.nxj-section-head h3{margin:0;font-size:18px}
 .nxj-category-folder{margin:18px 0}.nxj-folder-cover{width:100%;min-height:178px;padding:18px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,#193f67,#355d9a 48%,#7252a8);color:#fff;text-align:right;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:9px;box-shadow:0 8px 22px #182d5026}.nxj-folder-cover[hidden],.nxj-folder-content[hidden]{display:none!important}.nxj-folder-art{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:4px}.nxj-folder-art i{font-style:normal;width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#ffffff20;font-size:23px}.nxj-folder-cover strong{font-size:22px}.nxj-folder-cover small{font-size:13px;opacity:.9}.nxj-folder-open{align-self:flex-end;margin-top:3px;padding:7px 12px;border-radius:20px;background:#ffffff24;font-size:12px;font-weight:700}.nxj-folder-content{padding-top:5px}
 .nxj-categories{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.nxj-category{border:1px solid var(--line);border-radius:15px;padding:12px 7px;text-align:center;background:var(--card);min-width:0}
+.nxj-category{border:1px solid var(--line);border-radius:15px;padding:12px 7px;text-align:center;background:var(--card);min-width:0;color:var(--text);font:inherit;cursor:pointer}.nxj-category:focus-visible{outline:3px solid var(--accent,#6b52d8);outline-offset:2px}
 .nxj-category .art{height:56px;display:grid;place-items:center;font-size:34px;border-radius:12px;margin-bottom:7px;background:linear-gradient(145deg,#f0ebff,#e5f0ff)}
 .nxj-category strong{font-size:13px;display:block}.nxj-category small{color:var(--muted);font-size:11px}
 .nxj-form{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:14px;margin:12px 0}
@@ -2203,9 +2203,29 @@ async function renderNexoraJobs(box){
  const folderContent=document.createElement("div");folderContent.className="nxj-folder-content";folderContent.hidden=true;
  const folderBack=document.createElement("button");folderBack.type="button";folderBack.className="nxj-back";folderBack.textContent="← العودة إلى ملفات الوظائف";folderBack.onclick=()=>{folderContent.hidden=true;folderCover.hidden=false};
  const catHead=document.createElement("div");catHead.className="nxj-section-head";catHead.innerHTML='<h3>مجالات العمل</h3><span class="muted">كل المهن مرحب بها</span>';
- const cats=document.createElement("div");cats.className="nxj-categories";cats.innerHTML=nxJobsCategories.map(c=>'<div class="nxj-category"><div class="art">'+c[0]+'</div><strong>'+nxJobsEsc(c[1])+'</strong><small>'+nxJobsEsc(c[2])+'</small></div>').join("");
+ const cats=document.createElement("div");cats.className="nxj-categories";
+ nxJobsCategories.forEach(c=>{const item=document.createElement("button");item.type="button";item.className="nxj-category";item.innerHTML='<div class="art">'+c[0]+'</div><strong>'+nxJobsEsc(c[1])+'</strong><small>'+nxJobsEsc(c[2])+'</small>';item.addEventListener("click",()=>nxJobsOpenCategory(c[1]));cats.append(item)});
  folderContent.append(folderBack,catHead,cats);categoryFolder.append(folderCover,folderContent);
  folderCover.addEventListener("click",()=>{folderCover.hidden=true;folderContent.hidden=false});
+ async function nxJobsOpenCategory(category){
+  folderBack.hidden=true;catHead.hidden=true;cats.hidden=true;
+  const view=document.createElement("section");view.className="nxj-category-results";
+  const back=document.createElement("button");back.type="button";back.className="nxj-back";back.textContent="← العودة إلى مجالات العمل";back.onclick=()=>{view.remove();folderBack.hidden=false;catHead.hidden=false;cats.hidden=false};
+  const heading=document.createElement("div");heading.className="nxj-section-head";const title=document.createElement("h3");title.textContent="فرص العمل في مجال "+category;heading.append(title);
+  const list=document.createElement("div");list.className="nxj-category-list";const loading=document.createElement("div");loading.className="nxj-empty";loading.textContent="جارٍ تحميل عروض هذا المجال...";
+  view.append(back,heading,loading,list);folderContent.append(view);
+  const {data:jobs,error}=await db.from("nexora_jobs_listings").select("id,work_type,description,location,worker_age,worker_gender,required_certificate,required_experience,salary,schedule,created_at").eq("status","published").eq("work_type",category).order("created_at",{ascending:false}).limit(100);
+  loading.remove();
+  if(error){const msg=document.createElement("div");msg.className="nxj-empty";msg.textContent="تعذر تحميل عروض هذا المجال: "+error.message;list.append(msg);return}
+  if(!jobs?.length){const msg=document.createElement("div");msg.className="nxj-empty";msg.textContent="لا توجد عروض منشورة في هذا المجال حالياً.";list.append(msg);return}
+  for(const j of jobs){const card=document.createElement("article");card.className="card post-card nxj-public-job-post";
+   const h=document.createElement("strong");h.textContent="📢 "+j.work_type;card.append(h);
+   const body=document.createElement("p");body.className="post-content";body.textContent=(j.description||"فرصة عمل متاحة")+"\n📍 مكان العمل: "+(j.location||"غير محدد");card.append(body);
+   const gender=j.worker_gender==="male"?"رجال":j.worker_gender==="female"?"نساء":"الجميع";
+   const details=document.createElement("p");details.className="muted";details.textContent="الجنس: "+gender+" • العمر: "+(j.worker_age||"غير محدد")+" • الشهادة: "+(j.required_certificate||"غير مشترطة")+" • الخبرة: "+(j.required_experience||"غير مشترطة")+" • الأجر: "+(j.salary||"غير محدد")+" • الدوام: "+(j.schedule||"غير محدد");card.append(details);
+   const apply=document.createElement("button");apply.type="button";apply.className="primary";apply.textContent="ترشح لهذا العمل";apply.addEventListener("click",()=>nxJobsApply(j));card.append(apply);list.append(card);
+  }
+ }
  const content=document.createElement("div");content.id="nxJobsContent";
  box.append(hero,actions,categoryFolder,content);
  function nxJobsOpenFolder(target,kind){
@@ -2263,7 +2283,7 @@ async function renderNexoraJobs(box){
    roleBtn.className="nxj-folder-cover nxj-owner-cover";
    roleBtn.innerHTML='<span class="nxj-folder-art"><i>👑</i><i>🔔</i></span><strong>مالك التطبيق</strong><small>لوحة المالك وإدارة ملفات الوظائف والإشعارات</small><span class="nxj-folder-open">فتح لوحة المالك ←</span>';
    rolePanel.hidden=true;
-   roleBtn.onclick=()=>{roleBtn.hidden=true;rolePanel.hidden=false;nxJobsRenderOwnerPanel(rolePanel)};
+   roleBtn.onclick=()=>{roleBtn.hidden=true;rolePanel.hidden=false;nxJobsRenderOwnerPanel(rolePanel,()=>{rolePanel.hidden=true;rolePanel.innerHTML="";roleBtn.hidden=false})};
   }
   roleBar.append(roleBtn,rolePanel);
   const note=document.createElement("div");note.className="nxj-form";note.innerHTML='<h3>🔔 إشعارات الوظائف</h3><p class="muted">تصل هنا إشعارات ملفات الباحثين وأصحاب العمل والإعلانات والترشحات وموافقات الاتصال.</p>';
@@ -2274,7 +2294,7 @@ async function renderNexoraJobs(box){
   box.insertBefore(roleBar,categoryFolder);box.insertBefore(note,categoryFolder);
  }
 
- async function nxJobsRenderOwnerPanel(target){
+ async function nxJobsRenderOwnerPanel(target,onClose){
   const rootTitle="👑 لوحة مالك التطبيق";
   const stack=[];
   const rootFolders=[
@@ -2287,7 +2307,7 @@ async function renderNexoraJobs(box){
   ];
   async function showLevel(items,title){
    target.innerHTML="";
-   const back=document.createElement("button");back.type="button";back.className="nxj-back";back.textContent="← رجوع";back.onclick=()=>{const prev=stack.pop();if(prev)showLevel(prev.items,prev.title);else showRoot()};target.append(back);
+   const back=document.createElement("button");back.type="button";back.className="nxj-back";back.textContent=stack.length?"← رجوع":"← العودة إلى قسم الوظائف";back.onclick=()=>{const prev=stack.pop();if(prev)showLevel(prev.items,prev.title);else if(onClose)onClose();else showRoot()};target.append(back);
    const h=document.createElement("div");h.className="nxj-section-head";const hh=document.createElement("h3");hh.textContent=title;h.append(hh);target.append(h);
    const grid=document.createElement("div");grid.className="nxj-feed-covers";
    for(const item of items){const c=document.createElement("button");c.type="button";c.className="nxj-folder-cover nxj-owner-folder";c.innerHTML='<span class="nxj-folder-art"><i>📁</i><i>👑</i></span><strong>'+nxJobsEsc(item.title)+'</strong><small>'+nxJobsEsc(item.desc||"فتح هذا الفرع")+'</small><span class="nxj-folder-open">فتح الفرع ←</span>';c.addEventListener("click",()=>{stack.push({items,title});if(item.subs)showLevel(item.subs,item.title);else showLeaf(item.key,item.title)});grid.append(c)}
