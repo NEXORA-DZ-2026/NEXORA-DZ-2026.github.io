@@ -2514,7 +2514,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
         if(!isEmail&&!/^\+?[0-9][0-9\s().-]{6,19}$/.test(identifier)){message.textContent="أدخل بريداً إلكترونياً صحيحاً أو رقم هاتف مع رمز الدولة، مثل +213...";return;}
         btn.disabled=true;
         message.textContent="جارٍ تسجيل الدخول...";
-        if(typeof db==="undefined"||!db?.auth?.signInWithPassword)throw new Error("خدمة تسجيل الدخول غير جاهزة. أعد تحميل الصفحة.");
+        if(typeof db==="undefined"||!db?.auth?.signInWithPassword){const check="SDK="+typeof window.supabase+"; createClient="+typeof window.supabase?.createClient+"; client="+typeof db+"; auth="+typeof db?.auth+"; signInWithPassword="+typeof db?.auth?.signInWithPassword;throw new Error("خدمة تسجيل الدخول غير جاهزة. فحص تقني: "+check+". أرسل هذه الرسالة للدعم.");}
         const credentials=isEmail?{email:identifier,password}:{phone:identifier.replace(/[\s().-]/g,""),password};
         const {data,error}=await db.auth.signInWithPassword(credentials);
         if(error)throw error;
