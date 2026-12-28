@@ -701,6 +701,10 @@ main{padding-bottom:22px}
   .nav-bar .nav button{width:42px!important;min-width:42px!important}
 }
 
+
+/* Top navigation temporarily hides on section entry and reappears on screen interaction. */
+.nav-bar{transition:opacity .18s ease,transform .18s ease,max-height .18s ease,margin .18s ease,padding .18s ease!important;max-height:80px;}
+.nav-bar.nx-nav-hidden{opacity:0!important;transform:translateY(-10px)!important;pointer-events:none!important;max-height:0!important;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important;border-top-width:0!important;border-bottom-width:0!important;}
 </style>
 </head>
 <body>
