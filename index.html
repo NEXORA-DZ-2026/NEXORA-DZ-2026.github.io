@@ -3469,7 +3469,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    db.from("nexora_delivery_order_details").select("*"),
    db.from("nexora_delivery_assignments").select("*")
   ]);
-  body.innerHTML='<div class="nx-delivery-card"><h3>طلبات التوصيل ('+(orders||[]).length+')</h3><p class="nx-muted">التعيين متاح للمندوبين المتصلين فقط. لا تظهر بيانات الإدارة الشخصية لأي زبون أو مندوب.</p></div>';
+  body.innerHTML="";
   const returnOrders=(orders||[]).filter(o=>["return_requested","return_in_progress"].includes(o.status));
   if(returnOrders.length){
    const returnEvents=await db.from("nexora_delivery_events").select("order_id,created_at,details").in("order_id",returnOrders.map(o=>o.id)).eq("event_type","return_received_at_office");
@@ -3575,7 +3575,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   addStaffCover("إضافة موظف","إدخال معرّف حساب الموظف",()=>openStaffAdminPage("إضافة موظف",addEmployeePage));
   addStaffCover("تحديد الصلاحيات","كل صلاحية في غلاف مستقل",()=>{staffId.value=staffId.value.trim();openStaffAdminPage("تحديد صلاحيات الموظف",permissionPage)});
   addStaffCover("الموظفون الحاليون","مراجعة الحسابات وتعديلها",()=>openStaffAdminPage("الموظفون وصلاحياتهم",staffManagement));
-  body.insertBefore(staffWorkspace,body.firstChild);
+  body.append(staffWorkspace);
   const orderSection=document.createElement("section");orderSection.className="nx-delivery-card";
   const orderHeading=document.createElement("h3");orderHeading.textContent="متابعة الطلبات وتوزيعها";orderSection.append(orderHeading);
   const orderStats=document.createElement("div");orderStats.className="nx-delivery-grid";
@@ -3588,7 +3588,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const courierWrap=document.createElement("div");const courierLabel=document.createElement("label");courierLabel.textContent="المندوب";const courierFilter=document.createElement("select");courierFilter.className="field";courierFilter.innerHTML='<option value="">كل المندوبين</option><option value="unassigned">غير معيّن</option>'+((couriers||[]).filter(x=>x.status==="active").map(x=>'<option value="'+nxDeliveryEsc(x.id)+'">'+nxDeliveryEsc(x.full_name||"مندوب")+'</option>').join(""));courierWrap.append(courierLabel,courierFilter);
   filters.append(searchWrap,statusWrap,serviceWrap,courierWrap);orderSection.append(filters);
   const orderResults=document.createElement("p");orderResults.className="nx-muted";orderSection.append(orderResults);
-  const orderList=document.createElement("div");orderList.id="nxAdminOrderList";orderSection.append(orderList);body.append(orderSection);
+  const orderList=document.createElement("div");orderList.id="nxAdminOrderList";orderSection.append(orderList);body.prepend(orderSection);
   function filterAdminOrders(){const term=orderSearch.value.trim().toLowerCase();let shown=0;orderList.querySelectorAll("[data-admin-order]").forEach(card=>{const match=(!term||card.dataset.search.includes(term))&&(!statusFilter.value||card.dataset.status===statusFilter.value)&&(!serviceFilter.value||card.dataset.service===serviceFilter.value)&&(!courierFilter.value||(courierFilter.value==="unassigned"?card.dataset.courier==="":card.dataset.courier===courierFilter.value));card.hidden=!match;if(match)shown++});orderResults.textContent="عرض "+shown+" من "+(orders||[]).length+" طلب";}
   [orderSearch,statusFilter,serviceFilter,courierFilter].forEach(control=>control.addEventListener("input",filterAdminOrders));
   for(const o of orders||[]){const d=(details||[]).find(x=>x.order_id===o.id)||{},a=(assignments||[]).find(x=>x.order_id===o.id);const card=document.createElement("div");card.className="nx-delivery-card";card.dataset.adminOrder="true";card.dataset.status=o.status||"";card.dataset.service=o.service_type||"";card.dataset.courier=a?.status!=="cancelled"&&a?.status!=="reassigned"?(a?.courier_id||""):"";card.dataset.search=[o.tracking_code||nxDeliveryCode(o.id),d.item_description||"",d.customer_name||"",d.purchase_place_name||""].join(" ").toLowerCase();const online=(couriers||[]).filter(c=>c.status==="active"&&c.is_online);
