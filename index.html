@@ -3855,6 +3855,26 @@ window.nexoraRefreshHome=async function(){
  const app=document.getElementById("app");
  const flash=document.getElementById("nexoraRefreshFlash");
  const bottomControls=document.querySelector(".nx-bottom-controls");
+ const navBar=document.querySelector(".nav-bar");
+ let hideNavTimer=null;
+ function hideNavBar(){
+   if(!navBar)return;
+   if(hideNavTimer)clearTimeout(hideNavTimer);
+   navBar.classList.add("nx-nav-hidden");
+ }
+ function revealNavBar(){
+   if(!navBar)return;
+   navBar.classList.remove("nx-nav-hidden");
+   if(hideNavTimer)clearTimeout(hideNavTimer);
+   hideNavTimer=setTimeout(hideNavBar,2600);
+ }
+ if(navBar){
+   navBar.classList.add("nx-nav-hidden");
+   ["touchstart","pointerdown","mousemove","keydown","scroll"].forEach(type=>{
+     document.addEventListener(type,revealNavBar,{passive:true});
+   });
+ }
+
  function showBottomControls(){
    if(!bottomControls)return;
    bottomControls.classList.remove("is-hidden");
@@ -3870,9 +3890,9 @@ window.nexoraRefreshHome=async function(){
  }
  const originalNavigate=window.nexoraNavigate;
  const originalShowPage=window.showPage;
- if(typeof originalShowPage==="function"){window.showPage=function(page){activePage=page||"home";return originalShowPage(page)}}
+ if(typeof originalShowPage==="function"){window.showPage=function(page){activePage=page||"home";hideNavBar();return originalShowPage(page)}}
  if(typeof originalNavigate==="function"){
-   window.nexoraNavigate=async function(page){activePage=page||"home";return originalNavigate(page)};
+   window.nexoraNavigate=async function(page){activePage=page||"home";hideNavBar();return originalNavigate(page)};
  }
  window.nexoraRefreshHome=async function(){
    activePage="home";
