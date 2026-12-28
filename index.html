@@ -3897,16 +3897,21 @@ window.nexoraRefreshHome=async function(){
  function hideNavBar(){
    if(!navBar)return;
    if(hideNavTimer)clearTimeout(hideNavTimer);
+   if(activePage==="home"){
+     navBar.classList.remove("nx-nav-hidden");
+     return;
+   }
    navBar.classList.add("nx-nav-hidden");
  }
  function revealNavBar(){
    if(!navBar)return;
    navBar.classList.remove("nx-nav-hidden");
    if(hideNavTimer)clearTimeout(hideNavTimer);
-   hideNavTimer=setTimeout(hideNavBar,2600);
+   if(activePage!=="home")hideNavTimer=setTimeout(hideNavBar,2600);
  }
  if(navBar){
-   navBar.classList.add("nx-nav-hidden");
+   if(activePage==="home")navBar.classList.remove("nx-nav-hidden");
+   else navBar.classList.add("nx-nav-hidden");
    ["touchstart","pointerdown","mousemove","keydown","scroll"].forEach(type=>{
      document.addEventListener(type,revealNavBar,{passive:true});
    });
