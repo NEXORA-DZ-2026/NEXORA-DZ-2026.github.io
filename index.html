@@ -1036,32 +1036,40 @@ const NEXORA_UI_TRANSLATIONS={
  }};
 const nexoraOriginalText=new WeakMap(),nexoraOriginalAttrs=new WeakMap();
 function nexoraTranslateInterface(language){
- const dict=NEXORA_UI_TRANSLATIONS[language];if(!dict)return;
+ const dict=NEXORA_UI_TRANSLATIONS[language]||{};
  const root=document.body;
+ const observer=window.nexoraTranslationObserver;
+ if(observer)observer.disconnect();
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let node;
  while((node=walker.nextNode())){
   if(!nexoraOriginalText.has(node))nexoraOriginalText.set(node,node.nodeValue);
   const original=nexoraOriginalText.get(node),trimmed=original.trim();
-  if(dict[trimmed])node.nodeValue=original.replace(trimmed,dict[trimmed]);
-  else if(node.nodeValue!==original)node.nodeValue=original;
+  const translated=dict[trimmed];
+  const next=translated?original.replace(trimmed,translated):original;
+  if(node.nodeValue!==next)node.nodeValue=next;
  }
- root.querySelectorAll("input[placeholder],textarea[placeholder],[aria-label],[title]").forEach(el=>{
-  let saved=nexoraOriginalAttrs.get(el);if(!saved){saved={};nexoraOriginalAttrs.set(el,saved)}
+ root.querySelectorAll("input[placeholder],textarea[placeholder],[aria-label],[title]").forEach(element=>{
+  let saved=nexoraOriginalAttrs.get(element);
+  if(!saved){saved={};nexoraOriginalAttrs.set(element,saved)}
   ["placeholder","aria-label","title"].forEach(attr=>{
-   if(!el.hasAttribute(attr))return;
-   if(saved[attr]===undefined)saved[attr]=el.getAttribute(attr);
-   el.setAttribute(attr,dict[saved[attr]]||saved[attr]);
+   if(!element.hasAttribute(attr)&&saved[attr]===undefined)return;
+   if(saved[attr]===undefined)saved[attr]=element.getAttribute(attr);
+   const original=saved[attr];
+   if(original!==null){
+    const next=dict[original]||original;
+    if(element.getAttribute(attr)!==next)element.setAttribute(attr,next);
+   }
   });
  });
- root.querySelectorAll("option").forEach(el=>{
-  if(!nexoraOriginalText.has(el))nexoraOriginalText.set(el,el.textContent);
-  const original=nexoraOriginalText.get(el);el.textContent=dict[original]||original;
- });
  if(!window.nexoraTranslationObserver){
-  window.nexoraTranslationObserver=new MutationObserver(()=>{if(document.documentElement.lang!=="ar")nexoraTranslateInterface(document.documentElement.lang.startsWith("fr")?"fr":"en")});
-  window.nexoraTranslationObserver.observe(root,{childList:true,subtree:true,characterData:true});
+  window.nexoraTranslationObserver=new MutationObserver(()=>{
+   window.nexoraTranslationObserver.disconnect();
+   const activeLanguage=(document.documentElement.lang||"ar").toLowerCase();
+   nexoraTranslateInterface(activeLanguage.startsWith("fr")?"fr":activeLanguage.startsWith("en")?"en":"ar");
+  });
  }
+ window.nexoraTranslationObserver.observe(root,{childList:true,subtree:true});
 }
 
 function nexoraApplyLocale(language,country){
