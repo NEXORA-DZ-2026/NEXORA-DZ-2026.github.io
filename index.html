@@ -556,6 +556,23 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 .chat-people-row .chat-note-bubble{position:relative;z-index:2;display:block;max-width:70px;min-height:18px;margin-bottom:-7px;padding:3px 6px;border-radius:10px;font-size:9px;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 7px #7655df20}
 .chat-people-row .chat-heart{margin-top:0}
 .chat-people-row .chat-person-name{margin-top:2px}
+
+/* Compact, consistent conversations screen: no oversized blank cards or placeholder note labels. */
+.nx-chat-home{display:flex;flex-direction:column;gap:12px;min-height:0}
+.nx-chat-home>.card{height:auto!important;min-height:0!important;margin:0!important;box-sizing:border-box}
+.nx-chat-home .nx-presence-card{display:block!important;padding:14px!important}
+.nx-chat-home .nx-presence-card .composer-row{margin:0!important;gap:12px;align-items:center;justify-content:space-between;flex-wrap:nowrap}
+.nx-chat-home .nx-presence-card .composer-row>div{flex:1;min-width:0}
+.nx-chat-home .nx-presence-card .muted{line-height:1.5}
+.nx-chat-home .nx-presence-card button{flex:0 0 auto;max-width:48%;white-space:normal!important}
+.nx-chat-home .chat-people-card{background:var(--card)!important;color:var(--text)!important;border:1px solid var(--line)!important;box-shadow:0 2px 8px #0000000a!important}
+.nx-chat-home .chat-people-title{color:var(--text)!important}
+.nx-chat-home .chat-person{appearance:none!important;-webkit-appearance:none!important;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--text)!important;padding:4px!important;min-height:0!important;height:auto!important}
+.nx-chat-home .chat-person.is-add .chat-heart{display:grid;place-items:center;border:1px dashed #9b83ce!important}
+.nx-chat-home .chat-person-name{margin-top:2px!important;color:var(--text)!important}
+.nx-chat-home .chat-note-bubble{display:none!important}
+.nx-chat-home .section-title{margin:0 0 10px}
+@media(max-width:600px){.nx-chat-home{gap:10px}.nx-chat-home>.card{padding:13px!important}.nx-chat-home .nx-presence-card{padding:12px!important}.nx-chat-home .nx-presence-card button{font-size:11px!important;padding:9px 10px!important}}
 </style>
 </head>
 <body>
@@ -1147,9 +1164,8 @@ let activeConversationId=null,messageChannel=null,selectedChatUsers=[];
 async function loadChatPeopleStrip(){
  const strip=el("chatPeopleStrip");if(!strip||!currentUser)return;strip.innerHTML="";
  const add=document.createElement("button");add.type="button";add.className="chat-person is-add";
- const bubble=document.createElement("span");bubble.className="chat-note-bubble";bubble.textContent="أضف ملاحظتك";
  const heart=document.createElement("span");heart.className="chat-heart";const plus=document.createElement("span");plus.textContent="＋";heart.append(plus);
- const label=document.createElement("span");label.className="chat-person-name";label.textContent="ملاحظتي";add.append(bubble,heart,label);
+ const label=document.createElement("span");label.className="chat-person-name";label.textContent="ملاحظتي";add.append(heart,label);
  add.onclick=()=>alert("إضافة الملاحظات ستُفعّل بعد تحديد من يستطيع رؤيتها.");strip.append(add);
  const {data:members,error}=await db.from("conversation_members").select("conversation_id,user_id").eq("user_id",currentUser.id);
  if(error){const msg=document.createElement("span");msg.className="muted";msg.textContent="تعذر تحميل الأشخاص.";strip.append(msg);return}
@@ -1160,18 +1176,17 @@ async function loadChatPeopleStrip(){
  const {data:profiles,error:profileError}=await db.from("profiles").select("id,display_name,avatar_url,chat_avatar_shape").in("id",uniqueIds);if(profileError)return;
  for(const p of profiles||[]){
   const person=document.createElement("button");person.type="button";person.className="chat-person";
-  const note=document.createElement("span");note.className="chat-note-bubble";note.textContent="ابدأ محادثة";
   const photo=document.createElement("span");const shape=["heart","circle","square","rectangle"].includes(p.chat_avatar_shape)?p.chat_avatar_shape:"heart";photo.className="chat-heart chat-avatar-"+shape;
   if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.alt=p.display_name||"صورة العضو";photo.append(img)}else{const initial=document.createElement("span");initial.textContent=(p.display_name||"ع").trim().slice(0,1);photo.append(initial)}
   if(nexoraFriendsPresence[p.id]){const onlineDot=document.createElement("i");onlineDot.className="nx-friend-online-dot";onlineDot.title="نشط الآن";photo.append(onlineDot)}
-  const name=document.createElement("span");name.className="chat-person-name";name.textContent=p.display_name||"عضو";person.append(note,photo,name);
+  const name=document.createElement("span");name.className="chat-person-name";name.textContent=p.display_name||"عضو";person.append(photo,name);
   person.onclick=async()=>{const match=(allMembers||[]).find(x=>x.user_id===p.id);if(!match)return;const {data:convMembers}=await db.from("conversation_members").select("user_id").eq("conversation_id",match.conversation_id);const isGroup=(convMembers||[]).length>2;let label=p.display_name||"محادثة";if(isGroup){const {data:conv}=await db.from("conversations").select("title").eq("id",match.conversation_id).maybeSingle();label=conv?.title||"مجموعة"}await openNexoraConversation(match.conversation_id,label)};
   strip.append(person);
  }
 }
 function renderMessagesHome(box){
  activeConversationId=null;if(messageChannel){db.removeChannel(messageChannel);messageChannel=null}
- box.innerHTML='<div class="card nx-presence-card"><div class="composer-row"><div><strong>حالة النشاط</strong><div class="muted">تحكم في ظهورك نشطاً للأصدقاء أثناء استخدام NEXORA.</div></div><button id="nexoraMessagesPresenceToggle" class="secondary" type="button" onclick="nexoraTogglePresenceFromMessages()">' +(currentUser?.user_metadata?.show_online_status!==false?"إيقاف الظهور نشطاً":"إظهار أنني نشط") + '</button></div></div><div class="card chat-people-card"><div class="chat-people-title">الأشخاص</div><div id="chatPeopleStrip" class="chat-people-row"><div class="muted">جارٍ تحميل الأشخاص...</div></div></div><div class="card"><div class="section-title">الرسائل والمجموعات</div><input id="chatUserSearch" class="field" placeholder="ابحث عن شخص بالاسم"><div id="chatSearchResults"></div><div id="chatSelectedUsers" class="muted">لم تختر أي شخص.</div><input id="chatGroupTitle" class="field" placeholder="اسم المجموعة (اختياري)"><button id="chatCreateBtn" class="primary">بدء محادثة / إنشاء مجموعة</button><div id="chatCreateStatus" class="message"></div></div><div class="card"><div class="section-title">محادثاتي</div><div id="chatConversationList" class="empty">جارٍ التحميل...</div></div><div id="chatWindow" class="card hidden"><div class="composer-row"><strong id="chatHeading">المحادثة</strong><button id="chatBackBtn" class="secondary">إخفاء</button></div><div id="chatMessages" style="max-height:45vh;overflow:auto;padding:8px 0"></div><div class="composer-row"><input id="chatMessageInput" class="field" style="flex:1;margin:0" placeholder="اكتب رسالة..." maxlength="5000"><button id="chatSendBtn" class="primary">إرسال</button></div><div id="chatSendStatus" class="message"></div></div>';
+ box.innerHTML='<div class="nx-chat-home"><div class="card nx-presence-card"><div class="composer-row"><div><strong>حالة النشاط</strong><div class="muted">تحكم في ظهورك نشطاً للأصدقاء أثناء استخدام NEXORA.</div></div><button id="nexoraMessagesPresenceToggle" class="secondary" type="button" onclick="nexoraTogglePresenceFromMessages()">' +(currentUser?.user_metadata?.show_online_status!==false?"إيقاف الظهور نشطاً":"إظهار أنني نشط") + '</button></div></div><div class="card chat-people-card"><div class="chat-people-title">الأشخاص</div><div id="chatPeopleStrip" class="chat-people-row"><div class="muted">جارٍ تحميل الأشخاص...</div></div></div><div class="card"><div class="section-title">الرسائل والمجموعات</div><input id="chatUserSearch" class="field" placeholder="ابحث عن شخص بالاسم"><div id="chatSearchResults"></div><div id="chatSelectedUsers" class="muted">لم تختر أي شخص.</div><input id="chatGroupTitle" class="field" placeholder="اسم المجموعة (اختياري)"><button id="chatCreateBtn" class="primary">بدء محادثة / إنشاء مجموعة</button><div id="chatCreateStatus" class="message"></div></div><div class="card"><div class="section-title">محادثاتي</div><div id="chatConversationList" class="empty">جارٍ التحميل...</div></div><div id="chatWindow" class="card hidden"><div class="composer-row"><strong id="chatHeading">المحادثة</strong><button id="chatBackBtn" class="secondary">إخفاء</button></div><div id="chatMessages" style="max-height:45vh;overflow:auto;padding:8px 0"></div><div class="composer-row"><input id="chatMessageInput" class="field" style="flex:1;margin:0" placeholder="اكتب رسالة..." maxlength="5000"><button id="chatSendBtn" class="primary">إرسال</button></div><div id="chatSendStatus" class="message"></div></div></div>';
  loadChatPeopleStrip();
  const search=el("chatUserSearch"),results=el("chatSearchResults");
  search.oninput=async()=>{const term=search.value.trim();results.innerHTML="";if(term.length<2)return;const {data,error}=await db.from("profiles").select("id,display_name,username,avatar_url").neq("id",currentUser.id).or("display_name.ilike.%"+term+"%,username.ilike.%"+term+"%").limit(12);if(error){results.textContent="تعذر البحث: "+error.message;return}for(const p of data||[]){const b=document.createElement("button");b.className="secondary";b.style.margin="4px";b.textContent=(p.display_name||"عضو")+(p.username?" @"+p.username:"");b.onclick=()=>{if(!selectedChatUsers.some(x=>x.id===p.id))selectedChatUsers.push(p);renderSelectedChatUsers();b.disabled=true};results.append(b)}if(!data?.length)results.textContent="لم يتم العثور على حساب."};
