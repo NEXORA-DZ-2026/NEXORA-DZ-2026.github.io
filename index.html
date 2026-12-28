@@ -1073,6 +1073,7 @@ function nexoraApplyLocale(language,country){
  if(ogLocale)ogLocale.content=lang==="ar"?"ar_AR":lang==="fr"?"fr_FR":"en_US";
  nexoraTranslateInterface(lang);
 }
+nexoraApplyLocale(localStorage.getItem("nexora-preferred-language")||"ar",localStorage.getItem("nexora-preferred-country")||"DZ");
 function nexoraFormatDate(value,options={}){if(!value)return "";const date=value instanceof Date?value:new Date(value);if(Number.isNaN(date.getTime()))return "";try{return new Intl.DateTimeFormat(NEXORA_LOCALE,options).format(date)}catch(e){return date.toLocaleString()}}
 function nexoraFormatNumber(value,options={}){const number=Number(value);if(!Number.isFinite(number))return "0";try{return new Intl.NumberFormat(NEXORA_LOCALE,options).format(number)}catch(e){return String(number)}}
 function nexoraFormatCurrency(value,currency){const amount=Number(value);if(!Number.isFinite(amount))return "—";const code=currency||localStorage.getItem("nexora-preferred-currency")||"DZD";try{return new Intl.NumberFormat(NEXORA_LOCALE,{style:"currency",currency:code,maximumFractionDigits:2}).format(amount)}catch(e){return nexoraFormatNumber(amount)+" "+code}}
