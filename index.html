@@ -2195,7 +2195,7 @@ async function renderNexoraJobs(box){
  box.className="nxj-shell";box.innerHTML="";
  const hero=document.createElement("div");hero.className="nxj-hero";hero.innerHTML="<h2>💼 NEXORA Jobs</h2><p>فرص العمل والبحث عن العمال في مكان واحد. جميع المهن متاحة للنساء والرجال، وإدارة NEXORA تحمي بيانات الاتصال للطرفين.</p>";
  const actions=document.createElement("div");actions.className="nxj-actions";
- actions.innerHTML='<button type="button" class="nxj-action seek" data-mode="seek"><span class="art">🧑‍🔧👩‍🍳</span><strong>طلب عمل</strong><small>افتح استمارة طلب العمل وأنشئ ملفك المهني وتقدم للفرص بسرية.</small></button><button type="button" class="nxj-action hire" data-mode="hire"><span class="art">👨‍💼👩‍💼</span><strong>أبحث عن عامل</strong><small>انشر فرصة عمل وحدد الشروط التي تحتاجها.</small></button>';
+ actions.innerHTML='<button type="button" class="nxj-action seek" data-folder="seek"><span class="art">🧑‍🔧👩‍🍳</span><strong>ملف البحث عن عمل</strong><small>استمارة طلب العمل ومنشورات متقدمي العمل.</small></button><button type="button" class="nxj-action hire" data-folder="hire"><span class="art">👨‍💼👩‍💼</span><strong>ملف البحث عن عامل</strong><small>استمارة البحث عن عامل ومنشورات البحث عن العاملين.</small></button>';
  const categoryFolder=document.createElement("section");categoryFolder.className="nxj-category-folder";
  const folderCover=document.createElement("button");folderCover.type="button";folderCover.className="nxj-folder-cover";
  folderCover.setAttribute("aria-label","فتح ملف مجالات العمل");
@@ -2206,16 +2206,25 @@ async function renderNexoraJobs(box){
  const cats=document.createElement("div");cats.className="nxj-categories";cats.innerHTML=nxJobsCategories.map(c=>'<div class="nxj-category"><div class="art">'+c[0]+'</div><strong>'+nxJobsEsc(c[1])+'</strong><small>'+nxJobsEsc(c[2])+'</small></div>').join("");
  folderContent.append(folderBack,catHead,cats);categoryFolder.append(folderCover,folderContent);
  folderCover.addEventListener("click",()=>{folderCover.hidden=true;folderContent.hidden=false});
- const feeds=document.createElement("div");feeds.className="nxj-feed-covers";
- const seekerCover=document.createElement("button");seekerCover.type="button";seekerCover.className="nxj-folder-cover nxj-seeker-cover";seekerCover.innerHTML='<span class="nxj-folder-art"><i>🧑‍🔧</i><i>👩‍🍳</i><i>🧑‍🌾</i></span><strong>منشورات طلب العمل</strong><small>تصفح منشورات الباحثين عن فرص عمل</small><span class="nxj-folder-open">فتح المنشورات ←</span>';
- const employerCover=document.createElement("button");employerCover.type="button";employerCover.className="nxj-folder-cover nxj-employer-cover";employerCover.innerHTML='<span class="nxj-folder-art"><i>🏪</i><i>🏭</i><i>🏨</i></span><strong>منشورات البحث عن عامل</strong><small>تصفح إعلانات أصحاب العمل والوظائف المنشورة</small><span class="nxj-folder-open">فتح المنشورات ←</span>';
  const content=document.createElement("div");content.id="nxJobsContent";
- box.append(hero,actions,feeds,categoryFolder,content);feeds.append(seekerCover,employerCover);
- seekerCover.addEventListener("click",()=>nxJobsOpenFeed(content,"seek"));
- employerCover.addEventListener("click",()=>nxJobsOpenFeed(content,"hire"));
- async function nxJobsOpenFeed(target,kind){
+ box.append(hero,actions,categoryFolder,content);
+ function nxJobsOpenFolder(target,kind){
   target.innerHTML="";
-  const back=document.createElement("button");back.className="nxj-back";back.textContent="← العودة إلى قسم الوظائف";back.onclick=()=>renderNexoraJobs(el("otherContent"));target.append(back);
+  const back=document.createElement("button");back.className="nxj-back";back.textContent="← العودة إلى ملفات الوظائف";back.onclick=()=>renderNexoraJobs(el("otherContent"));target.append(back);
+  const heading=document.createElement("div");heading.className="nxj-section-head";heading.innerHTML=kind==="seek"?"<h3>🧑‍🔧 ملف البحث عن عمل</h3>":"<h3>🏪 ملف البحث عن عامل</h3>";target.append(heading);
+  const covers=document.createElement("div");covers.className="nxj-feed-covers";
+  const formCover=document.createElement("button");formCover.type="button";formCover.className="nxj-folder-cover "+(kind==="seek"?"nxj-seeker-cover":"nxj-employer-cover");
+  formCover.innerHTML=kind==="seek"?'<span class="nxj-folder-art"><i>📝</i><i>👤</i></span><strong>استمارة طلب العمل</strong><small>إنشاء أو تحديث ملفك المهني والتقدم للعمل</small><span class="nxj-folder-open">فتح الاستمارة ←</span>':'<span class="nxj-folder-art"><i>📝</i><i>🏪</i></span><strong>استمارة البحث عن عامل</strong><small>إدخال بيانات صاحب العمل ونشر فرصة عمل</small><span class="nxj-folder-open">فتح الاستمارة ←</span>';
+  const feedCover=document.createElement("button");feedCover.type="button";feedCover.className="nxj-folder-cover "+(kind==="seek"?"nxj-seeker-cover":"nxj-employer-cover");
+  feedCover.innerHTML=kind==="seek"?'<span class="nxj-folder-art"><i>🧑‍🔧</i><i>👩‍🍳</i><i>🧑‍🌾</i></span><strong>منشورات متقدمي العمل</strong><small>تصفح منشورات الباحثين عن فرص عمل</small><span class="nxj-folder-open">فتح المنشورات ←</span>':'<span class="nxj-folder-art"><i>🏪</i><i>🏭</i><i>🏨</i></span><strong>منشورات البحث عن العاملين</strong><small>تصفح إعلانات أصحاب العمل المنشورة</small><span class="nxj-folder-open">فتح المنشورات ←</span>';
+  covers.append(formCover,feedCover);target.append(covers);
+  formCover.addEventListener("click",()=>nxJobsOpenMode(target,kind,()=>nxJobsOpenFolder(target,kind)));
+  feedCover.addEventListener("click",()=>nxJobsOpenFeed(target,kind,()=>nxJobsOpenFolder(target,kind)));
+ }
+ actions.querySelectorAll("[data-folder]").forEach(b=>b.addEventListener("click",()=>nxJobsOpenFolder(content,b.dataset.folder)));
+ async function nxJobsOpenFeed(target,kind,onBack){
+  target.innerHTML="";
+  const back=document.createElement("button");back.className="nxj-back";back.textContent="← العودة إلى ملف البحث";back.onclick=()=>onBack?onBack():renderNexoraJobs(el("otherContent"));target.append(back);
   const heading=document.createElement("div");heading.className="nxj-section-head";heading.innerHTML=kind==="seek"?"<h3>🧑‍🔧 منشورات طلب العمل</h3>":"<h3>🏪 منشورات البحث عن عامل</h3>";target.append(heading);
   if(kind==="seek"){
    const {data:posts,error}=await db.from("posts").select("*").like("content","🧑‍🔧 طلب عمل%").order("created_at",{ascending:false}).limit(100);
@@ -2237,7 +2246,7 @@ async function renderNexoraJobs(box){
    const apply=document.createElement("button");apply.className="primary";apply.type="button";apply.textContent="ترشح لهذا العمل";apply.style.marginTop="12px";apply.addEventListener("click",()=>nxJobsApply(j));card.append(apply);target.append(card);
   }
  }
- actions.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>nxJobsOpenMode(content,b.dataset.mode)));
+
 
  const {data:jobsOwner}=await db.rpc("nexora_is_delivery_owner");
  const {data:jobsStaff}=await db.from("nexora_delivery_staff").select("can_manage_jobs").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
@@ -2337,8 +2346,8 @@ async function renderNexoraJobs(box){
  }
 }
 function nxJobsFormField(label,name,placeholder,type="text",required=false){return '<label>'+label+(required?' *':'')+'<input name="'+name+'" type="'+type+'" placeholder="'+(placeholder||"")+'" '+(required?'required':'')+'></label>'}
-async function nxJobsOpenMode(target,mode){
- target.innerHTML="";const back=document.createElement("button");back.className="nxj-back";back.textContent="← العودة إلى الوظائف";back.onclick=()=>renderNexoraJobs(el("otherContent"));target.append(back);
+async function nxJobsOpenMode(target,mode,onBack){
+ target.innerHTML="";const back=document.createElement("button");back.className="nxj-back";back.textContent="← العودة إلى ملف البحث";back.onclick=()=>onBack?onBack():renderNexoraJobs(el("otherContent"));target.append(back);
  const form=document.createElement("form");form.className="nxj-form";
  if(mode==="seek"){
   form.innerHTML='<h3>🧑‍🔧 استمارة طلب عمل</h3><p class="muted">المعلومات الحقيقية مطلوبة للإدارة فقط. لن تظهر هويتك لصاحب العمل.</p><div class="nxj-grid2">'+nxJobsFormField("الاسم","first_name","الاسم الحقيقي","text",true)+nxJobsFormField("اللقب","last_name","اللقب الحقيقي","text",true)+nxJobsFormField("رقم الهاتف","phone","رقم صحيح","tel",true)+nxJobsFormField("العنوان ومقر السكن","address","البلدية والولاية والعنوان","text",true)+nxJobsFormField("العمر","age","العمر","number",true)+'</div><label>المستوى الدراسي *<select name="education_level" required><option value="">اختر المستوى</option><option>ابتدائي</option><option>متوسط</option><option>ثانوي</option><option>تكوين مهني</option><option>جامعي</option><option>دراسات عليا</option><option>دون مستوى دراسي</option></select></label>'+nxJobsFormField("الشهادات إن وجدت (اختياري)","certificates","اسم الشهادة أو التخصص")+ '<label>الخبرة المهنية (اختياري)<textarea name="experience" placeholder="اذكر خبراتك السابقة إن وجدت"></textarea></label><label>المهارات (اختياري)<textarea name="skills" placeholder="المهارات التي تتقنها"></textarea></label>'+nxJobsFormField("نوع العمل الذي تبحث عنه *","preferred_work","مثال: مقهى، مطعم، محل، كهرباء...","text",true)+'<p class="muted">الاسم واللقب والهاتف والعنوان لا تظهر لصاحب العمل. يمكنه رؤية العمر ونوع العمل والمستوى الدراسي والشهادات والخبرة فقط.</p><button class="primary" type="submit">حفظ ملفي المهني</button><div class="message" data-msg></div>';
