@@ -418,6 +418,15 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 .nxj-back{background:transparent;color:var(--purple);padding:8px 0;font-weight:bold}.nxj-empty{padding:20px;text-align:center;color:var(--muted);background:var(--card);border-radius:14px}
 @media(max-width:480px){.nxj-actions{grid-template-columns:1fr 1fr}.nxj-categories{grid-template-columns:repeat(2,minmax(0,1fr))}.nxj-action{min-height:148px;padding:12px}.nxj-action .art{font-size:36px}.nxj-grid2{grid-template-columns:1fr}}
 
+
+/* Floating incoming-message shortcut */
+#nexoraIncomingBubble{position:fixed;z-index:10040;top:28%;right:14px;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--purple,#7655df);border:3px solid #fff;box-shadow:0 7px 24px #0004;touch-action:none;cursor:grab;user-select:none}
+#nexoraIncomingBubble img{width:100%;height:100%;border-radius:50%;object-fit:cover;pointer-events:none}
+#nexoraIncomingBubble .nx-bubble-fallback{font-size:27px;color:#fff;font-weight:800}
+#nexoraIncomingBubble .nx-bubble-count{position:absolute;top:-5px;left:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:20px;background:#e53935;color:white;font-size:12px;display:grid;place-items:center;border:2px solid var(--card,#fff)}
+#nexoraBubbleDropTarget{position:fixed;z-index:10039;left:50%;bottom:14px;transform:translateX(-50%);padding:12px 22px;border-radius:28px;background:#d93025;color:#fff;font-weight:700;box-shadow:0 5px 22px #0004;pointer-events:none;display:none}
+#nexoraBubbleDropTarget.active{display:block}
+@media(prefers-reduced-motion:no-preference){#nexoraIncomingBubble{transition:box-shadow .15s,transform .15s}#nexoraIncomingBubble:active{transform:scale(1.05);box-shadow:0 10px 28px #0005}}
 </style>
 </head>
 <body>
@@ -537,6 +546,38 @@ function nexoraPlaySound(kind){
   });
  }catch(e){}
 }
+let nexoraIncomingBubbleCount=0,nexoraBubbleDrag=null,nexoraBubbleSuppressClick=false;
+function nexoraShowIncomingChatBubble(message,profile={},conversation={}){
+ if(!currentUser||!message?.conversation_id||message.sender_id===currentUser.id)return;
+ if(activeConversationId===message.conversation_id&&el("chatWindow")&&!el("chatWindow").classList.contains("hidden"))return;
+ let bubble=document.getElementById("nexoraIncomingBubble");
+ if(!bubble){
+  bubble=document.createElement("button");bubble.type="button";bubble.id="nexoraIncomingBubble";bubble.setAttribute("aria-label","فتح الرسالة الجديدة");
+  const drop=document.createElement("div");drop.id="nexoraBubbleDropTarget";drop.textContent="اسحب إلى هنا لإزالة الفقاعة";document.body.append(drop);
+  const fallback=document.createElement("span");fallback.className="nx-bubble-fallback";fallback.textContent="N";bubble.append(fallback);
+  const count=document.createElement("span");count.className="nx-bubble-count";count.textContent="1";bubble.append(count);
+  try{const saved=JSON.parse(localStorage.getItem("nexora-chat-bubble-position")||"null");if(saved&&Number.isFinite(saved.left)&&Number.isFinite(saved.top)){bubble.style.left=Math.max(0,Math.min(innerWidth-70,saved.left))+"px";bubble.style.top=Math.max(8,Math.min(innerHeight-80,saved.top))+"px";bubble.style.right="auto"}}catch(e){}
+  bubble.addEventListener("pointerdown",e=>{if(e.button!==undefined&&e.button!==0)return;const r=bubble.getBoundingClientRect();nexoraBubbleDrag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top,moved:false};bubble.setPointerCapture?.(e.pointerId)});
+  bubble.addEventListener("pointermove",e=>{if(!nexoraBubbleDrag||nexoraBubbleDrag.id!==e.pointerId)return;const dx=e.clientX-nexoraBubbleDrag.x,dy=e.clientY-nexoraBubbleDrag.y;if(Math.abs(dx)+Math.abs(dy)>7)nexoraBubbleDrag.moved=true;if(!nexoraBubbleDrag.moved)return;const left=Math.max(0,Math.min(innerWidth-bubble.offsetWidth,nexoraBubbleDrag.left+dx)),top=Math.max(4,Math.min(innerHeight-bubble.offsetHeight,nexoraBubbleDrag.top+dy));bubble.style.left=left+"px";bubble.style.top=top+"px";bubble.style.right="auto";document.getElementById("nexoraBubbleDropTarget")?.classList.toggle("active",e.clientY>innerHeight-105)});
+  bubble.addEventListener("pointerup",e=>{if(!nexoraBubbleDrag||nexoraBubbleDrag.id!==e.pointerId)return;const r=bubble.getBoundingClientRect();if(nexoraBubbleDrag.moved){nexoraBubbleSuppressClick=true;if(e.clientY>innerHeight-105){bubble.remove();document.getElementById("nexoraBubbleDropTarget")?.remove();nexoraIncomingBubbleCount=0}else{try{localStorage.setItem("nexora-chat-bubble-position",JSON.stringify({left:r.left,top:r.top}))}catch(err){}}}nexoraBubbleDrag=null;document.getElementById("nexoraBubbleDropTarget")?.classList.remove("active")});
+  bubble.addEventListener("pointercancel",()=>{nexoraBubbleDrag=null;document.getElementById("nexoraBubbleDropTarget")?.classList.remove("active")});
+  bubble.addEventListener("click",()=>{if(nexoraBubbleSuppressClick){nexoraBubbleSuppressClick=false;return}const convId=bubble.dataset.conversationId,label=bubble.dataset.label||"المحادثة";bubble.remove();document.getElementById("nexoraBubbleDropTarget")?.remove();nexoraIncomingBubbleCount=0;if(convId){showPage("messages");setTimeout(()=>openNexoraConversation(convId,label),80)}});
+  document.body.append(bubble);
+ }
+ bubble.dataset.conversationId=message.conversation_id;
+ const label=conversation.title||(conversation.is_group?"مجموعة":profile.display_name||"محادثة جديدة");bubble.dataset.label=label;
+ const fallback=bubble.querySelector(".nx-bubble-fallback");if(profile.avatar_url){let img=bubble.querySelector("img");if(!img){img=document.createElement("img");bubble.insertBefore(img,bubble.firstChild);fallback.style.display="none"}img.src=profile.avatar_url;img.alt=label}else{const img=bubble.querySelector("img");if(img)img.remove();fallback.style.display="";fallback.textContent=(profile.display_name||"N").trim().slice(0,1)||"N"}
+ nexoraIncomingBubbleCount++;const count=bubble.querySelector(".nx-bubble-count");count.textContent=nexoraIncomingBubbleCount>9?"9+":String(nexoraIncomingBubbleCount);bubble.title=(profile.display_name||label)+": "+(message.content||"رسالة جديدة");
+}
+async function nexoraHandleIncomingChatMessage(message){
+ try{const {data:member}=await db.from("conversation_members").select("user_id").eq("conversation_id",message.conversation_id).eq("user_id",currentUser.id).maybeSingle();if(!member)return;
+  const [{data:profile},{data:conversation}]=await Promise.all([
+   db.from("profiles").select("display_name,avatar_url").eq("id",message.sender_id).maybeSingle(),
+   db.from("conversations").select("title,is_group").eq("id",message.conversation_id).maybeSingle()
+  ]);
+  nexoraShowIncomingChatBubble(message,profile||{},conversation||{});
+ }catch(e){}
+}
 function nexoraStartLiveSounds(){
  if(!currentUser)return;
  if(!nexoraNotificationChannel)nexoraNotificationChannel=db.channel("nexora-notification-sounds-"+currentUser.id)
@@ -546,7 +587,7 @@ function nexoraStartLiveSounds(){
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async payload=>{
    const m=payload.new;if(!m?.conversation_id||m.sender_id===currentUser.id)return;
    const {data}=await db.from("conversation_members").select("user_id").eq("conversation_id",m.conversation_id).eq("user_id",currentUser.id).maybeSingle();
-   if(data)nexoraPlaySound("message");
+   if(data){nexoraPlaySound("message");nexoraHandleIncomingChatMessage(m);}
   }).subscribe();
 }
 
