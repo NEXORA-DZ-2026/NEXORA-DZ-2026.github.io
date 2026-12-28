@@ -492,6 +492,64 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
   .nav-bar .nav button{flex:1 0 14.2857%!important;min-width:0!important}
 }
 
+
+/* NEXORA navigation directly below the brand header */
+.nav-bar{
+  position:relative!important;
+  top:auto!important;
+  z-index:9!important;
+  width:calc(100% - 24px)!important;
+  max-width:980px!important;
+  margin:8px auto 10px!important;
+  padding:0!important;
+  border:1px solid var(--line)!important;
+  border-radius:24px!important;
+  background:var(--card)!important;
+  box-shadow:0 3px 14px #087f5b18!important;
+  overflow:hidden!important;
+}
+.nav-bar .nav{
+  display:grid!important;
+  grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:5px!important;
+  gap:0!important;
+  border:0!important;
+  border-radius:24px!important;
+  background:transparent!important;
+  overflow:visible!important;
+}
+.nav-bar .nav button{
+  display:grid!important;
+  place-items:center!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:54px!important;
+  height:54px!important;
+  padding:0!important;
+  margin:0!important;
+  border:0!important;
+  border-radius:18px!important;
+  background:transparent!important;
+  font-size:25px!important;
+}
+.nav-bar .nav button+button{
+  border-left:1px solid var(--line)!important;
+  border-radius:0!important;
+}
+.nav-bar .nav button.active{
+  background:#dff7ed!important;
+  color:#087f5b!important;
+  border-bottom:0!important;
+  border-radius:18px!important;
+}
+@media(max-width:600px){
+  .nav-bar{width:calc(100% - 18px)!important;margin:7px auto 9px!important}
+  .nav-bar .nav button{min-height:48px!important;height:48px!important;font-size:23px!important}
+}
+
 </style>
 </head>
 <body>
