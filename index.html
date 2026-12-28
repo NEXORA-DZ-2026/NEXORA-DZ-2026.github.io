@@ -470,6 +470,9 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 /* زر الرئيسية المنفرد: دون إنشاء شريط تنقل سفلي */
 .nexora-home-refresh{position:fixed;z-index:25;bottom:16px;left:50%;transform:translateX(-50%);width:50px;height:50px;border:0;border-radius:50%;background:var(--blue);color:#fff;font-size:25px;line-height:1;box-shadow:0 3px 14px #0003;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
 .nexora-home-refresh:active{transform:translateX(-50%) scale(.94)}
+/* ضمان ظهور زري الإشعارات والتوصيل في الواجهة */
+.top-actions>button[aria-label="الإشعارات"],.nav button[data-page="delivery"]{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
+.nav button[data-page="delivery"]{display:grid!important}
 #app.hidden .nexora-home-refresh{display:none}
 @supports(padding-bottom:env(safe-area-inset-bottom)){.nexora-home-refresh{bottom:calc(16px + env(safe-area-inset-bottom))}}
 </style>
