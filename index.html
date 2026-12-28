@@ -3042,7 +3042,7 @@ document.body.style.overscrollBehaviorY="contain";
 function nexoraPullEligible(target){return !!currentUser&&!el("homePage").classList.contains("hidden")&&window.scrollY<=3&&target&&target.closest&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer")}
 document.addEventListener("touchstart",e=>{if(e.touches.length!==1||!nexoraPullEligible(e.target)){nexoraPullTracking=false;return}nexoraPullStartY=e.touches[0].clientY;nexoraPullTracking=true},{passive:true});
 document.addEventListener("touchmove",e=>{if(!nexoraPullTracking||e.touches.length!==1)return;const distance=e.touches[0].clientY-nexoraPullStartY;if(distance<0){nexoraPullTracking=false;return}if(distance>8&&e.cancelable)e.preventDefault()},{passive:false});
-document.addEventListener("touchend",async e=>{if(!nexoraPullTracking||nexoraPullRefreshing)return;nexoraPullTracking=false;const end=e.changedTouches?.[0]?.clientY||nexoraPullStartY;if(end-nexoraPullStartY<85)return;nexoraPullRefreshing=true;const list=el("postsList");let indicator=el("nexoraRefreshNotice");if(!indicator){indicator=document.createElement("div");indicator.id="nexoraRefreshNotice";indicator.className="card empty";indicator.style.cssText="margin:8px 0;text-align:center;color:#1877f2";list.parentNode.insertBefore(indicator,list)}indicator.textContent="⟳ جارٍ تحديث المنشورات الجديدة...";indicator.classList.remove("hidden");try{const ok=await loadPosts({silent:true});indicator.textContent=ok?"✓ تم تحديث المنشورات":"تعذر تحديث المنشورات";}catch(err){indicator.textContent="تعذر تحديث المنشورات"}finally{setTimeout(()=>indicator.classList.add("hidden"),1600);nexoraPullRefreshing=false}},{passive:true});
+document.addEventListener("touchend",async e=>{if(!nexoraPullTracking||nexoraPullRefreshing)return;nexoraPullTracking=false;const end=e.changedTouches?.[0]?.clientY||nexoraPullStartY;if(end-nexoraPullStartY<85)return;nexoraPullRefreshing=true;const list=el("postsList");let indicator=el("nexoraRefreshNotice");if(!indicator){indicator=document.createElement("div");indicator.id="nexoraRefreshNotice";indicator.className="card empty";indicator.style.cssText="margin:8px 0;text-align:center;color:#1877f2";list.parentNode.insertBefore(indicator,list)}indicator.textContent="⟳ جارٍ تحديث المنشورات الجديدة...";indicator.classList.remove("hidden");try{const results=await Promise.all([loadPosts({silent:true}),loadStories()]);const ok=results[0]!==false;indicator.textContent=ok?"✓ تم تحديث المنشورات والستوريات":"تعذر تحديث المنشورات";}catch(err){indicator.textContent="تعذر تحديث المنشورات والستوريات"}finally{setTimeout(()=>indicator.classList.add("hidden"),1600);nexoraPullRefreshing=false}},{passive:true});
 let deferredInstallPrompt=null;
 const installAppBtn=document.getElementById("installAppBtn");
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;if(installAppBtn)installAppBtn.classList.remove("hidden")});
@@ -3372,25 +3372,23 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 </script>
 
 <script>
-/* NEXORA navigation guard: route taps centrally so a drawer/nav tap cannot fall back to home. */
+/* NEXORA navigation guard: handle all route buttons, including the header actions. */
 (function(){
   if(window.__nexoraNavigationGuardInstalled)return;
   window.__nexoraNavigationGuardInstalled=true;
   document.addEventListener("click",function(event){
-    const node=event.target&&event.target.closest?event.target.closest(".nav button[data-page], .drawer-menu button[onclick^='drawerGo(']"):null;
+    const node=event.target&&event.target.closest?event.target.closest("header .top-actions button[onclick^='showPage('], .nav button[data-page], .drawer-menu button[onclick^='drawerGo('], .nexora-home-refresh"):null;
     if(!node)return;
+    const handler=node.getAttribute("onclick")||"";
     let page=node.dataset.page||"";
-    if(!page){
-      const match=(node.getAttribute("onclick")||"").match(/drawerGo\(['"]([^'"]+)['"]\)/);
-      if(match)page=match[1];
-    }
+    if(!page){const match=handler.match(/(?:showPage|drawerGo)\(['"]([^'"]+)['"]\)/);if(match)page=match[1]}
     if(!page)return;
     event.preventDefault();
     event.stopImmediatePropagation();
     try{
       if(typeof closeDrawer==="function")closeDrawer();
-      if(typeof showPage==="function")showPage(page);
-      else throw new Error("دالة التنقل غير متاحة");
+      if(typeof showPage!=="function")throw new Error("دالة التنقل غير متاحة");
+      showPage(page);
       const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
       const target=({home:"homePage",profile:"profilePage",privacy:"privacyPage",settings:"settingsPage",pages:"pagesPage"})[page]||"otherPage";
       ids.forEach(id=>{const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==target)});
@@ -3398,16 +3396,62 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
         const title=document.getElementById("otherTitle");
         if(title)title.textContent=({friends:"طلبات الصداقة",messages:"الرسائل والمجموعات",notifications:"الإشعارات",music:"مكتبة الموسيقى",videos:"مقاطع فيديو وReels",stories:"القصص",jobs:"الوظائف",delivery:"التوصيل",ads:"أعلن معنا / الترويج",taxi:"سيارة الأجرة"})[page]||"NEXORA";
       }
+      if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
     }catch(error){
       console.error("NEXORA navigation error:",error);
       const target=({home:"homePage",profile:"profilePage",privacy:"privacyPage",settings:"settingsPage",pages:"pagesPage"})[page]||"otherPage";
-      ["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"].forEach(id=>{
-        const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==target);
-      });
-      const box=document.getElementById(target==="otherPage"?"otherContent":"");
-      if(box)box.textContent="تعذر فتح هذه الصفحة. أعد المحاولة.";
+      ["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"].forEach(id=>{const section=document.getElementById(id);if(section)section.classList.toggle("hidden",id!==target)});
+      const box=document.getElementById("otherContent");if(box&&target==="otherPage")box.textContent="تعذر فتح هذه الصفحة. أعد المحاولة.";
     }
   },true);
+})();
+</script>
+<script>
+/* Unread counters for the NEXORA header and main navigation. */
+(function(){
+  if(window.__nexoraNavBadgesInstalled)return;
+  window.__nexoraNavBadgesInstalled=true;
+  const badgeTargets=[
+    ['header .top-actions button[aria-label="الإشعارات"]',"notifications"],
+    ['header .top-actions button.taxi-top-button',"taxi"],
+    ['.nav button[data-page="friends"]',"friends"],
+    ['.nav button[data-page="messages"]',"messages"],
+    ['.nav button[data-page="jobs"]',"jobs"],
+    ['.nav button[data-page="delivery"]',"delivery"]
+  ];
+  function setBadge(selector,count){
+    const button=document.querySelector(selector);if(!button)return;
+    let badge=button.querySelector(".nx-nav-badge");
+    if(!count){if(badge)badge.remove();return}
+    if(!badge){badge=document.createElement("span");badge.className="nx-nav-badge";badge.setAttribute("aria-hidden","true");button.append(badge)}
+    badge.textContent=count>99?"99+":String(count);
+    badge.style.cssText="position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:12px;background:#e53935;color:#fff;font:700 10px/17px Arial,sans-serif;text-align:center;box-shadow:0 1px 3px #0004;z-index:5;pointer-events:none";
+    button.style.position="relative";
+  }
+  window.refreshNexoraNavBadges=async function(){
+    if(!window.currentUser||!window.db)return;
+    try{
+      const [notifsResult,friendResult]=await Promise.all([
+        window.db.from("notifications").select("type").eq("user_id",window.currentUser.id).eq("is_read",false).limit(1000),
+        window.db.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",window.currentUser.id).eq("status","pending")
+      ]);
+      const unread=notifsResult.data||[];
+      const countFor=fn=>unread.filter(n=>fn(String(n.type||"").toLowerCase())).length;
+      const counts={
+        notifications:unread.length,
+        friends:(friendResult.count||0)+countFor(t=>t.includes("friend")),
+        messages:countFor(t=>t.includes("message")||t.includes("chat")),
+        jobs:countFor(t=>t.startsWith("jobs_")),
+        delivery:countFor(t=>t.startsWith("delivery_")),
+        taxi:countFor(t=>t.startsWith("taxi_"))
+      };
+      for(const [selector,key] of badgeTargets)setBadge(selector,counts[key]||0);
+    }catch(error){console.warn("NEXORA unread counters:",error)}
+  };
+  window.addEventListener("focus",()=>window.refreshNexoraNavBadges());
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.refreshNexoraNavBadges()});
+  setTimeout(()=>window.refreshNexoraNavBadges(),1500);
+  setInterval(()=>window.refreshNexoraNavBadges(),30000);
 })();
 </script>
 </body>
