@@ -1037,7 +1037,7 @@ const NEXORA_UI_TRANSLATIONS={
 const nexoraOriginalText=new WeakMap(),nexoraOriginalAttrs=new WeakMap();
 function nexoraTranslateInterface(language){
  const dict=NEXORA_UI_TRANSLATIONS[language];if(!dict)return;
- const root=document.getElementById("app")||document.body;
+ const root=document.body;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let node;
  while((node=walker.nextNode())){
