@@ -442,6 +442,16 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 .nx-friend-chip-photo{position:relative;display:inline-flex;flex:0 0 auto}.nx-friend-chip-photo img{display:block}
 .nx-presence-card{margin-bottom:12px}.nx-presence-card .muted{font-size:12px;margin-top:4px}.nx-presence-card button{white-space:nowrap;font-size:12px}
 .nx-signup-methods{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 16px}.nx-signup-methods button{min-width:0;padding:11px 8px;font-size:13px}
+
+/* NEXORA mobile shortcut icons: icon-only, equal tap targets, no captions. */
+.quick-grid{grid-template-columns:repeat(7,minmax(0,1fr));align-items:center;gap:4px}
+.quick-grid .quick{position:relative;display:grid;place-items:center;width:100%;height:48px;min-height:48px;padding:0;margin:0;border:0;border-radius:10px;background:transparent;box-shadow:none;gap:0}
+.quick-grid .quick b{display:grid;place-items:center;width:38px;height:38px;min-width:38px;min-height:38px;margin:0;padding:0;border:0;border-radius:11px;font-size:0;line-height:1}
+.quick-grid .quick b svg{display:block;width:25px;height:25px;max-width:25px;max-height:25px}
+.quick-grid .quick span{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.quick-grid .quick:active{transform:scale(.96)}
+.quick-grid .quick-dot{top:3px;left:calc(50% - 18px)}
+@media(max-width:360px){.quick-grid{gap:2px}.quick-grid .quick b{width:34px;height:34px;min-width:34px;min-height:34px}.quick-grid .quick b svg{width:23px;height:23px}}
 </style>
 </head>
 <body>
