@@ -2348,7 +2348,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  ]);
  const isCourier=!!courier;
  const isMerchant=merchant?.status==="active";
- const isDeliveryStaff=!!staff&&["can_view_orders","can_manage_orders","can_view_customer_data","can_manage_couriers","can_assign_couriers","can_manage_prices","can_view_reports","can_manage_settings","can_manage_staff","can_manage_complaints","can_reply_to_customers","can_view_courier_history","can_confirm_cash","can_manage_merchants","can_view_courier_locations","can_receive_payment_notifications"].some(k=>staff[k]===true);
+ const isDeliveryStaff=!!staff&&["can_view_orders","can_manage_orders","can_view_customer_data","can_manage_couriers","can_assign_couriers","can_manage_prices","can_view_reports","can_manage_settings","can_manage_staff","can_manage_complaints","can_reply_to_customers","can_view_courier_history","can_confirm_cash","can_manage_merchants","can_view_courier_locations","can_receive_payment_notifications","can_manage_jobs"].some(k=>staff[k]===true);
  const canManage=owner||!!staff?.can_manage_orders;
  const canSeeOrders=owner||!!staff?.can_view_orders||!!staff?.can_manage_orders;
  let tab=initialTab||"home";
@@ -2502,14 +2502,15 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   const grid=el("nxDeliveryHomeCovers");
   const cards=[
    ["send","توصيل الطرود","إرسال الطرود والشراء وتتبعها","services"],
-   ...((!owner&&(!isCourier||!isMerchant))?[["member","طلب العضوية","الانضمام كمندوب أو تاجر","membership"]]:[]),
-   ["receive","طلباتي وتتبعها","متابعة الطلبات والطرود","customer"]
+   ["receive","طلباتي وتتبعها","متابعة جميع الطلبات والطرود","customer"],
+   ["stores","متاجر NEXORA","تصفح المتاجر والمنتجات وطلب الشراء","stores"],
+   ...((!owner&&(!isCourier||!isMerchant))?[["member","طلب العضوية","الانضمام كمندوب أو تاجر ومتابعة الطلب","membership"]]:[])
   ];
   if(isCourier)cards.push(["courier","حساب المندوب","الطلبات المسندة وسجل التوصيل","courier"]);
-  if(isMerchant)cards.push(["merchant","حساب التاجر","المتجر والطلبات والمنتجات","merchant"]);
-  if(isDeliveryStaff)cards.push(["staff","الموظفون","مهام وصلاحيات فريق العمل","staff"]);
-  if(staff?.can_manage_merchants)cards.push(["merchant","إدارة طلبات المتاجر","مراجعة طلبات المتاجر","marketplaceAdmin"]);
-  if(owner)cards.push(["admin","الإدارة","التحكم الكامل ومتابعة الخدمة","admin"]);
+  if(isMerchant)cards.push(["merchant","حساب التاجر","إدارة المتجر والمنتجات والطلبات","merchant"]);
+  if(isDeliveryStaff)cards.push(["staff","الموظفون","مهام وصلاحيات فريق العمل الممنوحة لك","staff"]);
+  if(owner||staff?.can_manage_merchants)cards.push(["merchant","إدارة طلبات المتاجر","مراجعة طلبات المتاجر وتحويلها للتوصيل","marketplaceAdmin"]);
+  if(owner)cards.push(["admin","الإدارة","إدارة الطلبات والمندوبين والموظفين والإعدادات","admin"]);
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
  }
