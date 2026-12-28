@@ -2892,6 +2892,26 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const isAwaiting=a.status==="assigned"&&o.status==="assigned";
    const statusText=isCancelled?"تم إلغاء الإسناد":nxDeliveryStatusLabel(o.status);
    card.innerHTML='<div class="nx-row"><strong>كود الطلب: '+nxDeliveryEsc(o.tracking_code||nxDeliveryCode(o.id))+'</strong><span class="nx-status">'+nxDeliveryEsc(statusText)+'</span></div><p>'+nxDeliveryEsc(d.item_description||"طرد")+'</p>';
+   const progressBox=document.createElement("div");progressBox.className="nx-event";
+   const progressTitle=document.createElement("strong");progressTitle.textContent="مراحل تنفيذ الطلب";progressBox.append(progressTitle);
+   const returnFlow=["return_requested","return_in_progress","returned"];
+   const isReturnFlow=returnFlow.includes(o.status);
+   const flow=isReturnFlow
+    ?[{key:"return_requested",label:"طلب الإرجاع"},{key:"return_in_progress",label:"إرجاع الطرد إلى المقر"},{key:"returned",label:"تأكيد الإدارة اكتمال الإرجاع"}]
+    :o.service_type==="purchase"
+     ?[{key:"assigned",label:"تم إسناد الطلب"},{key:"accepted",label:"قبول الطلب"},{key:"purchased",label:"شراء الغرض"},{key:"in_transit",label:"التوصيل"},{key:"delivery_reported",label:"إبلاغ التسليم"},{key:"delivered",label:"تأكيد الاستلام"}]
+     :[{key:"assigned",label:"تم إسناد الطلب"},{key:"accepted",label:"قبول الطلب"},{key:"picked_up",label:"استلام الطرد"},{key:"in_transit",label:"في الطريق"},{key:"delivery_reported",label:"إبلاغ التسليم"},{key:"delivered",label:"تأكيد الاستلام"}];
+   const currentIndex=flow.findIndex(step=>step.key===o.status);
+   if(currentIndex>=0){
+    const progress=document.createElement("ol");progress.style.margin="8px 0 0";progress.style.paddingInlineStart="22px";
+    flow.forEach((step,i)=>{const item=document.createElement("li");item.textContent=(i<currentIndex?"✓ ":i===currentIndex?"● ":"○ ")+step.label;item.style.margin="4px 0";item.style.fontWeight=i===currentIndex?"700":"400";item.style.opacity=i>currentIndex?".62":"1";progress.append(item)});
+    progressBox.append(progress);
+   }else{
+    const state=document.createElement("p");state.className="nx-muted";state.textContent=statusText;progressBox.append(state);
+   }
+   const latestCourierEvent=courierEvents.filter(ev=>ev.order_id===o.id).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at))[0];
+   if(latestCourierEvent){const updated=document.createElement("p");updated.className="nx-muted";updated.textContent="آخر تحديث مسجل منك: "+nxDeliveryStatusLabel(latestCourierEvent.event_type)+" — "+nexoraFormatDate(latestCourierEvent.created_at,{dateStyle:"short",timeStyle:"short"});progressBox.append(updated)}
+   card.append(progressBox);
    if(isCancelled){
     const note=document.createElement("p");note.className="nx-muted";note.textContent="تم إلغاء هذا الطلب قبل تأكيد استلامه، ولم يعد ضمن طلباتك النشطة.";card.append(note);body.append(card);continue;
    }
