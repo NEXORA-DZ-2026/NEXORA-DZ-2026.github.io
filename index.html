@@ -2907,10 +2907,15 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(next){const action=document.createElement("button");action.className="primary";action.textContent=next[1];action.onclick=async()=>{action.disabled=true;const {error}=await db.rpc("nexora_delivery_courier_update_status",{p_assignment_id:a.id,p_status:next[0],p_details:null});if(error){alert(error.message);action.disabled=false}else renderCourierPanel()};card.append(action)}
     const note=document.createElement("p");note.className="nx-muted";note.textContent="حدّث مراحل الشراء والتوصيل بالترتيب بعد إتمام كل خطوة فعلياً.";card.append(note);
    }else{
-    const statusButtons={accepted:["picked_up","استلمت الطرد"],picked_up:["in_transit","في الطريق"],in_transit:["delivery_reported","تم التوصيل"],customer_refused:["return_in_progress","إرجاع الطرد"],return_in_progress:["returned","تم الإرجاع للمقر"]};
+    const statusButtons={accepted:["picked_up","استلمت الطرد"],picked_up:["in_transit","في الطريق"],in_transit:["delivery_reported","تم التوصيل"],customer_refused:["return_in_progress","إرجاع الطرد"]};
     const next=statusButtons[o.status];
     if(next){const action=document.createElement("button");action.className="primary";action.textContent=next[1];action.onclick=async()=>{action.disabled=true;const {error}=await db.rpc("nexora_delivery_courier_update_status",{p_assignment_id:a.id,p_status:next[0],p_details:null});if(error){alert(error.message);action.disabled=false}else renderCourierPanel()};card.append(action)}
-    if(o.status==="delivery_reported"){const note=document.createElement("p");note.className="nx-muted";note.textContent="بانتظار تأكيد الزبون استلام الطرد.";card.append(note)}
+    if(o.status==="return_in_progress"){
+    const {data:returnReport}=await db.from("nexora_delivery_events").select("id").eq("order_id",o.id).eq("event_type","return_received_at_office").maybeSingle();
+    if(returnReport){const note=document.createElement("p");note.className="nx-muted";note.textContent="أبلغت الإدارة بوصول المرتجع إلى المقر. بانتظار تأكيد الإدارة.";card.append(note)}
+    else{const report=document.createElement("button");report.className="primary";report.textContent="إبلاغ الإدارة بوصول المرتجع إلى المقر";report.onclick=async()=>{if(!confirm("هل أعدت الطرد فعلياً إلى مقر NEXORA؟"))return;report.disabled=true;const {error}=await db.rpc("nexora_courier_report_return_received",{p_order_id:o.id});if(error){alert(error.message);report.disabled=false}else renderCourierPanel()};card.append(report)}
+   }
+   if(o.status==="delivery_reported"){const note=document.createElement("p");note.className="nx-muted";note.textContent="بانتظار تأكيد الزبون استلام الطرد.";card.append(note)}
     if(o.status==="delivered"){const note=document.createElement("p");note.className="nx-muted";note.textContent="تم تأكيد استلام هذا الطلب.";card.append(note)}
    }
    body.append(card);
@@ -3030,6 +3035,28 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    db.from("nexora_delivery_assignments").select("*")
   ]);
   body.innerHTML='<div class="nx-delivery-card"><h3>طلبات التوصيل ('+(orders||[]).length+')</h3><p class="nx-muted">التعيين متاح للمندوبين المتصلين فقط. لا تظهر بيانات الإدارة الشخصية لأي زبون أو مندوب.</p></div>';
+  const returnOrders=(orders||[]).filter(o=>["return_requested","return_in_progress"].includes(o.status));
+  if(returnOrders.length){
+   const returnEvents=await db.from("nexora_delivery_events").select("order_id,created_at,details").in("order_id",returnOrders.map(o=>o.id)).eq("event_type","return_received_at_office");
+   const returnCard=document.createElement("div");returnCard.className="nx-delivery-card";
+   const returnTitle=document.createElement("h3");returnTitle.textContent="إدارة المرتجعات ("+returnOrders.length+")";returnCard.append(returnTitle);
+   if(returnEvents.error){const note=document.createElement("p");note.textContent="تعذر تحميل بلاغات المرتجعات: "+returnEvents.error.message;returnCard.append(note)}
+   for(const order of returnOrders){
+    const d=(details||[]).find(x=>x.order_id===order.id)||{};
+    const item=document.createElement("div");item.className="nx-event";
+    const heading=document.createElement("strong");heading.textContent=(order.tracking_code||nxDeliveryCode(order.id))+" — "+(order.status==="return_requested"?"طلب إرجاع جديد":"الإرجاع قيد التنفيذ");item.append(heading);
+    const description=document.createElement("p");description.textContent=d.item_description||"مرتجع طلب التوصيل";item.append(description);
+    const report=(returnEvents.data||[]).find(e=>e.order_id===order.id);
+    if(order.status==="return_requested"){
+     const start=document.createElement("button");start.className="primary";start.textContent="بدء معالجة الإرجاع";start.onclick=async()=>{if(!confirm("هل تريد بدء معالجة إرجاع هذا الطلب؟"))return;start.disabled=true;const {error}=await db.rpc("nexora_owner_start_delivery_return",{p_order_id:order.id,p_details:"بدأت الإدارة معالجة إرجاع الطلب"});if(error){alert(error.message);start.disabled=false}else renderAdminPanel()};item.append(start);
+    }else if(report){
+     const reported=document.createElement("p");reported.className="nx-muted";reported.textContent="أبلغ المندوب عن إعادة المرتجع إلى المقر بتاريخ "+nexoraFormatDate(report.created_at,{dateStyle:"medium",timeStyle:"short"});item.append(reported);
+     const complete=document.createElement("button");complete.className="primary";complete.textContent="تأكيد استلام المرتجع في المقر";complete.onclick=async()=>{if(!confirm("هل تحققت فعلياً من وصول المرتجع إلى مقر NEXORA؟"))return;complete.disabled=true;const {error}=await db.rpc("nexora_owner_complete_delivery_return",{p_order_id:order.id,p_details:"أكدت الإدارة استلام المرتجع في المقر"});if(error){alert(error.message);complete.disabled=false}else renderAdminPanel()};item.append(complete);
+    }else{const waiting=document.createElement("p");waiting.className="nx-muted";waiting.textContent="بانتظار إبلاغ المندوب عن إعادة المرتجع إلى المقر.";item.append(waiting)}
+    returnCard.append(item);
+   }
+   body.append(returnCard);
+  }
   await renderDeliveryNotifications(body,true);
   await renderLiveCourierMap(body);
   const {data:reportRows,error:reportError}=await db.rpc("nexora_delivery_staff_report_summary");
