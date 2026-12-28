@@ -769,9 +769,11 @@ main{padding-bottom:22px}
 .nx-chat-inbox .nx-inbox-tools button{width:27px!important;height:25px!important;min-width:27px!important;font-size:15px!important;padding:0!important;}
 .nx-chat-inbox .nx-inbox-chevron{display:none!important;}
 
+#nxNetworkStatus{display:none;position:fixed;top:0;inset-inline:0;z-index:100000;padding:11px 16px;text-align:center;font-size:13px;font-weight:700;line-height:1.45;color:#fff;background:#b45309;box-shadow:0 2px 12px #0002;pointer-events:none}#nxNetworkStatus[data-state="online"]{background:#15803d}#nxNetworkStatus[data-state="offline"]{display:block}#nxNetworkStatus[data-state="online"]{display:block}@media(prefers-reduced-motion:no-preference){#nxNetworkStatus{animation:nxNetworkIn .18s ease-out}@keyframes nxNetworkIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}}
 </style>
 </head>
 <body>
+<div id="nxNetworkStatus" role="status" aria-live="polite" aria-atomic="true" data-state="offline"></div>
 <div id="nxBootSplash" role="status" aria-live="polite"><div class="nx-boot-logo">NEXORA</div><div>جارٍ استعادة الجلسة…</div></div>
 <section id="authScreen" class="hidden"><div class="auth-card">
 <div class="logo">NEX<span>ORA</span></div><div class="tag">تواصل • شارك • اكتشف</div>
@@ -3574,6 +3576,24 @@ if(installAppBtn)installAppBtn.addEventListener("click",async()=>{if(!deferredIn
 window.addEventListener("load",()=>{const standalone=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(installAppBtn&&!standalone&&!deferredInstallPrompt)installAppBtn.classList.remove("hidden")});
 window.addEventListener("appinstalled",()=>{if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null});
 if("serviceWorker" in navigator){let nxHadController=!!navigator.serviceWorker.controller;let nxReloadingForUpdate=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(nxHadController&&!nxReloadingForUpdate){nxReloadingForUpdate=true;window.location.reload()}nxHadController=true});window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{const checkForUpdate=()=>registration.update().catch(()=>{});checkForUpdate();window.addEventListener("focus",checkForUpdate);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdate()});window.setInterval(checkForUpdate,60*60*1000)}).catch(error=>console.warn("NEXORA offline support unavailable:",error))})}
+function nexoraUpdateNetworkStatus(state){
+ const bar=document.getElementById("nxNetworkStatus");if(!bar)return;
+ const lang=(localStorage.getItem("nexora-preferred-language")||"ar").toLowerCase();
+ const messages={
+  ar:{offline:"لا يوجد اتصال بالإنترنت. بعض خدمات NEXORA غير متاحة حالياً.",online:"عاد الاتصال بالإنترنت. يمكنك متابعة استخدام NEXORA."},
+  fr:{offline:"Aucune connexion Internet. Certains services NEXORA sont temporairement indisponibles.",online:"Connexion rétablie. Vous pouvez continuer à utiliser NEXORA."},
+  en:{offline:"You are offline. Some NEXORA services are temporarily unavailable.",online:"You are back online. You can continue using NEXORA."}
+ };
+ const copy=messages[lang]||messages.ar;
+ bar.textContent=state==="offline"?copy.offline:copy.online;
+ bar.dataset.state=state;
+ if(window.nexoraNetworkHideTimer)clearTimeout(window.nexoraNetworkHideTimer);
+ if(state==="online")window.nexoraNetworkHideTimer=setTimeout(()=>{if(bar.dataset.state==="online")bar.style.display="none"},3200);
+ else bar.style.display="block";
+}
+window.addEventListener("offline",()=>nexoraUpdateNetworkStatus("offline"));
+window.addEventListener("online",()=>nexoraUpdateNetworkStatus("online"));
+if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
 </script>
 <script>
 (function(){
