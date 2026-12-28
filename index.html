@@ -580,6 +580,14 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 .nx-chat-home .nx-chat-online-toggle.is-on{background:#16a765}
 .nx-chat-home .nx-chat-online-toggle.is-off{background:#7b8492}
 .nx-chat-home .chat-person.is-add .chat-heart{margin-top:-1px}
+
+/* Unified NEXORA section buttons: purple fill with a clear black outline. */
+main button,.modal-card button,.drawer-menu button,.nx-chat-home button{background:linear-gradient(135deg,#8b4de0,#7134c5)!important;color:#fff!important;border:1.5px solid #111!important;border-radius:11px!important;box-shadow:0 2px 5px #0002!important}
+main button:disabled,.modal-card button:disabled,.drawer-menu button:disabled,.nx-chat-home button:disabled{opacity:.55}
+main button.danger,.modal-card button.danger{background:#7134c5!important;color:#fff!important}
+main button:active,.modal-card button:active,.drawer-menu button:active,.nx-chat-home button:active{filter:brightness(.92);transform:translateY(1px)}
+/* Preserve icon-only navigation and circular utility controls. */
+main .circle,main .drawer-close,.modal-card .close,.nx-chat-home .chat-person{box-shadow:none!important}
 </style>
 </head>
 <body>
