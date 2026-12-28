@@ -1519,6 +1519,38 @@ async function renderNexoraJobs(box){
  const content=document.createElement("div");content.id="nxJobsContent";
  box.append(hero,actions,catHead,cats,content);
  actions.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>nxJobsOpenMode(content,b.dataset.mode)));
+ async function nxJobsRenderOwnerPanel(target){
+  target.innerHTML='<div class="nxj-form"><h3>👑 لوحة مالك التطبيق</h3><p class="muted">متابعة طلبات الوظائف والباحثين وأصحاب العمل وموافقات مشاركة معلومات الاتصال.</p></div>';
+  const [apps,profiles,employers,listings,consents]=await Promise.all([
+   db.from("nexora_jobs_applications").select("id",{count:"exact",head:true}),
+   db.from("nexora_jobs_applicant_private").select("user_id",{count:"exact",head:true}),
+   db.from("nexora_jobs_employer_private").select("user_id",{count:"exact",head:true}),
+   db.from("nexora_jobs_listings").select("id",{count:"exact",head:true}),
+   db.from("nexora_jobs_contact_requests").select("id",{count:"exact",head:true}).eq("consent_status","pending")
+  ]);
+  const stats=document.createElement("div");stats.className="nxj-categories";
+  [["الترشحات",apps.count],["ملفات الباحثين",profiles.count],["أصحاب العمل",employers.count],["إعلانات العمل",listings.count],["موافقات الاتصال المعلقة",consents.count]].forEach(([label,count])=>{const c=document.createElement("div");c.className="nxj-category";const n=document.createElement("strong");n.textContent=count??"—";const t=document.createElement("small");t.textContent=label;c.append(n,t);stats.append(c)});
+  target.append(stats);
+  const {data:privateEmployers,error:empErr}=await db.from("nexora_jobs_employer_private").select("user_id,full_name,phone,address,created_at").order("created_at",{ascending:false}).limit(100);
+  const head=document.createElement("div");head.className="nxj-section-head";head.innerHTML="<h3>بيانات أصحاب العمل — للمالك فقط</h3>";target.append(head);
+  if(empErr){const e=document.createElement("p");e.textContent="تعذر تحميل بيانات أصحاب العمل: "+empErr.message;target.append(e)}
+  for(const p of privateEmployers||[]){const c=document.createElement("div");c.className="nxj-job";const t=document.createElement("strong");t.textContent=p.full_name;const d=document.createElement("p");d.className="nxj-meta";d.textContent="الهاتف: "+p.phone+" | العنوان: "+p.address; c.append(t,d);target.append(c)}
+  const {data:pending}=await db.from("nexora_jobs_contact_requests").select("id,application_id,employer_id,applicant_id,consent_status,requested_at").eq("consent_status","pending").order("requested_at",{ascending:false});
+  const ph=document.createElement("div");ph.className="nxj-section-head";ph.innerHTML="<h3>طلبات موافقة مشاركة معلومات الاتصال</h3>";target.append(ph);
+  for(const r of pending||[]){const [ap,em]=await Promise.all([db.from("nexora_jobs_applicant_private").select("full_name,phone,address").eq("user_id",r.applicant_id).maybeSingle(),db.from("nexora_jobs_employer_private").select("full_name,phone,address").eq("user_id",r.employer_id).maybeSingle()]);const c=document.createElement("div");c.className="nxj-job";const t=document.createElement("strong");t.textContent="طلب موافقة بانتظار قرار المرشح";const d=document.createElement("p");d.className="nxj-meta";d.textContent="طالب العمل: "+(ap.data?.full_name||"")+" — صاحب العمل: "+(em.data?.full_name||"");c.append(t,d);target.append(c)}
+ }
+ async function nxJobsRenderStaffPanel(target){
+  target.innerHTML='<div class="nxj-form"><h3>🛡️ إشراف الوظائف</h3><p class="muted">صلاحية محدودة: متابعة إعلانات العمل والطلبات وملفات الترشيح المجهولة. لا يمكنك رؤية الاسم أو الهاتف أو العنوان أو ملفات الاتصال الخاصة.</p></div>';
+  const {data:listings,error}=await db.from("nexora_jobs_listings").select("id,work_type,location,status,created_at").order("created_at",{ascending:false}).limit(80);
+  if(error){const e=document.createElement("p");e.textContent="تعذر تحميل إعلانات العمل: "+error.message;target.append(e);return}
+  for(const j of listings||[]){const card=document.createElement("div");card.className="nxj-job";const title=document.createElement("strong");title.textContent=nxJobsCategoryArt(j.work_type)+" "+j.work_type+" — "+j.location;card.append(title);const meta=document.createElement("p");meta.className="nxj-meta";meta.textContent="حالة الإعلان: "+j.status;card.append(meta);
+   const {data:apps,error:appErr}=await db.from("nexora_jobs_applications").select("id,age,preferred_work,education_level,certificates,experience,skills,status,created_at").eq("listing_id",j.id).order("created_at",{ascending:false});
+   if(appErr){const e=document.createElement("p");e.textContent="تعذر تحميل الترشحات: "+appErr.message;card.append(e)}
+   for(const a of apps||[]){const candidate=document.createElement("div");candidate.className="nxj-form";const summary=document.createElement("p");summary.textContent="مرشح مجهول — العمر: "+a.age+" — نوع العمل: "+a.preferred_work+" — المستوى: "+a.education_level+" — الشهادة: "+(a.certificates||"غير مذكورة")+" — الخبرة: "+(a.experience||"غير مذكورة");candidate.append(summary);const state=document.createElement("p");state.className="muted";state.textContent="حالة الترشح: "+a.status;candidate.append(state);for(const [value,label] of [["shortlisted","ترشيح أولي"],["declined","رفض الترشح"]]){const b=document.createElement("button");b.className="secondary";b.textContent=label;b.style.margin="5px";b.onclick=async()=>{const {error}=await db.from("nexora_jobs_applications").update({status:value}).eq("id",a.id);if(error)alert("تعذر تحديث حالة الترشح: "+error.message);else nxJobsRenderStaffPanel(target)};candidate.append(b)}card.append(candidate)}
+   target.append(card)
+  }
+ }
+
  const {data:jobs,error}=await db.from("nexora_jobs_listings").select("id,employer_id,work_type,description,location,worker_age,worker_gender,required_certificate,required_experience,salary,schedule,created_at").eq("status","published").order("created_at",{ascending:false}).limit(60);
  const head=document.createElement("div");head.className="nxj-section-head";head.innerHTML="<h3>أحدث عروض العمل</h3>";
  content.before(head);
@@ -2122,7 +2154,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
 
   const accessCard=document.createElement("div");accessCard.className="nx-delivery-card";
   const accessTitle=document.createElement("h3");accessTitle.textContent="صلاحيات حسابك";accessCard.append(accessTitle);
-  const permissionLabels={can_view_orders:"مشاهدة الطلبات",can_manage_orders:"إدارة الطلبات",can_view_customer_data:"مشاهدة بيانات الزبائن",can_manage_couriers:"إدارة المندوبين",can_assign_couriers:"تعيين المندوبين",can_manage_prices:"إدارة الأسعار",can_view_reports:"التقارير والإحصائيات",can_manage_settings:"إعدادات التوصيل",can_manage_staff:"إدارة الموظفين",can_manage_complaints:"إدارة الشكاوى",can_reply_to_customers:"مراسلة الزبائن",can_view_courier_history:"سجل توصيلات المندوبين",can_confirm_cash:"تأكيد استلام المبالغ النقدية",can_manage_merchants:"إدارة التجار",can_view_courier_locations:"مشاهدة مواقع المندوبين",can_receive_payment_notifications:"إشعارات الدفع التفصيلية",can_verify_baridimob:"التحقق من بريدي موب"};
+  const permissionLabels={can_view_orders:"مشاهدة الطلبات",can_manage_orders:"إدارة الطلبات",can_view_customer_data:"مشاهدة بيانات الزبائن",can_manage_couriers:"إدارة المندوبين",can_assign_couriers:"تعيين المندوبين",can_manage_prices:"إدارة الأسعار",can_view_reports:"التقارير والإحصائيات",can_manage_settings:"إعدادات التوصيل",can_manage_staff:"إدارة الموظفين",can_manage_complaints:"إدارة الشكاوى",can_reply_to_customers:"مراسلة الزبائن",can_view_courier_history:"سجل توصيلات المندوبين",can_confirm_cash:"تأكيد استلام المبالغ النقدية",can_manage_merchants:"إدارة التجار",can_view_courier_locations:"مشاهدة مواقع المندوبين",can_receive_payment_notifications:"إشعارات الدفع التفصيلية",can_verify_baridimob:"التحقق من بريدي موب",can_manage_jobs:"الإشراف على طلبات العمل والبحث عن عمل"};
   const granted=Object.keys(permissionLabels).filter(k=>has(k));
   const accessText=document.createElement("p");accessText.className="nx-muted";accessText.textContent=granted.length?granted.map(k=>permissionLabels[k]).join(" • "):"لم تُمنح لهذا الحساب صلاحيات إضافية بعد.";accessCard.append(accessText);body.append(accessCard);
 
@@ -2238,7 +2270,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const staffTitle=document.createElement("h3");staffTitle.textContent="إضافة موظف وتحديد صلاحياته";staffPanel.append(staffTitle);
   const staffHint=document.createElement("p");staffHint.className="nx-muted";staffHint.textContent="أدخل معرّف حساب الشخص الذي اخترته بنفسك، ثم حدد صلاحياته.";staffPanel.append(staffHint);
   const staffId=document.createElement("input");staffId.className="field";staffId.placeholder="UUID حساب الموظف";staffPanel.append(staffId);
-  const permissionNames=[["can_view_orders","مشاهدة الطلبات"],["can_manage_orders","إدارة الطلبات"],["can_view_customer_data","مشاهدة بيانات الزبائن"],["can_manage_couriers","إدارة المندوبين"],["can_assign_couriers","تعيين المندوبين"],["can_manage_prices","إدارة الأسعار"],["can_view_reports","مشاهدة التقارير"],["can_manage_settings","إدارة الإعدادات"],["can_manage_staff","إدارة الموظفين"],["can_manage_complaints","إدارة الشكاوى"],["can_reply_to_customers","مراسلة الزبائن"],["can_view_courier_history","مشاهدة سجل التوصيلات"],["can_confirm_cash","تأكيد استلام المبالغ النقدية"],["can_manage_merchants","إدارة التجار"],["can_view_courier_locations","مشاهدة مواقع المندوبين"],["can_receive_payment_notifications","إشعارات الدفع التفصيلية"],["can_verify_baridimob","التحقق من بريدي موب"]];
+  const permissionNames=[["can_view_orders","مشاهدة الطلبات"],["can_manage_orders","إدارة الطلبات"],["can_view_customer_data","مشاهدة بيانات الزبائن"],["can_manage_couriers","إدارة المندوبين"],["can_assign_couriers","تعيين المندوبين"],["can_manage_prices","إدارة الأسعار"],["can_view_reports","مشاهدة التقارير"],["can_manage_settings","إدارة الإعدادات"],["can_manage_staff","إدارة الموظفين"],["can_manage_complaints","إدارة الشكاوى"],["can_reply_to_customers","مراسلة الزبائن"],["can_view_courier_history","مشاهدة سجل التوصيلات"],["can_confirm_cash","تأكيد استلام المبالغ النقدية"],["can_manage_merchants","إدارة التجار"],["can_view_courier_locations","مشاهدة مواقع المندوبين"],["can_receive_payment_notifications","إشعارات الدفع التفصيلية"],["can_verify_baridimob","التحقق من بريدي موب"],["can_manage_jobs","الإشراف على طلبات العمل والبحث عن عمل"]];
   const permissionInputs={};const permissionBox=document.createElement("div");permissionBox.className="nx-delivery-grid";
   permissionNames.forEach(([key,label])=>{const wrap=document.createElement("label");const check=document.createElement("input");check.type="checkbox";permissionInputs[key]=check;wrap.append(check,document.createTextNode(" "+label));permissionBox.append(wrap)});staffPanel.append(permissionBox);
   const staffSave=document.createElement("button");staffSave.className="primary";staffSave.textContent="حفظ صلاحيات الموظف";staffSave.disabled=true;staffPanel.append(staffSave);
