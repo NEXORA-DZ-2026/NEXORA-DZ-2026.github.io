@@ -2495,5 +2495,40 @@ if(installAppBtn)installAppBtn.addEventListener("click",async()=>{if(!deferredIn
 window.addEventListener("appinstalled",()=>{if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null});
 if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("NEXORA offline support unavailable:",error)))}
 </script>
+<script>
+(function(){
+  function attachNexoraLoginRecovery(){
+    const btn=document.getElementById("loginBtn");
+    const message=document.getElementById("authMessage");
+    if(!btn||!message||btn.dataset.nexoraRecovery==="1")return;
+    btn.dataset.nexoraRecovery="1";
+    btn.onclick=async function(){
+      try{
+        const identifier=document.getElementById("loginEmail")?.value.trim()||"";
+        const password=document.getElementById("loginPassword")?.value||"";
+        if(!identifier||!password){message.textContent="أدخل البريد الإلكتروني أو رقم الهاتف وكلمة المرور.";return;}
+        const isEmail=identifier.includes("@");
+        if(!isEmail&&!/^\+?[0-9][0-9\s().-]{6,19}$/.test(identifier)){message.textContent="أدخل بريداً إلكترونياً صحيحاً أو رقم هاتف مع رمز الدولة، مثل +213...";return;}
+        btn.disabled=true;
+        message.textContent="جارٍ تسجيل الدخول...";
+        if(typeof db==="undefined"||!db?.auth?.signInWithPassword)throw new Error("خدمة تسجيل الدخول غير جاهزة. أعد تحميل الصفحة.");
+        const credentials=isEmail?{email:identifier,password}:{phone:identifier.replace(/[\s().-]/g,""),password};
+        const {data,error}=await db.auth.signInWithPassword(credentials);
+        if(error)throw error;
+        if(!data?.user)throw new Error("لم يتم العثور على حساب مستخدم بعد الاتصال.");
+        if(typeof nexoraSaveAccount==="function")nexoraSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier);
+        if(typeof enterApp!=="function")throw new Error("تم التحقق من الحساب، لكن تعذر فتح واجهة التطبيق. أرسل لنا هذه الرسالة.");
+        message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
+        await enterApp(data.user);
+      }catch(error){
+        console.error("NEXORA recovery login:",error);
+        message.textContent="تعذر تسجيل الدخول: "+(error?.message||"خطأ غير معروف");
+      }finally{btn.disabled=false;}
+    };
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",attachNexoraLoginRecovery,{once:true});
+  else attachNexoraLoginRecovery();
+})();
+</script>
 </body>
 </html>
