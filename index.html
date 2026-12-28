@@ -2975,7 +2975,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const selectedProducts=new Map();let activePurchaseFolder=null;
   const updateProductSummary=()=>{
    const rows=[...selectedProducts.values()];
-   el("nxItem").value=rows.map(x=>x.emoji+" "+x.name+" — "+x.qty+" "+unitNames[x.unit]).join("، ");
+   el("nxItem").value=rows.map(x=>x.emoji+" "+x.name+" — "+x.qty+" "+unitNames[x.unit]+(x.place?" — المحل: "+x.place:"")).join("، ");
    el("nxPurchaseQuantity").value=rows.map(x=>x.name+": "+x.qty+" "+unitNames[x.unit]).join("، ");
    const target=el("nxSelectedProducts");
    target.innerHTML=rows.length?rows.map(x=>'<div class="nx-row" style="gap:8px;align-items:center;margin:7px 0"><span>'+x.emoji+' '+nxDeliveryEsc(x.name)+(x.place?' — '+nxDeliveryEsc(x.place):'')+'</span><input aria-label="الكمية أو الوزن" type="number" min="0.1" step="0.1" value="'+x.qty+'" data-product-qty="'+x.id+'" class="field" style="max-width:110px;margin:0"><small>'+unitNames[x.unit]+'</small><button type="button" data-remove-product="'+x.id+'">حذف</button></div>').join(""):"لم تختر منتجات بعد.";
