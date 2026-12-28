@@ -2729,7 +2729,7 @@ async function renderStoryAt(stories,uid,storyOwnerName="عضو"){
  if(uid!==currentUser.id){
   await db.from("story_views").upsert({story_id:s.id,user_id:currentUser.id,viewed_at:new Date().toISOString()},{onConflict:"story_id,user_id"});
   const reactions=document.createElement("div");reactions.className="reaction-row story-reactions";
-  for(const emoji of ["❤️","😂","😮","😢","😡"]){const b=document.createElement("button");b.textContent=emoji;b.setAttribute("aria-label","تفاعل "+emoji);b.onclick=async()=>{const {error}=await db.from("story_reactions").upsert({story_id:s.id,user_id:currentUser.id,emoji},{onConflict:"story_id,user_id"});if(error)alert("تعذر تسجيل التفاعل: "+error.message);else{reactions.querySelectorAll("button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected")}};reactions.append(b)}
+  for(const emoji of ["❤️","😂","😮","😢","😡"]){const b=document.createElement("button");b.textContent=emoji;b.setAttribute("aria-label","تفاعل "+emoji);b.onclick=async()=>{const {error}=await db.from("story_reactions").upsert({story_id:s.id,user_id:currentUser.id,emoji},{onConflict:"story_id,user_id"});if(error)alert("تعذر تسجيل التفاعل: "+error.message);else{nexoraPlaySound("emoji");reactions.querySelectorAll("button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected")}};reactions.append(b)}
   viewer.append(reactions);
  }else{
   const owner=document.createElement("div");owner.className="story-owner-tools";
