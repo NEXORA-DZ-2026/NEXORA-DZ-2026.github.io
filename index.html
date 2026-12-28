@@ -1519,6 +1519,25 @@ async function renderNexoraJobs(box){
  const content=document.createElement("div");content.id="nxJobsContent";
  box.append(hero,actions,catHead,cats,content);
  actions.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>nxJobsOpenMode(content,b.dataset.mode)));
+
+ const {data:jobsOwner}=await db.rpc("nexora_is_delivery_owner");
+ const {data:jobsStaff}=await db.from("nexora_delivery_staff").select("can_manage_jobs").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle();
+ const isJobsOwner=jobsOwner===true,isJobsStaff=jobsStaff?.can_manage_jobs===true;
+ if(isJobsOwner||isJobsStaff){
+  const roleBar=document.createElement("div");roleBar.className="nxj-actions";
+  const rolePanel=document.createElement("div");rolePanel.id="nxJobsRolePanel";
+  const roleBtn=document.createElement("button");roleBtn.type="button";roleBtn.className="nxj-action hire";
+  roleBtn.innerHTML=isJobsOwner?'<span class="art">👑🔔</span><strong>مالك التطبيق</strong><small>لوحة المالك وإشعارات طلبات العمل والبحث.</small>':'<span class="art">🛡️📋</span><strong>إشراف الوظائف</strong><small>متابعة الإعلانات والترشحات دون بيانات الاتصال.</small>';
+  roleBtn.onclick=()=>isJobsOwner?nxJobsRenderOwnerPanel(rolePanel):nxJobsRenderStaffPanel(rolePanel);
+  roleBar.append(roleBtn);
+  const note=document.createElement("div");note.className="nxj-form";note.innerHTML='<h3>🔔 إشعارات الوظائف</h3><p class="muted">تصل هنا إشعارات ملفات الباحثين وأصحاب العمل والإعلانات والترشحات وموافقات الاتصال.</p>';
+  const {data:notifs,error:notifErr}=await db.from("notifications").select("id,type,content,is_read,created_at").eq("user_id",currentUser.id).in("type",["jobs_new_applicant","jobs_new_employer","jobs_new_listing","jobs_new_application","jobs_contact_consent"]).order("created_at",{ascending:false}).limit(25);
+  if(notifErr){const m=document.createElement("p");m.className="muted";m.textContent="تعذر تحميل الإشعارات: "+notifErr.message;note.append(m)}
+  else if(!notifs?.length){const m=document.createElement("p");m.className="muted";m.textContent="لا توجد إشعارات وظائف حالياً.";note.append(m)}
+  else for(const n of notifs){const row=document.createElement("div");row.className="nxj-job";const msg=document.createElement("p");msg.textContent=n.content||"تحديث جديد في قسم الوظائف";const meta=document.createElement("small");meta.className="muted";meta.textContent=nexoraFormatDate(n.created_at,{dateStyle:"medium",timeStyle:"short"})+(n.is_read?" — مقروء":" — جديد");row.append(msg,meta);if(!n.is_read){const read=document.createElement("button");read.className="secondary";read.textContent="تحديد كمقروء";read.onclick=async()=>{const {error}=await db.from("notifications").update({is_read:true}).eq("id",n.id);if(error)alert("تعذر تحديث الإشعار: "+error.message);else{read.disabled=true;meta.textContent=nexoraFormatDate(n.created_at,{dateStyle:"medium",timeStyle:"short"})+" — مقروء"}};row.append(read)}note.append(row)}
+  box.insertBefore(roleBar,catHead);roleBar.append(rolePanel);box.insertBefore(note,catHead);
+ }
+
  async function nxJobsRenderOwnerPanel(target){
   target.innerHTML='<div class="nxj-form"><h3>👑 لوحة مالك التطبيق</h3><p class="muted">متابعة طلبات الوظائف والباحثين وأصحاب العمل وموافقات مشاركة معلومات الاتصال.</p></div>';
   const [apps,profiles,employers,listings,consents]=await Promise.all([
