@@ -3274,12 +3274,11 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const permissionInputs={};
   permissionNames.forEach(([key,label])=>{
    const tile=document.createElement("div");tile.className="nx-delivery-card";
-   const toggle=document.createElement("button");toggle.type="button";toggle.className="nx-delivery-cover";toggle.setAttribute("aria-pressed","false");
-   const title=document.createElement("strong");title.textContent=label;
-   const state=document.createElement("span");state.className="nx-muted";state.textContent="غير مفعّلة";
-   toggle.append(title,state);
+   const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover("staff",label,"اضغط لتفعيل الصلاحية أو إلغائها","staffPermission");
+   const toggle=holder.firstElementChild;toggle.setAttribute("aria-pressed","false");
    const check=document.createElement("input");check.type="checkbox";check.hidden=true;permissionInputs[key]=check;
-   const update=()=>{state.textContent=check.checked?"مفعّلة":"غير مفعّلة";toggle.setAttribute("aria-pressed",String(check.checked));toggle.classList.toggle("active",check.checked)};
+   const state=toggle.querySelector("small");
+   const update=()=>{if(state)state.textContent=check.checked?"مفعّلة — اضغط للإلغاء":"غير مفعّلة — اضغط للتفعيل";toggle.setAttribute("aria-pressed",String(check.checked));toggle.classList.toggle("active",check.checked)};
    toggle.addEventListener("click",()=>{check.checked=!check.checked;update()});
    tile.append(toggle,check);permissionGrid.append(tile);
   });
