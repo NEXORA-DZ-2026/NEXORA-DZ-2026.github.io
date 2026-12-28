@@ -2832,7 +2832,44 @@ async function renderStoryAt(stories,uid,storyOwnerName="عضو"){
  }
  body.append(viewer);
 }
-async function showStoryInsights(s){const body=el("storyModalBody");const [views,reactions]=await Promise.all([db.from("story_views").select("user_id,viewed_at").eq("story_id",s.id),db.from("story_reactions").select("user_id,emoji,created_at").eq("story_id",s.id)]);if(views.error||reactions.error){alert("تعذر تحميل الإحصاءات: "+(views.error||reactions.error).message);return}const ids=[...new Set([...(views.data||[]).map(x=>x.user_id),...(reactions.data||[]).map(x=>x.user_id)])];let profs=[];if(ids.length){const r=await db.from("profiles").select("id,display_name").in("id",ids);profs=r.data||[]}const section=document.createElement("div");section.className="viewer-list";const title=document.createElement("h3");title.textContent="المشاهدات: "+(views.data||[]).length+" · التفاعلات: "+(reactions.data||[]).length;section.append(title);for(const id of ids){const p=profs.find(x=>x.id===id),emoji=(reactions.data||[]).filter(x=>x.user_id===id).map(x=>x.emoji).join(" ");const line=document.createElement("div");line.textContent=(p?.display_name||"عضو")+" "+emoji;section.append(line)}body.append(section)}
+async function showStoryInsights(s){
+ const [views,reactions]=await Promise.all([
+  db.from("story_views").select("user_id,viewed_at").eq("story_id",s.id).order("viewed_at",{ascending:false}),
+  db.from("story_reactions").select("user_id,emoji,created_at").eq("story_id",s.id).order("created_at",{ascending:false})
+ ]);
+ if(views.error||reactions.error){alert("تعذر تحميل الإحصاءات: "+(views.error||reactions.error).message);return}
+ const viewRows=views.data||[],reactionRows=reactions.data||[];
+ const ids=[...new Set([...viewRows.map(x=>x.user_id),...reactionRows.map(x=>x.user_id)])];
+ let profs=[];
+ if(ids.length){const profileResult=await db.from("profiles").select("id,display_name").in("id",ids);if(profileResult.error){alert("تعذر تحميل أسماء المشاهدين: "+profileResult.error.message);return}profs=profileResult.data||[]}
+ const old=document.getElementById("storyInsightsOverlay");if(old)old.remove();
+ const overlay=document.createElement("div");overlay.id="storyInsightsOverlay";
+ overlay.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(5px)";
+ const panel=document.createElement("section");panel.setAttribute("role","dialog");panel.setAttribute("aria-modal","true");panel.setAttribute("aria-label","مشاهدات القصة وتفاعلاتها");
+ panel.style.cssText="width:min(100%,430px);max-height:min(78vh,680px);overflow:auto;background:var(--card,#171722);color:var(--text,#fff);border:1px solid var(--line,rgba(255,255,255,.14));border-radius:22px;padding:16px;box-shadow:0 20px 70px rgba(0,0,0,.45)";
+ const header=document.createElement("div");header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px";
+ const heading=document.createElement("h3");heading.textContent="👁 مشاهدات قصتي";heading.style.margin="0";
+ const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label","إغلاق");close.style.cssText="width:38px;height:38px;border:0;border-radius:50%;font-size:25px;background:var(--bg,rgba(255,255,255,.1));color:inherit";
+ close.onclick=()=>overlay.remove();header.append(heading,close);panel.append(header);
+ const totals=document.createElement("div");totals.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px";
+ [[viewRows.length,"مشاهدة"],[reactionRows.length,"تفاعل"]].forEach(([n,label])=>{const card=document.createElement("div");card.style.cssText="padding:13px;border-radius:15px;background:var(--bg,rgba(255,255,255,.07));text-align:center";const num=document.createElement("strong");num.textContent=String(n);num.style.cssText="display:block;font-size:25px";const caption=document.createElement("span");caption.textContent=label;caption.style.cssText="font-size:13px;opacity:.75";card.append(num,caption);totals.append(card)});panel.append(totals);
+ const listTitle=document.createElement("h4");listTitle.textContent="الأشخاص";listTitle.style.margin="8px 0 10px";panel.append(listTitle);
+ if(!ids.length){const empty=document.createElement("p");empty.textContent="لا توجد مشاهدات بعد.";empty.style.cssText="text-align:center;opacity:.7;padding:22px 8px";panel.append(empty)}
+ for(const id of ids){
+  const profile=profs.find(x=>x.id===id),personViews=viewRows.filter(x=>x.user_id===id),personReactions=reactionRows.filter(x=>x.user_id===id);
+  const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:10px;padding:11px 2px;border-top:1px solid var(--line,rgba(255,255,255,.1))";
+  const avatar=document.createElement("div");avatar.textContent=(profile?.display_name||"ع").trim().slice(0,1);avatar.style.cssText="width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;background:rgba(142,78,255,.22);font-weight:700";
+  const details=document.createElement("div");details.style.cssText="flex:1;min-width:0";
+  const name=document.createElement("strong");name.textContent=profile?.display_name||"عضو";name.style.cssText="display:block";
+  const status=document.createElement("span");status.textContent=personReactions.length?"شاهد القصة وتفاعل":"شاهد القصة فقط";status.style.cssText="font-size:12px;opacity:.68";
+  details.append(name,status);row.append(avatar,details);
+  if(personReactions.length){const emojis=document.createElement("div");emojis.textContent=personReactions.map(x=>x.emoji).join(" ");emojis.title=personReactions.length+" تفاعل";emojis.style.cssText="font-size:20px;max-width:46%;text-align:left;overflow-wrap:anywhere";row.append(emojis)}
+  panel.append(row);
+ }
+ overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
+ document.addEventListener("keydown",function closeOnEscape(e){if(e.key==="Escape"&&document.getElementById("storyInsightsOverlay")){overlay.remove();document.removeEventListener("keydown",closeOnEscape)}});
+ document.body.append(overlay);close.focus();
+}
 async function deleteStory(s){if(!confirm("هل تريد حذف هذه القصة؟"))return;const {error}=await db.from("stories").delete().eq("id",s.id).eq("user_id",currentUser.id);if(error){alert("تعذر حذف القصة: "+error.message);return}const paths=Array.isArray(s.media_urls)?s.media_urls:[];if(paths.length)await db.storage.from("nexora-stories").remove(paths);if(s.audio_path&&!/^https?:\/\//i.test(s.audio_path))await db.storage.from("nexora-stories").remove([s.audio_path]);closeStoryModal();await loadStories()}
 function closeStoryModal(){el("storyModal").classList.add("hidden");el("storyModal").classList.remove("story-view-mode");storyFiles=[]}
 el("storyModal").addEventListener("click",e=>{if(e.target===el("storyModal"))closeStoryModal()});
