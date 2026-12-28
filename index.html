@@ -344,6 +344,20 @@ body.dark .nx-permission-option[aria-pressed="true"]{background:#202f49}
 @media(min-width:1000px){main:has(.nx-delivery){max-width:1240px}.nx-delivery{width:100%;max-width:1180px;margin-inline:auto}.nx-delivery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-delivery-card{padding:18px}.nx-delivery-head{padding:24px}}
 
 
+/* NEXORA Delivery structured dashboard sections */
+.nx-delivery-section{margin:0 0 12px;border:1px solid #d9d0eb;border-radius:17px;background:var(--card);overflow:hidden;box-shadow:0 4px 15px #3210640d}
+.nx-delivery-section-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 16px;min-height:58px;cursor:pointer;color:var(--text);font-weight:800;background:linear-gradient(105deg,#f5f0ff,#fff 72%);border-right:5px solid #7040c5}
+.nx-delivery-section-summary::-webkit-details-marker{display:none}
+.nx-delivery-section[open]>.nx-delivery-section-summary{background:linear-gradient(105deg,#eee5ff,#faf8ff 78%);border-bottom:1px solid #e5dcf3}
+.nx-delivery-section-title{font-size:15px;line-height:1.5}
+.nx-delivery-section-mark{flex:0 0 29px;width:29px;height:29px;display:grid;place-items:center;border-radius:50%;background:#e8ddff;color:#5420b8;font-size:20px;font-weight:700}
+.nx-delivery-section-content{padding:10px}
+.nx-delivery-section-card{margin:0!important;border:0!important;border-radius:12px!important;box-shadow:none!important;padding:8px!important;background:transparent!important}
+.nx-delivery-section-inner-title{display:none}
+.nx-delivery-section-card .nx-event{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px;margin:8px 0}
+.nx-delivery-section-card .nx-delivery-grid>.nx-event{margin:0}
+@media(max-width:600px){.nx-delivery-section-summary{padding:13px 12px;min-height:54px}.nx-delivery-section-content{padding:7px}.nx-delivery-section-card{padding:5px!important}}
+
 /* NEXORA Delivery visual service hub */
 .nx-delivery{--nx-delivery-purple:#5420b8;--nx-delivery-violet:#7b35df;--nx-delivery-gold:#f3c64e}
 .nx-delivery-head{background:linear-gradient(120deg,#351078,#6827c7 58%,#8c4be8)!important;border:1px solid #a987ed55;box-shadow:0 10px 26px #5420b822}
@@ -2438,19 +2452,45 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    grid.append(b);
   }
  }
+ function nxOrganizeDeliverySections(target,view){
+  if(!["admin","staff","courier","merchant","marketplaceAdmin"].includes(view))return;
+  const cards=[...target.children].filter(node=>node.classList?.contains("nx-delivery-card")&&!node.closest("details"));
+  cards.forEach((card,index)=>{
+   if(card.dataset.nxOrganized==="true")return;
+   const heading=card.querySelector(":scope > h3,:scope > h2,:scope > h4");
+   const title=(heading?.textContent||card.querySelector(":scope > strong")?.textContent||"قسم إضافي").trim();
+   if(!title)return;
+   const details=document.createElement("details");
+   details.className="nx-delivery-section";
+   details.open=index===0;
+   const summary=document.createElement("summary");
+   summary.className="nx-delivery-section-summary";
+   const label=document.createElement("span");label.className="nx-delivery-section-title";label.textContent=title;
+   const mark=document.createElement("span");mark.className="nx-delivery-section-mark";mark.textContent="＋";
+   summary.append(label,mark);
+   const content=document.createElement("div");content.className="nx-delivery-section-content";
+   card.dataset.nxOrganized="true";
+   card.classList.add("nx-delivery-section-card");
+   if(heading)heading.classList.add("nx-delivery-section-inner-title");
+   card.parentNode.insertBefore(details,card);
+   details.append(summary,content);
+   content.append(card);
+   details.addEventListener("toggle",()=>{mark.textContent=details.open?"−":"＋"});
+  });
+ }
  async function changeTab(next){
   tab=next;box.querySelectorAll("[data-nx-tab]").forEach(b=>b.classList.toggle("active",b.dataset.nxTab===next));
-  if(next==="stores")return renderMarketplaceStores();
-  if(next==="marketplaceAdmin")return renderMarketplaceOwnerPanel();
-  if(next==="services")return renderDeliveryServices();
-  if(next==="new")return renderNewOrder(requestedDeliveryService);
-  if(next==="customer")return renderCustomerOrders();
-  if(next==="join")return renderCourierApplication();
-  if(next==="merchant")return renderMerchantPanel();
-  if(next==="merchantApply")return renderMerchantApplication();
-  if(next==="courier")return renderCourierPanel();
-  if(next==="staff")return renderStaffPanel();
-  if(next==="admin")return renderAdminPanel();
+  if(next==="stores"){await renderMarketplaceStores();return}
+  if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxOrganizeDeliverySections(body,next);return}
+  if(next==="services"){await renderDeliveryServices();return}
+  if(next==="new"){await renderNewOrder(requestedDeliveryService);return}
+  if(next==="customer"){await renderCustomerOrders();return}
+  if(next==="join"){await renderCourierApplication();return}
+  if(next==="merchant"){await renderMerchantPanel();nxOrganizeDeliverySections(body,next);return}
+  if(next==="merchantApply"){await renderMerchantApplication();return}
+  if(next==="courier"){await renderCourierPanel();nxOrganizeDeliverySections(body,next);return}
+  if(next==="staff"){await renderStaffPanel();nxOrganizeDeliverySections(body,next);return}
+  if(next==="admin"){await renderAdminPanel();nxOrganizeDeliverySections(body,next);return}
  }
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
  if(standaloneStores)await changeTab("stores");
