@@ -438,6 +438,11 @@ body.dark .nx-permission-option[aria-pressed="true"]{background:#202f49}
 if(!window.supabase||typeof window.supabase.createClient!=="function"){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2" crossorigin="anonymous"><\/script>');}
 </script>
 <script>
+window.__nexoraBootError="";
+window.addEventListener("error",function(e){window.__nexoraBootError=(e.message||"JavaScript error")+" @ "+(e.filename||"")+" : "+(e.lineno||"");});
+window.addEventListener("unhandledrejection",function(e){const r=e.reason;window.__nexoraBootError="Promise: "+(r&&r.message?r.message:String(r));});
+</script>
+<script>
 const SUPABASE_URL="https://axobukkkzamsejlemzhn.supabase.co";
 const SUPABASE_KEY="sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS";
 var db=window.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -2576,7 +2581,7 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
         if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
         await window.enterApp(data.user);
       }else{
-        if(message)message.textContent="تم تسجيل الدخول بنجاح. أعد تحميل الصفحة لفتح التطبيق.";
+        if(message)message.textContent="تم التحقق من الحساب لكن دالة فتح التطبيق غير جاهزة. التشخيص: enterApp="+typeof window.enterApp+"؛ db="+typeof window.db+"؛ boot="+(window.__nexoraBootError||"لا يوجد خطأ مسجل")+". أرسل هذه الرسالة للدعم.";
       }
     }catch(error){
       console.error("NEXORA isolated login:",error);
