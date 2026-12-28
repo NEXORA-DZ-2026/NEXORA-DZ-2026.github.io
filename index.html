@@ -467,9 +467,20 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 #postPreview .preview{width:min(46%,180px)!important;height:150px!important;object-fit:cover;margin:0!important;border-radius:12px}
 body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);border-color:#465a7c;color:#dce8ff}
 @media(max-width:360px){.post-media-actions{gap:7px}.post-media-action{font-size:12px;gap:6px;min-height:50px}}
-/* زر الرئيسية المنفرد: دون إنشاء شريط تنقل سفلي */
-.nexora-home-refresh{position:fixed;z-index:25;bottom:16px;left:50%;transform:translateX(-50%);width:50px;height:50px;border:0;border-radius:50%;background:var(--blue);color:#fff;font-size:25px;line-height:1;box-shadow:0 3px 14px #0003;display:flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
-.nexora-home-refresh:active{transform:translateX(-50%) scale(.94)}
+/* Compact fixed bottom controls: menu on the left, home on the right. */
+.nexora-home-refresh{display:none!important}
+header .top>.menu-button{display:none!important}
+.nx-bottom-controls{position:fixed;z-index:40;left:0;right:0;bottom:0;min-height:62px;padding:7px 14px calc(7px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;background:color-mix(in srgb,var(--card,#fff) 94%,transparent);border-top:1px solid var(--line,#ddd);box-shadow:0 -3px 14px #00000010;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.nx-bottom-controls button{border:0;cursor:pointer;touch-action:manipulation}
+.nx-bottom-menu{width:46px;height:44px;border-radius:13px;background:var(--bg,#f2f2f2);color:var(--text,#222);font-size:25px;display:grid;place-items:center}
+.nx-bottom-home{min-width:90px;height:44px;padding:0 14px;border-radius:13px;background:var(--blue,#1877f2);color:#fff;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:800}
+.nx-bottom-home span:first-child{font-size:23px;line-height:1}
+.nx-bottom-controls button:active{transform:scale(.96)}
+#nexoraRefreshFlash{position:fixed;inset:0;z-index:100;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 0%,#2586ff20,transparent 65%);transition:opacity .18s ease}
+#nexoraRefreshFlash.is-flashing{opacity:1}
+body{padding-bottom:72px}
+main{padding-bottom:22px}
+@media(min-width:601px){.nx-bottom-controls{left:50%;right:auto;transform:translateX(-50%);width:min(100%,980px);border-left:1px solid var(--line,#ddd);border-right:1px solid var(--line,#ddd);border-radius:16px 16px 0 0}}
 /* ضمان ظهور زري الإشعارات والتوصيل في الواجهة */
 .top-actions>button[aria-label="الإشعارات"],.nav button[data-page="delivery"]{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important}
 .nav button[data-page="delivery"]{display:grid!important}
@@ -743,7 +754,7 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 <header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><div class="brand">NEX<span>ORA</span></div><div class="brand-tagline">تواصل • شارك • اكتشف</div></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
 </div>
 <div class="nav-bar" aria-label="شريط التنقل الرئيسي"><nav class="nav"><button data-page="taxi" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة">🚕</button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل" title="التوصيل">🛵</button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف" title="الوظائف">💼</button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات" title="المحادثات">📱</button><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات" title="الفيديوهات">🎥</button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="طلبات الصداقة" title="طلبات الصداقة">👥</button><button data-page="notifications" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات">🔔</button></nav></div></header>
-<button type="button" class="nexora-home-refresh" aria-label="الرئيسية: تحميل المنشورات الجديدة" title="الرئيسية" onclick="window.nexoraRefreshHome()">🏠</button>
+<div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraNavigate('home')" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
 <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
 <aside id="sideDrawer" class="drawer"><div class="drawer-head"><div class="brand">NEX<span>ORA</span></div><button class="drawer-close" onclick="closeDrawer()">×</button></div>
 <div class="drawer-user"><div class="avatar" id="drawerAvatar">N</div><div><strong id="drawerName">حسابي</strong><div class="muted">تواصل • شارك • اكتشف</div></div></div>
@@ -3380,43 +3391,6 @@ el("continueSessionBtn").onclick=async()=>{if(!pendingSessionUser){const {data:{
 el("useAnotherAccount").onclick=async()=>{await db.auth.signOut();pendingSessionUser=null;showLogin()};
 (async()=>{try{const {data:{session},error}=await db.auth.getSession();if(error)throw error;if(session)await enterApp(session.user);else showLogin()}catch(e){console.error("NEXORA session restore:",e);showLogin();const m=el("authMessage");if(m)m.textContent="تعذر فتح التطبيق بعد استعادة الجلسة: "+(e?.message||"خطأ غير معروف")}})();
 
-let nexoraPullStartY=0,nexoraPullTracking=false,nexoraPullRefreshing=false;
-document.documentElement.style.overscrollBehaviorY="contain";
-document.body.style.overscrollBehaviorY="contain";
-/* Start the gesture anywhere on the home screen, including the header; never hijack controls or story scrolling. */
-function nexoraPullEligible(target){
- const top=Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);
- return !!currentUser&&!el("homePage").classList.contains("hidden")&&top<=3&&!!target&&!!target.closest&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer,.story-row");
-}
-document.addEventListener("touchstart",e=>{
- if(e.touches.length!==1||!nexoraPullEligible(e.target)){nexoraPullTracking=false;return}
- nexoraPullStartY=e.touches[0].clientY;nexoraPullTracking=true;
-},{passive:true});
-document.addEventListener("touchmove",e=>{
- if(!nexoraPullTracking||e.touches.length!==1)return;
- if(e.touches[0].clientY<nexoraPullStartY){nexoraPullTracking=false;}
-},{passive:true});
-document.addEventListener("touchcancel",()=>{nexoraPullTracking=false},{passive:true});
-document.addEventListener("touchend",async e=>{
- if(!nexoraPullTracking||nexoraPullRefreshing)return;
- nexoraPullTracking=false;
- const end=e.changedTouches?.[0]?.clientY??nexoraPullStartY;
- if(end-nexoraPullStartY<65)return;
- const top=Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);
- if(top>3||el("homePage").classList.contains("hidden"))return;
- nexoraPullRefreshing=true;
- const list=el("postsList");
- let indicator=el("nexoraRefreshNotice");
- if(!indicator&&list?.parentNode){indicator=document.createElement("div");indicator.id="nexoraRefreshNotice";indicator.className="card empty";indicator.style.cssText="margin:8px 0;text-align:center;color:#1877f2";list.parentNode.insertBefore(indicator,list)}
- if(indicator){indicator.textContent="⟳ جارٍ تحديث المنشورات والقصص...";indicator.classList.remove("hidden")}
- try{
-  const results=await Promise.allSettled([loadPosts({silent:false}),loadStories()]);
-  const postsOK=results[0].status==="fulfilled"&&results[0].value!==false;
-  const storiesOK=results[1].status==="fulfilled"&&!!el("storyRow")?.children.length;
-  if(indicator)indicator.textContent=postsOK&&storiesOK?"✓ تم تحديث المنشورات والقصص":!postsOK&&!storiesOK?"تعذر تحديث المنشورات والقصص":!postsOK?"تعذر تحديث المنشورات":"تعذر تحديث القصص";
- }catch(err){console.error("NEXORA pull refresh:",err);if(indicator)indicator.textContent="تعذر تحديث المحتوى"}
- finally{if(indicator)setTimeout(()=>indicator.classList.add("hidden"),2200);nexoraPullRefreshing=false}
-},{passive:true});
 let deferredInstallPrompt=null;
 const installAppBtn=document.getElementById("installAppBtn");
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;if(installAppBtn)installAppBtn.classList.remove("hidden")});
@@ -3836,6 +3810,49 @@ window.nexoraRefreshHome=async function(){
     if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
   }
 };
+</script>
+<script>
+(function(){
+ let activePage="home",startY=0,tracking=false,refreshing=false;
+ const app=document.getElementById("app");
+ const flash=document.getElementById("nexoraRefreshFlash");
+ const originalNavigate=window.nexoraNavigate;
+ if(typeof originalNavigate==="function"){
+   window.nexoraNavigate=async function(page){activePage=page||"home";return originalNavigate(page)};
+ }
+ window.nexoraRefreshHome=async function(){
+   activePage="home";
+   const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
+   ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
+   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="home"));
+   await Promise.allSettled([loadStories(),loadPosts({silent:true})]);
+   if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
+ };
+ function pageIsAtTop(){return Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0)<=3}
+ function canStart(target){
+   return !!app&&!app.classList.contains("hidden")&&!!currentUser&&pageIsAtTop()&&target&&target.closest&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,video");
+ }
+ async function refreshCurrentPage(){
+   if(refreshing)return;
+   refreshing=true;
+   if(flash){flash.classList.remove("is-flashing");void flash.offsetWidth;flash.classList.add("is-flashing")}
+   try{if(activePage==="home")await window.nexoraRefreshHome();else if(typeof originalNavigate==="function")await originalNavigate(activePage)}
+   catch(error){console.error("NEXORA quiet refresh:",error)}
+   finally{setTimeout(()=>{if(flash)flash.classList.remove("is-flashing");refreshing=false},260)}
+ }
+ document.addEventListener("touchstart",event=>{
+   if(event.touches.length!==1||!canStart(event.target)){tracking=false;return}
+   startY=event.touches[0].clientY;tracking=true;
+ },{passive:true});
+ document.addEventListener("touchmove",event=>{if(!tracking||event.touches.length!==1)return;if(event.touches[0].clientY<startY)tracking=false},{passive:true});
+ document.addEventListener("touchcancel",()=>{tracking=false},{passive:true});
+ document.addEventListener("touchend",event=>{
+   if(!tracking||refreshing)return;
+   tracking=false;
+   const endY=event.changedTouches&&event.changedTouches[0]?event.changedTouches[0].clientY:startY;
+   if(endY-startY>=68&&pageIsAtTop())refreshCurrentPage();
+ },{passive:true});
+})();
 </script>
 </body>
 </html>
