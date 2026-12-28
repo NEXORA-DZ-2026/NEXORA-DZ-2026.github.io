@@ -2493,9 +2493,11 @@ el("useAnotherAccount").onclick=async()=>{await db.auth.signOut();pendingSession
 (async()=>{try{const {data:{session},error}=await db.auth.getSession();if(error)throw error;if(session)await enterApp(session.user);else showLogin()}catch(e){console.error("NEXORA session restore:",e);showLogin();const m=el("authMessage");if(m)m.textContent="تعذر فتح التطبيق بعد استعادة الجلسة: "+(e?.message||"خطأ غير معروف")}})();
 
 let nexoraPullStartY=0,nexoraPullTracking=false,nexoraPullRefreshing=false;
-function nexoraPullEligible(target){return !!currentUser&&!el("homePage").classList.contains("hidden")&&window.scrollY<=3&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer")}
+document.documentElement.style.overscrollBehaviorY="contain";
+document.body.style.overscrollBehaviorY="contain";
+function nexoraPullEligible(target){return !!currentUser&&!el("homePage").classList.contains("hidden")&&window.scrollY<=3&&target&&target.closest&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer")}
 document.addEventListener("touchstart",e=>{if(e.touches.length!==1||!nexoraPullEligible(e.target)){nexoraPullTracking=false;return}nexoraPullStartY=e.touches[0].clientY;nexoraPullTracking=true},{passive:true});
-document.addEventListener("touchmove",e=>{if(!nexoraPullTracking||e.touches.length!==1)return;const distance=e.touches[0].clientY-nexoraPullStartY;if(distance<0)nexoraPullTracking=false},{passive:true});
+document.addEventListener("touchmove",e=>{if(!nexoraPullTracking||e.touches.length!==1)return;const distance=e.touches[0].clientY-nexoraPullStartY;if(distance<0){nexoraPullTracking=false;return}if(distance>8&&e.cancelable)e.preventDefault()},{passive:false});
 document.addEventListener("touchend",async e=>{if(!nexoraPullTracking||nexoraPullRefreshing)return;nexoraPullTracking=false;const end=e.changedTouches?.[0]?.clientY||nexoraPullStartY;if(end-nexoraPullStartY<85)return;nexoraPullRefreshing=true;const list=el("postsList");let indicator=el("nexoraRefreshNotice");if(!indicator){indicator=document.createElement("div");indicator.id="nexoraRefreshNotice";indicator.className="card empty";indicator.style.cssText="margin:8px 0;text-align:center;color:#1877f2";list.parentNode.insertBefore(indicator,list)}indicator.textContent="⟳ جارٍ تحديث المنشورات الجديدة...";indicator.classList.remove("hidden");try{const ok=await loadPosts({silent:true});indicator.textContent=ok?"✓ تم تحديث المنشورات":"تعذر تحديث المنشورات";}catch(err){indicator.textContent="تعذر تحديث المنشورات"}finally{setTimeout(()=>indicator.classList.add("hidden"),1600);nexoraPullRefreshing=false}},{passive:true});
 let deferredInstallPrompt=null;
 const installAppBtn=document.getElementById("installAppBtn");
