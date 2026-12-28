@@ -440,7 +440,7 @@ if(!window.supabase||typeof window.supabase.createClient!=="function"){document.
 <script>
 const SUPABASE_URL="https://axobukkkzamsejlemzhn.supabase.co";
 const SUPABASE_KEY="sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS";
-const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+var db=window.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let nexoraDeliveryRealtimeChannel=null;
 let nexoraAudioContext=null,nexoraNotificationChannel=null,nexoraMessageSoundChannel=null;
 function nexoraUnlockAudio(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;nexoraAudioContext=nexoraAudioContext||new C();if(nexoraAudioContext.state==="suspended")nexoraAudioContext.resume()}catch(e){}}
@@ -2514,9 +2514,10 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
         if(!isEmail&&!/^\+?[0-9][0-9\s().-]{6,19}$/.test(identifier)){message.textContent="أدخل بريداً إلكترونياً صحيحاً أو رقم هاتف مع رمز الدولة، مثل +213...";return;}
         btn.disabled=true;
         message.textContent="جارٍ تسجيل الدخول...";
-        if(typeof db==="undefined"||!db?.auth?.signInWithPassword){const check="SDK="+typeof window.supabase+"; createClient="+typeof window.supabase?.createClient+"; client="+typeof db+"; auth="+typeof db?.auth+"; signInWithPassword="+typeof db?.auth?.signInWithPassword;throw new Error("خدمة تسجيل الدخول غير جاهزة. فحص تقني: "+check+". أرسل هذه الرسالة للدعم.");}
-        const credentials=isEmail?{email:identifier,password}:{phone:identifier.replace(/[\s().-]/g,""),password};
-        const {data,error}=await db.auth.signInWithPassword(credentials);
+        const client=window.db;
+        if(!client||!client.auth||typeof client.auth.signInWithPassword!=="function"){const check="SDK="+typeof window.supabase+"; createClient="+typeof window.supabase?.createClient+"; client="+typeof client+"; auth="+typeof client?.auth+"; signInWithPassword="+typeof client?.auth?.signInWithPassword;throw new Error("خدمة تسجيل الدخول غير جاهزة. فحص تقني: "+check+". أرسل هذه الرسالة للدعم.");}
+        const credentials=isEmail?{email:identifier,password}:{phone:identifier.replace(/[\\s().-]/g,""),password};
+        const {data,error}=await client.auth.signInWithPassword(credentials);
         if(error)throw error;
         if(!data?.user)throw new Error("لم يتم العثور على حساب مستخدم بعد الاتصال.");
         if(typeof nexoraSaveAccount==="function")nexoraSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier);
