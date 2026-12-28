@@ -2118,6 +2118,8 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const code=o.tracking_code||nxDeliveryCode(o.id),sender=[d.customer_name||d.pickup_contact||"",d.sender_surname||""].filter(Boolean).join(" "),receiver=[d.recipient_name||"",d.recipient_surname||""].filter(Boolean).join(" "),esc=nxDeliveryEsc;
   const popup=window.open("","_blank","width=760,height=720");if(!popup){alert("اسمح بفتح النوافذ المنبثقة لطباعة الطلب.");return}
   popup.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>طلب '+esc(code)+'</title><style>body{font-family:Arial,Tahoma;padding:24px;color:#111}h1{color:#087f5b}.code{font-size:25px;font-weight:bold}section{border:1px solid #ccc;border-radius:12px;padding:16px;margin:14px 0}.muted{color:#555}@media print{button{display:none}}
+/* Story replies are sent as private chat messages */
+.story-reply-box{margin-top:12px;padding:12px;border:1px solid #e6d8f3;border-radius:14px;background:linear-gradient(145deg,#fff,#fbf7ff);display:flex;flex-direction:column;gap:8px}.story-reply-box strong{color:#68418e;font-size:14px}.story-reply-box textarea{width:100%;resize:vertical;min-height:58px}.story-reply-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 /* NEXORA chat people strip: soft violet heart avatars */
 .chat-people-card{padding:12px 10px;margin-bottom:10px;background:linear-gradient(145deg,#fff 0%,#fbf7ff 100%);border:1px solid #eadcf8;box-shadow:0 4px 14px #7655df12}
 .chat-people-title{font-size:15px;font-weight:800;color:#68418e;margin:0 0 9px}
@@ -2779,6 +2781,30 @@ async function renderStoryAt(stories,uid,storyOwnerName="عضو"){
   const reactions=document.createElement("div");reactions.className="reaction-row story-reactions";
   for(const emoji of ["❤️","😂","😮","😢","😡"]){const b=document.createElement("button");b.textContent=emoji;b.setAttribute("aria-label","تفاعل "+emoji);b.onclick=async()=>{const {error}=await db.from("story_reactions").upsert({story_id:s.id,user_id:currentUser.id,emoji},{onConflict:"story_id,user_id"});if(error)alert("تعذر تسجيل التفاعل: "+error.message);else{nexoraPlaySound("emoji");reactions.querySelectorAll("button").forEach(x=>x.classList.remove("selected"));b.classList.add("selected")}};reactions.append(b)}
   viewer.append(reactions);
+  const replyBox=document.createElement("div");replyBox.className="story-reply-box";
+  const replyLabel=document.createElement("strong");replyLabel.textContent="الرد على القصة برسالة";
+  const replyInput=document.createElement("textarea");replyInput.className="field";replyInput.rows=2;replyInput.maxLength=1500;replyInput.placeholder="اكتب تعليقك أو ردك...";
+  const replyActions=document.createElement("div");replyActions.className="story-reply-actions";
+  const replyStatus=document.createElement("span");replyStatus.className="muted";replyStatus.setAttribute("aria-live","polite");
+  const replyButton=document.createElement("button");replyButton.type="button";replyButton.className="primary";replyButton.textContent="إرسال إلى المحادثة";
+  replyButton.onclick=async()=>{
+   const reply=replyInput.value.trim();if(!reply){replyStatus.textContent="اكتب تعليقك أولاً.";return}
+   replyButton.disabled=true;replyStatus.textContent="جارٍ إرسال الرد...";
+   try{
+    const {data:conversationData,error:conversationError}=await db.rpc("create_nexora_conversation",{p_title:null,p_is_group:false,p_user_ids:[uid]});
+    if(conversationError)throw conversationError;
+    const conversationId=typeof conversationData==="string"?conversationData:(conversationData?.id||conversationData?.conversation_id);
+    if(!conversationId)throw new Error("لم يتم العثور على المحادثة.");
+    const storyContext=(s.caption||"قصة صورة أو فيديو").trim().slice(0,500);
+    const content="↪ رد على قصتك\n"+storyContext+"\n\n"+reply;
+    const {error:messageError}=await db.from("messages").insert({conversation_id:conversationId,sender_id:currentUser.id,content});
+    if(messageError)throw messageError;
+    replyInput.value="";replyStatus.textContent="تم إرسال ردك إلى المحادثة.";nexoraPlaySound("message");
+   }catch(e){replyStatus.textContent="تعذر إرسال الرد: "+(e.message||"حدث خطأ")}
+   finally{replyButton.disabled=false}
+  };
+  replyInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();replyButton.click()}});
+  replyActions.append(replyStatus,replyButton);replyBox.append(replyLabel,replyInput,replyActions);viewer.append(replyBox);
  }else{
   const owner=document.createElement("div");owner.className="story-owner-tools";
   const stats=document.createElement("button");stats.className="story-eye-btn";stats.innerHTML="&#128065; <span>المشاهدات والتفاعلات</span>";stats.onclick=()=>showStoryInsights(s);
