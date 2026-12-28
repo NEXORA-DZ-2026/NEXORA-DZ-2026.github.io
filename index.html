@@ -1683,7 +1683,7 @@ async function renderJamendoMusic(box,onSelect=null){
  async function refresh(){await loadLocal();await render()}
  async function uploadLibraryFile(file,folder){
   if(!file)return null;
-  if(file.size>50*1024*1024)throw new Error("الحد الأقصى لحجم الملف 50 ميغابايت.");
+  // لا يوجد حد لمدة التشغيل داخل التطبيق؛ حد حجم الملف يخضع لإعدادات مساحة التخزين.
   const ext=(file.name.split(".").pop()||"file").replace(/[^a-zA-Z0-9]/g,"");
   const path="library/"+currentUser.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
   const {error}=await db.storage.from("music-library").upload(path,file,{upsert:false,contentType:file.type});
@@ -1722,7 +1722,7 @@ async function renderJamendoMusic(box,onSelect=null){
   const sourceStatus=document.createElement("div");sourceStatus.className="muted";
   const sourceResults=document.createElement("div");sourceResults.className="nx-music-results";
   const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="إغلاق";
-  sourcePanel.append(sourceHeading,videoSource,songSource,phoneSource,phoneInput,youtubeUrl,youtubeAdd,sourceStatus,sourceResults,cancel);
+  const durationNote=document.createElement("div");durationNote.className="muted";durationNote.textContent="لا يفرض NEXORA حداً لمدة الأغنية: يمكنك إضافة ملف صوتي طويل من الهاتف أو إدراج فيديو YouTube كاملاً داخل المكتبة. تشغيل YouTube يكون من مشغله الرسمي دون تنزيل الصوت.";sourcePanel.append(sourceHeading,durationNote,videoSource,songSource,phoneSource,phoneInput,youtubeUrl,youtubeAdd,sourceStatus,sourceResults,cancel);
   const details=document.createElement("div");details.className="nx-music-admin hidden";
   const title=document.createElement("input");title.className="field";title.placeholder="اسم الأغنية";
   const artist=document.createElement("input");artist.className="field";artist.placeholder="اسم الفنان";
