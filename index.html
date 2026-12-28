@@ -2935,7 +2935,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    nxDeliveryInput("رقم هاتف المكان (اختياري)","nxPurchasePlacePhone",false,"tel")+
    nxDeliveryInput("عنوان المكان أو موقعه","nxPurchasePlaceAddress",false)+
    '<div class="wide"><button type="button" class="secondary" id="nxGetPurchaseLocation">تحديد موقع مكان الشراء (اختياري)</button><small class="nx-muted" id="nxPurchaseLocationMsg">يمكنك كتابة العنوان يدوياً إن لم تعرف إحداثياته.</small></div>'+
-   '<div class="wide"><h4>اختر المنتجات حسب القسم</h4><div id="nxProductCategories" class="nx-actions"></div><div id="nxProductChoices" class="nx-delivery-grid"></div><div class="nx-delivery-card"><h4>منتج غير موجود في القائمة؟</h4><p class="nx-muted">اكتب اسم الغرض وحدد كميته ووحدة القياس.</p><input class="field" id="nxCustomProductName" maxlength="100" placeholder="اسم الغرض الذي تريده"><div class="nx-delivery-grid"><div><label for="nxCustomProductQty">الكمية</label><input class="field" id="nxCustomProductQty" type="number" min="0.5" step="0.5" value="1"></div><div><label for="nxCustomProductUnit">وحدة القياس</label><select class="field" id="nxCustomProductUnit"><option value="piece">حبة / قطعة</option><option value="kg">كيلوغرام</option><option value="liter">لتر</option><option value="bottle">قارورة</option><option value="pack">علبة / كيس</option><option value="portion">وجبة</option></select></div></div><button type="button" class="secondary" id="nxAddCustomProduct">➕ إضافة الغرض</button><small id="nxCustomProductMessage" class="nx-muted"></small></div><h4>مشترياتك المختارة</h4><div id="nxSelectedProducts" class="nx-delivery-card">لم تختر منتجات بعد.</div></div>'+
+   '<div class="wide"><h4>اختر مجلد المشتريات</h4><div id="nxPurchaseFolderGrid" class="nx-delivery-cover-grid"></div><div id="nxPurchaseFolderPage" class="hidden"><button type="button" class="nx-delivery-back" id="nxPurchaseFolderBack">‹ العودة إلى مجلدات المشتريات</button><h4 id="nxPurchaseFolderTitle"></h4><div id="nxPurchaseSubfolderGrid" class="nx-delivery-cover-grid"></div><div id="nxPurchaseProductChoices" class="nx-delivery-grid"></div><div id="nxPurchaseTextEntry" class="nx-delivery-card hidden"><h4 id="nxPurchaseTextTitle">أضف ما تريد</h4><p class="nx-muted">اكتب اسم الغرض المطلوب ثم أضفه إلى قائمة مشترياتك.</p><input class="field" id="nxCustomProductName" maxlength="100" placeholder="اكتب اسم الغرض"><div class="nx-delivery-grid"><div><label for="nxCustomProductQty">الكمية أو الوزن</label><input class="field" id="nxCustomProductQty" type="number" min="0.1" step="0.1" value="1"></div><div><label for="nxCustomProductUnit">وحدة القياس</label><select class="field" id="nxCustomProductUnit"><option value="piece">حبة / قطعة</option><option value="kg">كيلوغرام</option><option value="liter">لتر</option><option value="bottle">قارورة</option><option value="pack">علبة / كيس</option><option value="portion">وجبة</option><option value="set">طقم</option></select></div></div><button type="button" class="secondary" id="nxAddCustomProduct">➕ إضافة إلى الاستمارة</button><small id="nxCustomProductMessage" class="nx-muted"></small></div></div><h4>مشترياتك المختارة</h4><div id="nxSelectedProducts" class="nx-delivery-card">لم تختر منتجات بعد.</div></div>'+
    nxDeliveryInput("إجمالي الكميات المختارة","nxPurchaseQuantity",false)+
    '</div></div>'+
    '<div class="nx-delivery-grid"><div class="wide"><label for="nxItem" id="nxItemLabel">وصف الطرد أو الغرض *</label><textarea class="field" id="nxItem" required rows="3" readonly placeholder="اختر المنتجات من الأقسام أعلاه"></textarea></div>'+
@@ -2957,36 +2957,74 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   el("nxGetCustomerLocation").onclick=()=>getLocation("customer");
   el("nxGetPurchaseLocation").onclick=()=>getLocation("purchase");
   const purchaseCatalog=[
-   {id:"vegetables",label:"🥬 الخضر",items:[["🥔","بطاطا","kg"],["🍅","طماطم","kg"],["🧅","بصل","kg"],["🥕","جزر","kg"],["🥒","خيار","kg"],["🫑","فلفل","kg"],["🥬","خس","kg"],["🧄","ثوم","kg"],["🍆","باذنجان","kg"],["🥦","بروكلي","kg"],["🌽","ذرة","kg"],["🥗","خضر متنوعة","kg"]]},
-   {id:"fruits",label:"🍎 الفواكه",items:[["🍎","تفاح","kg"],["🍌","موز","kg"],["🍊","برتقال","kg"],["🍇","عنب","kg"],["🍉","دلاع","kg"],["🍐","إجاص","kg"],["🍓","فراولة","kg"],["🍑","خوخ","kg"],["🍋","ليمون","kg"],["🥝","كيوي","kg"],["🥭","مانجو","kg"],["🍍","أناناس","piece"]]},
-   {id:"pizza",label:"🍕 البيتزا",items:[["🍕","بيتزا عادية","piece"],["🍕","بيتزا مارغريتا","piece"],["🍕","بيتزا بالخضر","piece"],["🍕","بيتزا بالدجاج","piece"],["🍕","بيتزا باللحم","piece"],["🍕","بيتزا عائلية","piece"]]},
-   {id:"food",label:"🍔 الوجبات",items:[["🍔","هامبرغر","piece"],["🌭","ساندويتش","piece"],["🍟","بطاطا مقلية","portion"],["🌮","تاكوس","piece"],["🥪","بانيني","piece"],["🍗","دجاج مشوي","piece"],["🍰","حلويات","piece"]]},
-   {id:"dairy",label:"🥛 الألبان",items:[["🥛","حليب","liter"],["🧀","جبن","piece"],["🧈","زبدة","piece"],["🥚","بيض","piece"],["🥣","ياغورت","piece"]]},
-   {id:"drinks",label:"🧃 المشروبات الحلال",items:[["💧","ماء معدني","bottle"],["🚰","ماء عادي","liter"],["🫧","ماء غازي","bottle"],["🍋","ماء بنكهة الليمون","bottle"],["🍊","عصير برتقال","liter"],["🍎","عصير تفاح","liter"],["🍇","عصير عنب","liter"],["🍓","عصير فراولة","liter"],["🥭","عصير مانجو","liter"],["🍍","عصير أناناس","liter"],["🍹","كوكتيل فواكه","liter"],["🍋","ليموناضة","liter"],["🥤","مشروب غازي كولا","bottle"],["🍊","مشروب غازي برتقال","bottle"],["🍋","مشروب غازي ليمون","bottle"],["🧃","عصير علبة","piece"],["🥛","حليب","liter"],["🍫","حليب بالشوكولاتة","bottle"],["🥤","لبن للشرب","liter"],["🥣","مشروب ياغورت","piece"],["☕","قهوة","pack"],["🧋","قهوة جاهزة","bottle"],["🍵","شاي","pack"],["🫖","شاي مثلج","bottle"],["🍫","كاكاو ساخن","pack"],["🌿","مشروب أعشاب","pack"],["🍯","شراب بالعسل","bottle"],["🍓","شراب مركز للفواكه","bottle"]]},
-   {id:"bakery",label:"🥖 المخبزة",items:[["🥖","خبز","piece"],["🥐","كرواسون","piece"],["🫓","خبز تقليدي","piece"],["🍩","دونات","piece"],["🎂","كعكة","piece"]]},
-   {id:"grocery",label:"🛒 مواد أخرى",items:[["🍚","أرز","kg"],["🍝","عجائن","pack"],["🫘","عدس أو فاصوليا","kg"],["🫒","زيت","liter"],["🍬","حلويات مغلفة","pack"],["🧼","مواد تنظيف","piece"]]}
+   {id:"vegetables",label:"الخضراوات",icon:"🥬",kind:"shop",items:[["🥔","بطاطا","kg"],["🍅","طماطم","kg"],["🧅","بصل","kg"],["🥕","جزر","kg"],["🥒","خيار","kg"],["🫑","فلفل","kg"],["🥬","خس","kg"],["🧄","ثوم","kg"],["🍆","باذنجان","kg"],["🥦","بروكلي","kg"],["🌽","ذرة","kg"],["🥗","خضراوات متنوعة","kg"]]},
+   {id:"fruits",label:"الفواكه",icon:"🍎",kind:"shop",items:[["🍎","تفاح","kg"],["🍌","موز","kg"],["🍊","برتقال","kg"],["🍇","عنب","kg"],["🍉","دلاع","kg"],["🍐","إجاص","kg"],["🍓","فراولة","kg"],["🍑","خوخ","kg"],["🍋","ليمون","kg"],["🥝","كيوي","kg"],["🥭","مانجو","kg"],["🍍","أناناس","piece"]]},
+   {id:"drinks",label:"المشروبات",icon:"🧃",kind:"shop",items:[["💧","ماء معدني","bottle"],["🫧","ماء غازي","bottle"],["🍊","عصير برتقال","liter"],["🍎","عصير تفاح","liter"],["🍇","عصير عنب","liter"],["🍓","عصير فراولة","liter"],["🥭","عصير مانجو","liter"],["🍹","كوكتيل فواكه","liter"],["🍋","ليموناضة","liter"],["🥤","مشروب غازي كولا","bottle"],["🥤","مشروب غازي برتقال","bottle"],["🥛","حليب","liter"],["🧋","قهوة جاهزة","bottle"],["🍵","شاي","pack"],["🌿","مشروب أعشاب","pack"]]},
+   {id:"meat",label:"اللحوم",icon:"🥩",kind:"shop",items:[["🥩","لحم أحمر","kg"],["🍖","لحم غنم","kg"],["🥩","لحم بقر","kg"],["🍗","دجاج","kg"],["🍗","أفخاذ دجاج","kg"],["🍖","أجنحة دجاج","kg"],["🥓","لحم مفروم","kg"],["🌭","نقانق حلال","kg"],["🐟","سمك","kg"]]},
+   {id:"clothing",label:"الملابس والأفرشة",icon:"👕",kind:"member",text:true,unit:"piece"},
+   {id:"pharmacy",label:"الصيدلية",icon:"💊",kind:"receive",text:true,unit:"piece"},
+   {id:"supermarket",label:"السوبيرات",icon:"🛒",kind:"shop",text:true,unit:"piece"},
+   {id:"foodplaces",label:"المطاعم والمقاهي والبيتزا",icon:"🍽️",kind:"send",children:[
+    {id:"restaurants",label:"المطاعم",icon:"🍔",kind:"send",items:[["🍔","هامبرغر","piece"],["🌭","ساندويتش","piece"],["🌮","تاكوس","piece"],["🥪","بانيني","piece"],["🍗","دجاج مشوي","piece"],["🍟","بطاطا مقلية","portion"],["🥗","سلطة","portion"]]},
+    {id:"cafes",label:"المقاهي",icon:"☕",kind:"shop",items:[["☕","قهوة","piece"],["🥛","قهوة بالحليب","piece"],["🫖","شاي","piece"],["🧃","عصير","piece"],["🥤","مشروب بارد","piece"],["🥐","كرواسون","piece"]]},
+    {id:"pizza",label:"البيتزا",icon:"🍕",kind:"send",items:[["🍕","بيتزا عادية","piece"],["🍕","بيتزا مارغريتا","piece"],["🍕","بيتزا بالخضراوات","piece"],["🍕","بيتزا بالدجاج","piece"],["🍕","بيتزا باللحم","piece"],["🍕","بيتزا عائلية","piece"]],place:true}
+   ]},
+   {id:"desserts",label:"الحلويات",icon:"🍰",kind:"member",items:[["🍰","قطعة كعك","piece"],["🎂","كعكة كاملة","piece"],["🍩","دونات","piece"],["🥐","حلويات تقليدية","kg"],["🍪","بسكويت","pack"],["🍮","حلويات بالكؤوس","piece"],["🍫","شوكولاتة","piece"],["🍯","حلويات متنوعة","kg"]]}
   ];
-  const unitNames={kg:"كغ",liter:"لتر",piece:"حبة",portion:"وجبة",bottle:"قارورة",pack:"علبة/كيس"};
-  const selectedProducts=new Map();let activeProductCategory="vegetables";
+  const unitNames={kg:"كغ",liter:"لتر",piece:"حبة / قطعة",portion:"وجبة",bottle:"قارورة",pack:"علبة / كيس",set:"طقم"};
+  const selectedProducts=new Map();let activePurchaseFolder=null;
   const updateProductSummary=()=>{
    const rows=[...selectedProducts.values()];
    el("nxItem").value=rows.map(x=>x.emoji+" "+x.name+" — "+x.qty+" "+unitNames[x.unit]).join("، ");
    el("nxPurchaseQuantity").value=rows.map(x=>x.name+": "+x.qty+" "+unitNames[x.unit]).join("، ");
    const target=el("nxSelectedProducts");
-   target.innerHTML=rows.length?rows.map(x=>'<div class="nx-row" style="gap:8px;align-items:center;margin:7px 0"><span>'+x.emoji+' '+nxDeliveryEsc(x.name)+'</span><input type="number" min="'+(x.unit==="kg"||x.unit==="liter"?"0.5":"1")+'" step="'+(x.unit==="kg"||x.unit==="liter"?"0.5":"1")+'" value="'+x.qty+'" data-product-qty="'+x.id+'" class="field" style="max-width:110px;margin:0"><small>'+unitNames[x.unit]+'</small><button type="button" data-remove-product="'+x.id+'">حذف</button></div>').join(""):"لم تختر منتجات بعد.";
+   target.innerHTML=rows.length?rows.map(x=>'<div class="nx-row" style="gap:8px;align-items:center;margin:7px 0"><span>'+x.emoji+' '+nxDeliveryEsc(x.name)+(x.place?' — '+nxDeliveryEsc(x.place):'')+'</span><input aria-label="الكمية أو الوزن" type="number" min="0.1" step="0.1" value="'+x.qty+'" data-product-qty="'+x.id+'" class="field" style="max-width:110px;margin:0"><small>'+unitNames[x.unit]+'</small><button type="button" data-remove-product="'+x.id+'">حذف</button></div>').join(""):"لم تختر منتجات بعد.";
   };
-  const renderProductChoices=()=>{
-   const cat=purchaseCatalog.find(x=>x.id===activeProductCategory);
-   el("nxProductChoices").innerHTML=cat.items.map((p,i)=>{const id=cat.id+"_"+i;const chosen=selectedProducts.has(id);return '<button type="button" class="'+(chosen?"primary":"secondary")+'" data-add-product="'+id+'" style="min-height:64px">'+p[0]+' '+p[1]+'<br><small>'+(chosen?"تمت الإضافة":"اضغط للاختيار")+'</small></button>'}).join("");
+  const addPurchaseProduct=(id,emoji,name,unit,place="")=>{
+   const existing=selectedProducts.get(id);
+   if(existing){selectedProducts.delete(id)}else{selectedProducts.set(id,{id,emoji,name,unit,qty:"1",place})}
+   updateProductSummary();renderPurchaseItems();
   };
-  el("nxProductCategories").innerHTML=purchaseCatalog.map(c=>'<button type="button" class="secondary" data-product-category="'+c.id+'">'+c.label+'</button>').join("");
-  el("nxAddCustomProduct").addEventListener("click",()=>{const name=el("nxCustomProductName").value.trim();const qty=Number(el("nxCustomProductQty").value);const unit=el("nxCustomProductUnit").value;const note=el("nxCustomProductMessage");if(!name){note.textContent="اكتب اسم الغرض أولاً.";return}if(!Number.isFinite(qty)||qty<=0){note.textContent="أدخل كمية صحيحة.";return}const id="custom_"+Date.now();selectedProducts.set(id,{id,emoji:"🛍️",name,unit,qty:String(qty)});el("nxCustomProductName").value="";el("nxCustomProductQty").value="1";note.textContent="تمت إضافة الغرض إلى مشترياتك.";updateProductSummary()});
-
-  el("nxProductCategories").addEventListener("click",ev=>{const b=ev.target.closest("[data-product-category]");if(!b)return;activeProductCategory=b.dataset.productCategory;renderProductChoices()});
-  el("nxProductChoices").addEventListener("click",ev=>{const b=ev.target.closest("[data-add-product]");if(!b)return;const cat=purchaseCatalog.find(x=>x.id===activeProductCategory);const i=Number(b.dataset.addProduct.split("_").pop());const p=cat.items[i],id=b.dataset.addProduct;if(selectedProducts.has(id))selectedProducts.delete(id);else selectedProducts.set(id,{id,emoji:p[0],name:p[1],unit:p[2],qty:p[2]==="kg"||p[2]==="liter"?"1":"1"});renderProductChoices();updateProductSummary()});
-  el("nxSelectedProducts").addEventListener("change",ev=>{const id=ev.target.dataset.productQty;if(!id)return;const item=selectedProducts.get(id);const n=Number(ev.target.value);if(!Number.isFinite(n)||n<=0){ev.target.value=item.qty;return}item.qty=String(n);updateProductSummary()});
-  el("nxSelectedProducts").addEventListener("click",ev=>{const b=ev.target.closest("[data-remove-product]");if(!b)return;selectedProducts.delete(b.dataset.removeProduct);renderProductChoices();updateProductSummary()});
-  renderProductChoices();
+  const renderPurchaseItems=(items,folderId)=>{
+   const target=el("nxPurchaseProductChoices");
+   target.innerHTML=(items||[]).map((p,i)=>{const id=folderId+"_"+i;const chosen=selectedProducts.has(id);return '<button type="button" class="'+(chosen?"primary":"secondary")+'" data-purchase-item="'+i+'" style="min-height:64px">'+p[0]+' '+p[1]+'<br><small>'+(chosen?"تمت الإضافة":"اضغط للإضافة")+'</small></button>'}).join("");
+   target.dataset.folderId=folderId||"";
+  };
+  const showPurchaseTextFolder=(folder)=>{
+   el("nxPurchaseTextEntry").classList.remove("hidden");el("nxPurchaseTextTitle").textContent=folder.label+" — اكتب المطلوب";
+   el("nxCustomProductName").placeholder=folder.id==="pharmacy"?"اسم الدواء أو المستلزم الطبي":folder.id==="clothing"?"اسم اللباس أو الفراش والمقاس":folder.id==="supermarket"?"اسم المنتج من السوبيرات":"اسم الغرض";
+   el("nxPurchaseTextEntry").dataset.folderId=folder.id;el("nxPurchaseTextEntry").dataset.unit=folder.unit||"piece";
+  };
+  const openPurchaseFolder=(folder)=>{
+   activePurchaseFolder=folder;el("nxPurchaseFolderGrid").classList.add("hidden");el("nxPurchaseFolderPage").classList.remove("hidden");
+   el("nxPurchaseFolderTitle").textContent=folder.label;el("nxPurchaseSubfolderGrid").innerHTML="";el("nxPurchaseProductChoices").innerHTML="";el("nxPurchaseTextEntry").classList.add("hidden");
+   if(folder.children){
+    folder.children.forEach(child=>{const wrap=document.createElement("div");wrap.innerHTML=nxDeliveryCover(child.kind,child.label,"","purchase-child");const card=wrap.firstElementChild;const title=document.createElement("div");title.className="nx-delivery-home-intro";title.textContent=child.label;wrap.append(title);card.addEventListener("click",()=>openPurchaseFolder(child));el("nxPurchaseSubfolderGrid").append(wrap)});
+   }else if(folder.text){showPurchaseTextFolder(folder)}
+   else{renderPurchaseItems(folder.items,folder.id);if(folder.place){const place=document.createElement("div");place.className="nx-delivery-card";place.innerHTML='<label for="nxPizzaPlace">اسم أو موقع محل البيتزا (اختياري)</label><input class="field" id="nxPizzaPlace" placeholder="اسم المحل أو عنوانه">';el("nxPurchaseProductChoices").append(place)}}
+  };
+  const renderPurchaseFolders=()=>{
+   const grid=el("nxPurchaseFolderGrid");grid.innerHTML="";
+   purchaseCatalog.forEach(folder=>{const wrap=document.createElement("div");const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover(folder.kind,folder.label,"","purchase-folder");const cover=holder.firstElementChild;const title=document.createElement("div");title.className="nx-delivery-home-intro";title.textContent=folder.label;cover.addEventListener("click",()=>openPurchaseFolder(folder));wrap.append(cover,title);grid.append(wrap)});
+  };
+  el("nxPurchaseFolderBack").onclick=()=>{el("nxPurchaseFolderPage").classList.add("hidden");el("nxPurchaseFolderGrid").classList.remove("hidden");activePurchaseFolder=null};
+  el("nxPurchaseProductChoices").addEventListener("click",ev=>{
+   const b=ev.target.closest("[data-purchase-item]");if(!b)return;
+   const folder=activePurchaseFolder?.children?activePurchaseFolder.children.find(x=>x.id===el("nxPurchaseProductChoices").dataset.folderId):activePurchaseFolder;
+   const item=folder?.items?.[Number(b.dataset.purchaseItem)];if(!item)return;
+   const place=folder.place?el("nxPizzaPlace")?.value.trim()||"":"";addPurchaseProduct(folder.id+"_"+b.dataset.purchaseItem,item[0],item[1],item[2],place);
+   b.classList.toggle("primary",selectedProducts.has(folder.id+"_"+b.dataset.purchaseItem));b.classList.toggle("secondary",!selectedProducts.has(folder.id+"_"+b.dataset.purchaseItem));b.querySelector("small").textContent=selectedProducts.has(folder.id+"_"+b.dataset.purchaseItem)?"تمت الإضافة":"اضغط للإضافة";
+  });
+  el("nxAddCustomProduct").addEventListener("click",()=>{
+   const name=el("nxCustomProductName").value.trim(),qty=Number(el("nxCustomProductQty").value),unit=el("nxCustomProductUnit").value,note=el("nxCustomProductMessage");
+   if(!name){note.textContent="اكتب اسم الغرض أولاً.";return}if(!Number.isFinite(qty)||qty<=0){note.textContent="أدخل كمية صحيحة.";return}
+   const folder=el("nxPurchaseTextEntry").dataset.folderId||"other",id="custom_"+folder+"_"+Date.now();
+   selectedProducts.set(id,{id,emoji:folder==="pharmacy"?"💊":folder==="clothing"?"👕":"🛍️",name,unit,qty:String(qty)});el("nxCustomProductName").value="";el("nxCustomProductQty").value="1";note.textContent="تمت إضافة الغرض إلى الاستمارة.";updateProductSummary();
+  });
+  el("nxPurchaseTextEntry").querySelector("#nxCustomProductUnit").value="piece";
+  el("nxSelectedProducts").addEventListener("change",ev=>{const id=ev.target.dataset.productQty;if(!id)return;const item=selectedProducts.get(id),n=Number(ev.target.value);if(!Number.isFinite(n)||n<=0){ev.target.value=item.qty;return}item.qty=String(n);updateProductSummary()});
+  el("nxSelectedProducts").addEventListener("click",ev=>{const b=ev.target.closest("[data-remove-product]");if(!b)return;selectedProducts.delete(b.dataset.removeProduct);updateProductSummary();renderPurchaseItems(activePurchaseFolder?.items,activePurchaseFolder?.id)});
+  renderPurchaseFolders();
   const toggleService=()=>{const purchase=el("nxService").value==="purchase";el("nxPurchaseFields").classList.toggle("hidden",!purchase);el("nxRecipientFields").classList.toggle("hidden",purchase);el("nxParcelOptions").classList.toggle("hidden",purchase);el("nxRecipientFields").querySelectorAll("input,select,textarea").forEach(x=>x.required=!purchase);el("nxPurchasePlaceName").required=purchase;el("nxItem").placeholder=purchase?"اختر المنتجات من الأقسام أعلاه":"اكتب وصف الطرد أو الغرض المراد إرساله";el("nxItem").readOnly=purchase;el("nxItemLabel").textContent=purchase?"قائمة المنتجات المطلوبة *":"وصف الطرد أو الغرض *";};
   el("nxService").onchange=toggleService;
   if(["pickup_delivery","purchase","transport"].includes(initialService))el("nxService").value=initialService;
