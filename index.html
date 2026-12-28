@@ -3759,7 +3759,13 @@ async function renderStoryAt(stories,uid,storyOwnerName="عضو"){
   const overlay=document.createElement("div");overlay.className="story-caption-overlay viewer-caption";overlay.textContent=s.caption;const pos=s.caption_position&&typeof s.caption_position==="object"?s.caption_position:{x:50,y:50};overlay.style.left=(Number(pos.x)||50)+"%";overlay.style.top=(Number(pos.y)||50)+"%";media.append(overlay)
  }
  media.addEventListener("contextmenu",e=>e.preventDefault());media.querySelectorAll("img,video").forEach(node=>{node.addEventListener("contextmenu",e=>e.preventDefault());node.draggable=false});viewer.append(media);
- if(audioUrl){const audioWrap=document.createElement("div");audioWrap.className="nx-story-audio";const label=document.createElement("span");label.textContent="♫ موسيقى القصة";const audio=document.createElement("audio");audio.src=audioUrl;audio.controls=true;audio.preload="metadata";audio.muted=storyViewerMuted;audioWrap.append(label,audio);viewer.append(audioWrap)}
+ if(audioUrl){const audioWrap=document.createElement("div");audioWrap.className="nx-story-audio";const label=document.createElement("span");label.textContent="♫ موسيقى القصة · الحد الأقصى 1:30";const audio=document.createElement("audio");audio.src=audioUrl;audio.controls=true;audio.preload="metadata";audio.muted=storyViewerMuted;
+  // موسيقى القصص لا تتجاوز 90 ثانية حتى لو كان الملف الأصلي أطول.
+  const storyMusicLimit=90;
+  audio.addEventListener("timeupdate",()=>{if(audio.currentTime>=storyMusicLimit){audio.pause();audio.currentTime=storyMusicLimit;label.textContent="♫ انتهت مدة موسيقى القصة (1:30)"}});
+  audio.addEventListener("seeking",()=>{if(audio.currentTime>storyMusicLimit)audio.currentTime=storyMusicLimit});
+  audio.addEventListener("loadedmetadata",()=>{if(Number.isFinite(audio.duration)&&audio.duration>storyMusicLimit)label.textContent="♫ موسيقى القصة · أول 1:30 فقط"});
+  audioWrap.append(label,audio);viewer.append(audioWrap)}
  const controls=document.createElement("div");controls.className="story-view-controls";
  const mute=document.createElement("button");mute.className="story-nav-btn";mute.type="button";mute.textContent=storyViewerMuted?"🔇 الصوت مكتوم":"🔊 كتم الصوت";mute.setAttribute("aria-label",storyViewerMuted?"تشغيل صوت القصة":"كتم صوت القصة");
  mute.onclick=()=>{storyViewerMuted=!storyViewerMuted;media.querySelectorAll("video,audio").forEach(x=>{x.muted=storyViewerMuted});const player=viewer.querySelector(".nx-story-audio audio");if(player)player.muted=storyViewerMuted;mute.textContent=storyViewerMuted?"🔇 الصوت مكتوم":"🔊 كتم الصوت";mute.setAttribute("aria-label",storyViewerMuted?"تشغيل صوت القصة":"كتم صوت القصة")};
