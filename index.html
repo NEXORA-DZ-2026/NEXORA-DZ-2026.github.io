@@ -476,20 +476,18 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 #app.hidden .nexora-home-refresh{display:none}
 @supports(padding-bottom:env(safe-area-inset-bottom)){.nexora-home-refresh{bottom:calc(16px + env(safe-area-inset-bottom))}}
 
-/* Mobile header: reserve fixed slots for every action, including notifications. */
-@media(max-width:600px){
- .top{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:7px!important;padding:8px 10px!important}
- .brand-wrap{grid-column:2!important;grid-row:1!important;justify-self:end!important;text-align:right!important}
- .menu-button{grid-column:1!important;grid-row:1!important;justify-self:start!important}
- .top-actions{grid-column:1 / -1!important;grid-row:2!important;display:grid!important;grid-template-columns:minmax(0,1fr) 40px 40px 40px!important;align-items:center!important;gap:6px!important;width:100%!important;min-width:0!important;overflow:visible!important}
- .top-actions .search{grid-column:1!important;width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
- .top-actions>button[aria-label="الإشعارات"]{grid-column:2!important;display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important;justify-self:center!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;flex:none!important}
- .top-actions>button.taxi-top-button{grid-column:3!important;justify-self:center!important;width:40px!important;min-width:40px!important;height:40px!important;flex:none!important}
- .top-actions>.nx-top-more-wrap{grid-column:4!important;justify-self:center!important;width:40px!important;min-width:40px!important;height:40px!important;flex:none!important}
- .top-actions>.nx-top-more-wrap .circle{width:40px!important;height:40px!important}
- .nav{width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
- .nav button{flex:0 0 16.6667%!important;min-width:48px!important}
-}
+/* Header rebuilt with independent search and action containers. */
+.top{display:grid!important;grid-template-columns:40px minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:7px!important;padding:8px 10px!important}
+.menu-button{grid-column:1!important;grid-row:1!important;justify-self:start!important}
+.brand-wrap{grid-column:2!important;grid-row:1!important;justify-self:end!important;text-align:right!important}
+.top-actions{grid-column:1!important;grid-row:2!important;display:flex!important;min-width:0!important;width:100%!important}
+.top-actions .search{width:100%!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
+.top-quick-actions{grid-column:2!important;grid-row:2!important;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;min-width:0!important;overflow:visible!important}
+.top-quick-actions>button.circle,.top-quick-actions>.nx-top-more-wrap{display:flex!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important;flex:0 0 40px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}
+.top-quick-actions>.nx-top-more-wrap .circle{width:40px!important;height:40px!important}
+.nav{width:100%!important;overflow-x:auto!important;overscroll-behavior-x:contain}
+.nav button{flex:0 0 16.6667%!important;min-width:48px!important}
+@media(max-width:380px){.top-quick-actions{gap:3px!important}.top-quick-actions>button.circle,.top-quick-actions>.nx-top-more-wrap{flex-basis:36px!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important}}
 </style>
 </head>
 <body>
@@ -578,7 +576,7 @@ body.dark .post-media-action{background:linear-gradient(135deg,#263653,#202a42);
 })();
 </script>
 <div id="app" class="hidden">
-<header><div class="top"><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو فيديوهات" aria-label="بحث NEXORA"><button class="circle" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><button class="circle taxi-top-button" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><path d="M3 11h18v7H3zM6 18v2m12-2v2M7 14h.01M17 14h.01M9 5l1-2h4l1 2"/></svg></button><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div><div class="brand-wrap"><div class="brand">NEX<span>ORA</span></div><div class="brand-tagline">تواصل • شارك • اكتشف</div></div><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button></div><nav class="nav"><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات">🎥</button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="الأصدقاء">👥</button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات">📱</button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف">💼</button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل">🛵</button><button data-page="profile" onclick="window.nexoraNavigate('profile')" aria-label="الملف الشخصي">👤</button></nav></header>
+<header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><div class="brand">NEX<span>ORA</span></div><div class="brand-tagline">تواصل • شارك • اكتشف</div></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><button class="circle" type="button" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button><button class="circle taxi-top-button" type="button" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><path d="M3 11h18v7H3zM6 18v2m12-2v2M7 14h.01M17 14h.01M9 5l1-2h4l1 2"/></svg></button><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div><nav class="nav"><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات">🎥</button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="الأصدقاء">👥</button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات">📱</button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف">💼</button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل">🛵</button><button data-page="profile" onclick="window.nexoraNavigate('profile')" aria-label="الملف الشخصي">👤</button></nav></header>
 <button type="button" class="nexora-home-refresh" aria-label="الرئيسية: تحميل المنشورات الجديدة" title="الرئيسية" onclick="window.nexoraRefreshHome()">🏠</button>
 <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
 <aside id="sideDrawer" class="drawer"><div class="drawer-head"><div class="brand">NEX<span>ORA</span></div><button class="drawer-close" onclick="closeDrawer()">×</button></div>
@@ -3422,8 +3420,8 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   if(window.__nexoraNavBadgesInstalled)return;
   window.__nexoraNavBadgesInstalled=true;
   const badgeTargets=[
-    ['header .top-actions button[aria-label="الإشعارات"]',"notifications"],
-    ['header .top-actions button.taxi-top-button',"taxi"],
+    ['header .top-quick-actions button[aria-label="الإشعارات"]',"notifications"],
+    ['header .top-quick-actions button.taxi-top-button',"taxi"],
     ['.nav button[data-page="friends"]',"friends"],
     ['.nav button[data-page="messages"]',"messages"],
     ['.nav button[data-page="jobs"]',"jobs"],
