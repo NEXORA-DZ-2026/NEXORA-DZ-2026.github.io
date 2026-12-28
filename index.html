@@ -449,7 +449,29 @@ body.dark .nav button.active,body.dark .bottom button.active{background:#ffffff2
 <div class="logo">NEX<span>ORA</span></div><div class="tag">تواصل • شارك • اكتشف</div>
 <button id="installAppBtn" class="primary hidden" type="button" style="width:100%;margin:0 0 18px">تثبيت NEXORA على الجهاز</button>
 <div id="returningUserPanel" class="hidden"><h2>مرحباً بعودتك إلى NEXORA</h2><p id="returningUserEmail" class="muted" style="text-align:center;margin:0 0 18px"></p><button id="continueSessionBtn" class="primary" style="width:100%">الدخول إلى حسابي</button><div class="switch" id="useAnotherAccount" style="text-align:center;margin-top:16px;cursor:pointer">تسجيل الدخول بحساب آخر</div></div><div id="loginForm"><h2>تسجيل الدخول</h2><input id="loginEmail" class="field" type="text" inputmode="email" placeholder="البريد الإلكتروني أو رقم الهاتف" autocomplete="username"><input id="loginPassword" class="field" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button id="loginBtn" class="primary">تسجيل دخول</button><button id="showSignupBtn" type="button" onclick="window.showSignup()" style="appearance:none;display:block;width:100%;min-height:52px;margin:16px 0 8px;padding:14px 18px;background:linear-gradient(110deg,#1877f2,#7655df)!important;color:#ffffff!important;border:2px solid #ffffff!important;border-radius:12px!important;box-shadow:0 4px 12px #1877f255!important;font-size:17px!important;font-weight:800!important;line-height:1.4;text-align:center;cursor:pointer!important;position:relative;z-index:5">＋ إنشاء حساب جديد</button><div id="savedAccountsSection" style="margin-top:22px"><h3 style="font-size:16px;text-align:center;margin:0 0 10px">الحسابات المحفوظة</h3><div id="savedAccountsList" class="muted" style="font-size:13px;text-align:center">ستظهر هنا الحسابات التي سجلت الدخول بها على هذا الجهاز.</div></div></div>
-<div id="signupForm" class="hidden"><h2>إنشاء حساب</h2><p class="muted" style="text-align:center">اختر طريقة التسجيل التي تناسبك.</p><div class="nx-signup-methods"><button id="signupEmailMethod" type="button" class="primary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">✉️ بالبريد الإلكتروني</button><button id="signupPhoneMethod" type="button" class="secondary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">📱 برقم الهاتف</button></div><input id="signupEmail" class="field" type="email" inputmode="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="signupPassword" class="field" type="password" placeholder="كلمة المرور - 6 أحرف على الأقل" autocomplete="new-password"><button id="signupBtn" class="primary">إنشاء الحساب</button><div class="switch" onclick="showLogin()">لديك حساب؟ تسجيل الدخول</div></div><div id="phoneOtpForm" class="hidden"><h2>تأكيد رقم الهاتف</h2><p id="phoneOtpInfo" class="muted" style="text-align:center">أدخل رمز التأكيد الذي أرسلناه برسالة SMS إلى هاتفك.</p><input id="phoneOtpCode" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="رمز التأكيد المكوّن من 6 أرقام"><button id="phoneOtpVerifyBtn" class="primary">تأكيد الرقم ومتابعة</button><div class="switch" onclick="showLogin()">العودة إلى تسجيل الدخول</div><div id="phoneOtpMessage" class="message"></div></div><div id="profileSetupForm" class="hidden"><datalist id="nexoraCountries"><option value="الجزائر"><option value="تونس"><option value="المغرب"><option value="ليبيا"><option value="مصر"><option value="موريتانيا"><option value="فرنسا"><option value="ألمانيا"><option value="إسبانيا"><option value="إيطاليا"><option value="المملكة المتحدة"><option value="كندا"><option value="الولايات المتحدة"><option value="تركيا"><option value="السعودية"><option value="الإمارات"><option value="قطر"><option value="الكويت"><option value="الأردن"><option value="العراق"><option value="فلسطين"><option value="لبنان"><option value="سوريا"><option value="اليمن"><option value="روسيا"><option value="الصين"><option value="الهند"><option value="باكستان"><option value="بنغلاديش"><option value="اليابان"><option value="أستراليا"><option value="السويد"><option value="النرويج"><option value="فنلندا"><option value="هولندا"><option value="بلجيكا"><option value="سويسرا"><option value="البرتغال"><option value="اليونان"><option value="بولندا"><option value="رومانيا"><option value="أخرى"></datalist><h2>إكمال الملف الشخصي</h2><p class="muted" style="text-align:center">اختر اسم الحساب. يمكنك إضافة صورة ومعلومات أخرى الآن أو تخطيها وإكمالها لاحقاً.</p><label class="muted" for="setupDisplayName">اسم الحساب <span style="color:#d33">*</span></label><input id="setupDisplayName" class="field" maxlength="60" placeholder="الاسم الذي سيظهر للآخرين" required><label class="muted" for="setupAvatar">الصورة الشخصية (اختياري)</label><input id="setupAvatar" class="field" type="file" accept="image/*"><img id="setupAvatarPreview" alt="معاينة الصورة الشخصية" class="hidden" style="width:96px;height:96px;object-fit:cover;border-radius:50%;display:block;margin:8px auto"><input id="setupUsername" class="field" maxlength="30" placeholder="اسم المستخدم (اختياري)"><textarea id="setupBio" class="field" placeholder="نبذة تعريفية (اختياري)"></textarea><input id="setupCountry" class="field" placeholder="الدولة (اختياري)" list="nexoraCountries"><input id="setupWork" class="field" maxlength="100" placeholder="نوع العمل (اختياري)"><select id="setupGender" class="field"><option value="">الجنس (اختياري)</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option><option value="أفضل عدم التحديد">أفضل عدم التحديد</option></select><label class="muted" for="setupBirthDate">تاريخ الميلاد (اختياري)</label><input id="setupBirthDate" class="field" type="date"><select id="setupMarital" class="field"><option value="">الحالة الاجتماعية (اختياري)</option><option value="أعزب">أعزب</option><option value="متزوج">متزوج</option><option value="مطلق">مطلق</option><option value="أرمل">أرمل</option></select><button id="setupSaveBtn" class="primary" style="width:100%">حفظ ومتابعة</button><button id="setupSkipBtn" class="secondary" style="width:100%;margin-top:8px">تخطي المعلومات الاختيارية</button><div id="setupMessage" class="message"></div></div><div id="authMessage" class="message"></div>
+<div id="signupForm" class="hidden"><h2>إنشاء حساب</h2><p class="muted" style="text-align:center">اختر طريقة التسجيل التي تناسبك.</p><div class="nx-signup-methods"><button id="signupEmailMethod" type="button" class="primary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">✉️ بالبريد الإلكتروني</button><button id="signupPhoneMethod" type="button" class="secondary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">📱 برقم الهاتف</button></div><input id="signupEmail" class="field" type="email" inputmode="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="signupPassword" class="field" type="password" placeholder="كلمة المرور - 6 أحرف على الأقل" autocomplete="new-password"><button id="signupBtn" class="primary">إنشاء الحساب</button>
+<button id="nexoraForgotPasswordLink" type="button" class="switch" style="display:block;width:100%;background:none;color:var(--blue);padding:10px 6px">هل نسيت كلمة المرور؟</button>
+<div id="nexoraRecoveryPanel" class="hidden" style="margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)">
+ <h3 style="margin:0 0 8px;text-align:center">استعادة كلمة المرور</h3>
+ <p class="muted" style="font-size:13px;text-align:center">اختر وسيلة التأكيد المرتبطة بحسابك.</p>
+ <div style="display:flex;gap:8px;margin-bottom:8px">
+  <button id="nexoraRecoveryEmailMethod" type="button" class="primary" style="flex:1">البريد الإلكتروني</button>
+  <button id="nexoraRecoveryPhoneMethod" type="button" class="secondary" style="flex:1">رقم الهاتف</button>
+ </div>
+ <input id="nexoraRecoveryIdentifier" class="field" type="email" autocomplete="username" placeholder="البريد الإلكتروني">
+ <button id="nexoraRecoverySend" type="button" class="primary" style="width:100%">إرسال رابط / رمز التأكيد</button>
+ <div id="nexoraRecoveryOtpArea" class="hidden">
+  <input id="nexoraRecoveryOtp" class="field" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="رمز التأكيد المكوّن من 6 أرقام">
+  <button id="nexoraRecoveryVerify" type="button" class="primary" style="width:100%">تأكيد الرمز</button>
+ </div>
+ <div id="nexoraRecoveryPasswordArea" class="hidden">
+  <input id="nexoraRecoveryNewPassword" class="field" type="password" autocomplete="new-password" minlength="6" placeholder="كلمة المرور الجديدة (6 أحرف على الأقل)">
+  <input id="nexoraRecoveryConfirmPassword" class="field" type="password" autocomplete="new-password" minlength="6" placeholder="تأكيد كلمة المرور الجديدة">
+  <button id="nexoraRecoverySave" type="button" class="primary" style="width:100%">حفظ كلمة المرور الجديدة</button>
+ </div>
+ <div id="nexoraRecoveryMessage" class="message" aria-live="polite"></div>
+ <button id="nexoraRecoveryClose" type="button" class="switch" style="display:block;width:100%;background:none">إغلاق</button>
+</div><div class="switch" onclick="showLogin()">لديك حساب؟ تسجيل الدخول</div></div><div id="phoneOtpForm" class="hidden"><h2>تأكيد رقم الهاتف</h2><p id="phoneOtpInfo" class="muted" style="text-align:center">أدخل رمز التأكيد الذي أرسلناه برسالة SMS إلى هاتفك.</p><input id="phoneOtpCode" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="رمز التأكيد المكوّن من 6 أرقام"><button id="phoneOtpVerifyBtn" class="primary">تأكيد الرقم ومتابعة</button><div class="switch" onclick="showLogin()">العودة إلى تسجيل الدخول</div><div id="phoneOtpMessage" class="message"></div></div><div id="profileSetupForm" class="hidden"><datalist id="nexoraCountries"><option value="الجزائر"><option value="تونس"><option value="المغرب"><option value="ليبيا"><option value="مصر"><option value="موريتانيا"><option value="فرنسا"><option value="ألمانيا"><option value="إسبانيا"><option value="إيطاليا"><option value="المملكة المتحدة"><option value="كندا"><option value="الولايات المتحدة"><option value="تركيا"><option value="السعودية"><option value="الإمارات"><option value="قطر"><option value="الكويت"><option value="الأردن"><option value="العراق"><option value="فلسطين"><option value="لبنان"><option value="سوريا"><option value="اليمن"><option value="روسيا"><option value="الصين"><option value="الهند"><option value="باكستان"><option value="بنغلاديش"><option value="اليابان"><option value="أستراليا"><option value="السويد"><option value="النرويج"><option value="فنلندا"><option value="هولندا"><option value="بلجيكا"><option value="سويسرا"><option value="البرتغال"><option value="اليونان"><option value="بولندا"><option value="رومانيا"><option value="أخرى"></datalist><h2>إكمال الملف الشخصي</h2><p class="muted" style="text-align:center">اختر اسم الحساب. يمكنك إضافة صورة ومعلومات أخرى الآن أو تخطيها وإكمالها لاحقاً.</p><label class="muted" for="setupDisplayName">اسم الحساب <span style="color:#d33">*</span></label><input id="setupDisplayName" class="field" maxlength="60" placeholder="الاسم الذي سيظهر للآخرين" required><label class="muted" for="setupAvatar">الصورة الشخصية (اختياري)</label><input id="setupAvatar" class="field" type="file" accept="image/*"><img id="setupAvatarPreview" alt="معاينة الصورة الشخصية" class="hidden" style="width:96px;height:96px;object-fit:cover;border-radius:50%;display:block;margin:8px auto"><input id="setupUsername" class="field" maxlength="30" placeholder="اسم المستخدم (اختياري)"><textarea id="setupBio" class="field" placeholder="نبذة تعريفية (اختياري)"></textarea><input id="setupCountry" class="field" placeholder="الدولة (اختياري)" list="nexoraCountries"><input id="setupWork" class="field" maxlength="100" placeholder="نوع العمل (اختياري)"><select id="setupGender" class="field"><option value="">الجنس (اختياري)</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option><option value="أفضل عدم التحديد">أفضل عدم التحديد</option></select><label class="muted" for="setupBirthDate">تاريخ الميلاد (اختياري)</label><input id="setupBirthDate" class="field" type="date"><select id="setupMarital" class="field"><option value="">الحالة الاجتماعية (اختياري)</option><option value="أعزب">أعزب</option><option value="متزوج">متزوج</option><option value="مطلق">مطلق</option><option value="أرمل">أرمل</option></select><button id="setupSaveBtn" class="primary" style="width:100%">حفظ ومتابعة</button><button id="setupSkipBtn" class="secondary" style="width:100%;margin-top:8px">تخطي المعلومات الاختيارية</button><div id="setupMessage" class="message"></div></div><div id="authMessage" class="message"></div>
 </div></section>
 <script>
 (function(){
@@ -3103,6 +3125,109 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
     event.stopImmediatePropagation();
     selectMethod(phone?"phone":"email");
   },true);
+})();
+</script>
+<script>
+/* NEXORA password recovery: email link or verified phone OTP. */
+(function(){
+ const $=id=>document.getElementById(id);
+ let method="email";
+ function setMethod(next){
+  method=next==="phone"?"phone":"email";
+  $("nexoraRecoveryEmailMethod").className=method==="email"?"primary":"secondary";
+  $("nexoraRecoveryPhoneMethod").className=method==="phone"?"primary":"secondary";
+  $("nexoraRecoveryIdentifier").type=method==="email"?"email":"tel";
+  $("nexoraRecoveryIdentifier").inputMode=method==="email"?"email":"tel";
+  $("nexoraRecoveryIdentifier").placeholder=method==="email"?"البريد الإلكتروني المسجّل":"رقم الهاتف (مثال: 0555123456)";
+  $("nexoraRecoveryOtpArea").classList.add("hidden");
+  $("nexoraRecoveryPasswordArea").classList.add("hidden");
+  $("nexoraRecoveryMessage").textContent="";
+ }
+ function showPasswordForm(message){
+  $("nexoraRecoveryOtpArea").classList.add("hidden");
+  $("nexoraRecoveryPasswordArea").classList.remove("hidden");
+  if(message)$("nexoraRecoveryMessage").textContent=message;
+  $("nexoraRecoveryNewPassword").value="";
+  $("nexoraRecoveryConfirmPassword").value="";
+ }
+ function openPanel(){
+  $("signupForm").classList.remove("hidden");
+  $("loginForm").classList.add("hidden");
+  $("returningUserPanel")?.classList.add("hidden");
+  $("profileSetupForm").classList.add("hidden");
+  $("phoneOtpForm").classList.add("hidden");
+  $("nexoraRecoveryPanel").classList.remove("hidden");
+  $("nexoraRecoveryIdentifier").focus();
+ }
+ $("nexoraForgotPasswordLink").addEventListener("click",openPanel);
+ $("nexoraRecoveryClose").addEventListener("click",()=>$("nexoraRecoveryPanel").classList.add("hidden"));
+ $("nexoraRecoveryEmailMethod").addEventListener("click",()=>setMethod("email"));
+ $("nexoraRecoveryPhoneMethod").addEventListener("click",()=>setMethod("phone"));
+ $("nexoraRecoverySend").addEventListener("click",async()=>{
+  const identifier=$("nexoraRecoveryIdentifier").value.trim();
+  const msg=$("nexoraRecoveryMessage"),btn=$("nexoraRecoverySend");
+  if(!identifier){msg.textContent="أدخل البريد الإلكتروني أو رقم الهاتف المرتبط بحسابك.";return;}
+  const client=window.db;
+  if(!client?.auth){msg.textContent="خدمة الحسابات غير جاهزة. حدّث الصفحة وحاول مجدداً.";return;}
+  btn.disabled=true;msg.textContent="جارٍ إرسال طلب الاستعادة...";
+  try{
+   if(method==="email"){
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier))throw new Error("صيغة البريد الإلكتروني غير صحيحة.");
+    const {error}=await client.auth.resetPasswordForEmail(identifier,{redirectTo:window.location.origin+window.location.pathname});
+    if(error)throw error;
+    msg.textContent="إذا كان هذا البريد مرتبطاً بحساب، فسيصلك رابط الاستعادة. افتح الرابط من هذا الجهاز لتعيين كلمة مرور جديدة.";
+   }else{
+    const normalize=window.nexoraNormalizeAlgerianPhone;
+    const phone=typeof normalize==="function"?normalize(identifier):null;
+    if(!phone)throw new Error("أدخل رقماً جزائرياً صحيحاً يبدأ بـ 05 أو 06 أو 07.");
+    const {error}=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:false,channel:"sms"}});
+    if(error)throw error;
+    $("nexoraRecoveryOtpArea").classList.remove("hidden");
+    msg.textContent="إذا كان الرقم مرتبطاً بحساب، أدخل رمز التحقق الذي يصلك برسالة SMS.";
+   }
+  }catch(error){console.error("NEXORA password recovery request:",error);msg.textContent="تعذر إرسال طلب الاستعادة: "+(error?.message||"خطأ غير معروف");}
+  finally{btn.disabled=false;}
+ });
+ $("nexoraRecoveryVerify").addEventListener("click",async()=>{
+  const identifier=$("nexoraRecoveryIdentifier").value.trim();
+  const phone=typeof window.nexoraNormalizeAlgerianPhone==="function"?window.nexoraNormalizeAlgerianPhone(identifier):null;
+  const token=$("nexoraRecoveryOtp").value.trim(),msg=$("nexoraRecoveryMessage"),btn=$("nexoraRecoveryVerify");
+  if(!phone){msg.textContent="تحقق من رقم الهاتف أولاً.";return;}
+  if(!/^\\d{6}$/.test(token)){msg.textContent="أدخل رمزاً صحيحاً من 6 أرقام.";return;}
+  btn.disabled=true;msg.textContent="جارٍ التحقق من الرمز...";
+  try{
+   const {error}=await window.db.auth.verifyOtp({phone,token,type:"sms"});
+   if(error)throw error;
+   showPasswordForm("تم تأكيد ملكية الرقم. أدخل كلمة المرور الجديدة.");
+  }catch(error){console.error("NEXORA password recovery OTP:",error);msg.textContent="تعذر تأكيد الرمز: "+(error?.message||"خطأ غير معروف");}
+  finally{btn.disabled=false;}
+ });
+ $("nexoraRecoverySave").addEventListener("click",async()=>{
+  const password=$("nexoraRecoveryNewPassword").value,confirm=$("nexoraRecoveryConfirmPassword").value;
+  const msg=$("nexoraRecoveryMessage"),btn=$("nexoraRecoverySave");
+  if(password.length<6){msg.textContent="كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.";return;}
+  if(password!==confirm){msg.textContent="كلمتا المرور غير متطابقتين.";return;}
+  btn.disabled=true;msg.textContent="جارٍ تحديث كلمة المرور...";
+  try{
+   const {error}=await window.db.auth.updateUser({password});
+   if(error)throw error;
+   msg.textContent="تم تغيير كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول.";
+   $("nexoraRecoveryPasswordArea").classList.add("hidden");
+   $("nexoraRecoveryPanel").classList.add("hidden");
+   if(typeof window.showLogin==="function")window.showLogin();
+   $("authMessage").textContent="تم تغيير كلمة المرور بنجاح. سجّل الدخول بكلمة المرور الجديدة.";
+  }catch(error){console.error("NEXORA password recovery update:",error);msg.textContent="تعذر تغيير كلمة المرور: "+(error?.message||"خطأ غير معروف");}
+  finally{btn.disabled=false;}
+ });
+ if(window.db?.auth?.onAuthStateChange){
+  window.db.auth.onAuthStateChange((event)=>{
+   if(event==="PASSWORD_RECOVERY"){
+    openPanel();
+    showPasswordForm("تم تأكيد رابط البريد الإلكتروني. أدخل كلمة المرور الجديدة.");
+   }
+  });
+ }
+ setMethod("email");
 })();
 </script>
 </body>
