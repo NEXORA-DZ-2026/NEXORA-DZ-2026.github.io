@@ -1970,6 +1970,21 @@ async function renderNexoraDelivery(box){
  }
 
  function nxMarketplaceStatus(status){return ({pending_owner:"بانتظار مراجعة المالك",sent_to_merchant:"تم الإرسال إلى المتجر",merchant_accepted:"وافق المتجر",merchant_rejected:"رفض المتجر",delivery_created:"قيد التوصيل",delivered:"تم التسليم",return_in_progress:"الطرد في طريق الرجوع",returned:"عاد إلى المتجر",cancelled:"ملغى"})[status]||status||"—"}
+ async function nxMarketplaceAppendTracking(parent,order){
+  if(!order.delivery_order_id)return;
+  const [dr,er]=await Promise.all([
+   db.from("nexora_delivery_orders").select("status,updated_at,tracking_code").eq("id",order.delivery_order_id).maybeSingle(),
+   db.from("nexora_delivery_events").select("event_type,details,created_at").eq("order_id",order.delivery_order_id).order("created_at",{ascending:true}).limit(40)
+  ]);
+  const box=document.createElement("div");box.className="nx-event";
+  const head=document.createElement("strong");head.textContent="📍 تتبع الطرد: "+(order.tracking_code||dr.data?.tracking_code||"—");
+  const state=document.createElement("p");state.textContent="الحالة الحالية: "+(dr.data?nxDeliveryStatusLabel(dr.data.status):nxMarketplaceStatus(order.status));
+  box.append(head,state);
+  const labels={assigned:"تم تعيين مندوب",courier_assigned:"تم تعيين مندوب",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"المندوب أبلغ عن التسليم",delivered:"تم تأكيد التسليم",return_requested:"تم طلب إرجاع الطرد",return_in_progress:"الطرد في طريق الرجوع",returned:"عاد الطرد إلى المتجر"};
+  for(const ev of er.data||[]){const line=document.createElement("p");line.className="nx-muted";line.textContent=(labels[ev.event_type]||ev.event_type)+(ev.details?" — "+ev.details:"")+" • "+nexoraFormatDate(ev.created_at,{dateStyle:"medium",timeStyle:"short"});box.append(line)}
+  if(er.error){const line=document.createElement("p");line.className="nx-muted";line.textContent="تعذر تحميل نقاط التتبع حالياً.";box.append(line)}
+  parent.append(box);
+ }
  async function renderMarketplaceStores(){
   body.innerHTML='<section class="nx-delivery-card"><h3>🏪 متاجر NEXORA</h3><p class="nx-muted">تصفح المتاجر والمنتجات والأسعار. رقم هاتف صاحب المتجر لا يظهر للزوار.</p><input id="nxMarketplaceSearch" class="field" placeholder="ابحث عن متجر أو منتج"></section><div id="nxMarketplaceList"></div>';
   const list=el("nxMarketplaceList"),search=el("nxMarketplaceSearch");
@@ -2032,12 +2047,13 @@ async function renderNexoraDelivery(box){
   const ordersBox=document.createElement("div");ordersBox.className="nx-event";const ordersTitle=document.createElement("h4");ordersTitle.textContent="📥 طلبات متجري";ordersBox.append(ordersTitle);
   const {data:orders,error:ordersError}=await db.from("nexora_marketplace_orders").select("*").eq("store_id",merchant.id).order("created_at",{ascending:false}).limit(150);
   if(ordersError){const p=document.createElement("p");p.textContent="تعذر تحميل الطلبات: "+ordersError.message;ordersBox.append(p)}else if(!orders?.length){const p=document.createElement("p");p.className="nx-muted";p.textContent="لا توجد طلبات حتى الآن.";ordersBox.append(p)}
-  else for(const o of orders){const row=document.createElement("div");row.className="nx-event";const head=document.createElement("strong");head.textContent=o.product_title+" × "+o.quantity;const status=document.createElement("p");status.textContent=nxMarketplaceStatus(o.status)+" • "+nexoraFormatNumber(o.unit_price*o.quantity)+" دج";const tracking=document.createElement("p");tracking.className="nx-muted";tracking.textContent=o.tracking_code?"كود التتبع: "+o.tracking_code:"";row.append(head,status,tracking);if(o.status==="sent_to_merchant"){for(const [yes,label] of [[true,"قبول الطلب"],[false,"رفض الطلب"]]){const b=document.createElement("button");b.className=yes?"primary":"danger";b.textContent=label;b.onclick=async()=>{b.disabled=true;const {error}=await db.rpc("nexora_marketplace_merchant_respond",{p_order_id:o.id,p_accept:yes});if(error){alert(error.message);b.disabled=false}else await renderMerchantPanel()};row.append(b)}}ordersBox.append(row)}
+  else for(const o of orders){const row=document.createElement("div");row.className="nx-event";const head=document.createElement("strong");head.textContent=o.product_title+" × "+o.quantity;const status=document.createElement("p");status.textContent=nxMarketplaceStatus(o.status)+" • "+nexoraFormatNumber(o.unit_price*o.quantity)+" دج";const buyer=document.createElement("p");buyer.textContent="الزبون: "+o.customer_name+" • "+o.customer_phone;const buyerAddress=document.createElement("p");buyerAddress.className="nx-muted";buyerAddress.textContent=[o.recipient_wilaya,o.recipient_municipality,o.recipient_address].join(" • ");const tracking=document.createElement("p");tracking.className="nx-muted";tracking.textContent=o.tracking_code?"كود التتبع: "+o.tracking_code:"";row.append(head,status,buyer,buyerAddress,tracking);await nxMarketplaceAppendTracking(row,o);if(o.status==="sent_to_merchant"){for(const [yes,label] of [[true,"قبول الطلب"],[false,"رفض الطلب"]]){const b=document.createElement("button");b.className=yes?"primary":"danger";b.textContent=label;b.onclick=async()=>{b.disabled=true;const {error}=await db.rpc("nexora_marketplace_merchant_respond",{p_order_id:o.id,p_accept:yes});if(error){alert(error.message);b.disabled=false}else await renderMerchantPanel()};row.append(b)}}ordersBox.append(row)}
   wrap.append(ordersBox);body.append(wrap);
  }
  async function renderMarketplaceOwnerPanel(){
   if(tab==="marketplaceAdmin")body.innerHTML="";
-  const section=document.createElement("section");section.className="nx-delivery-card";const title=document.createElement("h3");title.textContent="🏪 إدارة المتاجر وطلبات المنتجات";section.append(title);
+  if(tab==="marketplaceAdmin")body.innerHTML="";el("nxMarketplaceAdminSection")?.remove();
+  const section=document.createElement("section");section.id="nxMarketplaceAdminSection";section.className="nx-delivery-card";const title=document.createElement("h3");title.textContent="🏪 إدارة المتاجر وطلبات المنتجات";section.append(title);
   const [sr,orr]=await Promise.all([db.rpc("nexora_marketplace_admin_stores"),db.from("nexora_marketplace_orders").select("*").order("created_at",{ascending:false}).limit(300)]);
   if(sr.error||orr.error){const p=document.createElement("p");p.textContent="تعذر تحميل المتاجر والطلبات: "+(sr.error||orr.error).message;section.append(p);body.append(section);return}
   const stores=sr.data||[],orders=orr.data||[];
@@ -2048,6 +2064,7 @@ async function renderNexoraDelivery(box){
     if(o.status==="pending_owner"){const send=document.createElement("button");send.className="primary";send.textContent="إرسال الطلب إلى صاحب المتجر";send.onclick=async()=>{send.disabled=true;const {error}=await db.rpc("nexora_marketplace_send_order_to_merchant",{p_order_id:o.id});if(error){alert("تعذر إرسال الطلب: "+error.message);send.disabled=false}else await renderMarketplaceOwnerPanel()};row.append(send)}
     if(o.status==="merchant_accepted"){const create=document.createElement("button");create.className="primary";create.textContent="تحويل الطلب إلى NEXORA Delivery";create.onclick=async()=>{create.disabled=true;const {data,error}=await db.rpc("nexora_marketplace_create_delivery",{p_order_id:o.id});if(error){alert("تعذر إنشاء التوصيل: "+error.message);create.disabled=false}else{alert("تم إنشاء طلب التوصيل. كود التتبع: "+(data?.[0]?.tracking_code||"—"));await renderMarketplaceOwnerPanel()}};row.append(create)}
     if(o.tracking_code){const track=document.createElement("p");track.className="nx-muted";track.textContent="كود تتبع الطرد: "+o.tracking_code;row.append(track)}
+    await nxMarketplaceAppendTracking(row,o);
     card.append(row);
    }
    section.append(card);
