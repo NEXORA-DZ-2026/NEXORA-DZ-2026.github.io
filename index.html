@@ -2706,17 +2706,29 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   const home=document.createElement("div");home.className="nx-delivery-home";
   const intro=document.createElement("div");intro.className="nx-delivery-home-intro";
   const h=document.createElement("h3");h.textContent=sectionTitle;
-  const p=document.createElement("p");p.textContent="اختر غلاف الفرع لفتح صفحته الكاملة.";
+  const p=document.createElement("p");p.textContent="اختر الغلاف لفتح المجلد المطلوب، ثم استخدم زر الرجوع للعودة.";
   intro.append(h,p);
   const grid=document.createElement("div");grid.className="nx-delivery-cover-grid";
   const page=document.createElement("div");page.className="nx-delivery-home hidden";
-  home.append(intro,grid);
-  body.innerHTML="";body.append(home,page);
+  home.append(intro,grid);body.innerHTML="";body.append(home,page);
+  const coverKindFor=(label,block)=>{
+   const value=(label+" "+(block.textContent||"").slice(0,180)).toLowerCase();
+   if(/موظف|الموظفين|الصلاحيات|حسابات الموظفين/.test(value))return "staff";
+   if(/مندوب|المندوبين|توصيلاتي|حساب المندوب|الموقع الحي/.test(value))return "courier";
+   if(/تاجر|متجر|المتاجر|طلبات المتاجر|طرود متجري/.test(value))return "merchant";
+   if(/شكوى|شكاوى|مرتجع|استلام وتتبع|تتبع|إشعار|الإشعارات/.test(value))return "receive";
+   if(/طلب|طلبات|إرسال|طرد|توصيل|تعيين/.test(value))return "send";
+   if(/سعر|رسوم|مبلغ|نقد|دفع|تحصيل/.test(value))return "shop";
+   if(/تقرير|أداء|إحصائ|إدارة|إعدادات|مراقبة|لوحة/.test(value))return "admin";
+   if(/عضوية|تسجيل|انضمام|مراسلة|محادث/.test(value))return "member";
+   return kind||"staff";
+  };
   blocks.forEach((block,index)=>{
    const heading=block.querySelector(":scope > h3,:scope > h2,:scope > h4,:scope > strong");
    const label=(heading?.textContent||sectionTitle+" — "+(index+1)).trim();
-   const wrap=document.createElement("div");wrap.className="nx-delivery-card";
-   const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover(kind,label,"فتح الصفحة الكاملة","deliveryBranch");
+   const branchKind=coverKindFor(label,block);
+   const wrap=document.createElement("div");wrap.className="nx-delivery-card nx-delivery-cover-folder";
+   const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover(branchKind,label,"فتح المجلد","deliveryBranch");
    const cover=holder.firstElementChild;
    cover.addEventListener("click",()=>{
     home.classList.add("hidden");page.classList.remove("hidden");page.innerHTML="";
