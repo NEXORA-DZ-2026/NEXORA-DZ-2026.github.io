@@ -821,7 +821,7 @@ main{padding-bottom:22px}
 <section id="authScreen" class="hidden"><div class="auth-card">
 <div class="logo">NEX<span>ORA</span></div><div class="tag">تواصل • شارك • اكتشف</div>
 <button id="installAppBtn" class="primary hidden" type="button" style="width:100%;margin:0 0 18px">تثبيت NEXORA على الجهاز</button>
-<div id="returningUserPanel" class="hidden"><h2>مرحباً بعودتك إلى NEXORA</h2><p id="returningUserEmail" class="muted" style="text-align:center;margin:0 0 18px"></p><button id="continueSessionBtn" class="primary" style="width:100%">الدخول إلى حسابي</button><div class="switch" id="useAnotherAccount" style="text-align:center;margin-top:16px;cursor:pointer">تسجيل الدخول بحساب آخر</div></div><div id="loginForm"><h2>تسجيل الدخول</h2><input id="loginEmail" class="field" type="text" inputmode="email" placeholder="البريد الإلكتروني أو رقم الهاتف" autocomplete="username"><input id="loginPassword" class="field" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button id="loginBtn" class="primary">تسجيل دخول</button><label style="display:flex;align-items:center;gap:9px;margin:10px 2px;font-size:14px;cursor:pointer"><input id="nexoraRememberAccount" type="checkbox" style="width:18px;height:18px;accent-color:var(--blue)"> حفظ هذا الحساب على هذا الجهاز</label><button id="showSignupBtn" type="button" onclick="return window.nexoraForceSignup(event)" style="appearance:none;display:block;width:100%;min-height:52px;margin:16px 0 8px;padding:14px 18px;background:linear-gradient(110deg,#1877f2,#7655df)!important;color:#ffffff!important;border:2px solid #ffffff!important;border-radius:12px!important;box-shadow:0 4px 12px #1877f255!important;font-size:17px!important;font-weight:800!important;line-height:1.4;text-align:center;cursor:pointer!important;position:relative;z-index:5">＋ إنشاء حساب جديد</button><div id="savedAccountsSection" style="margin-top:22px"><h3 style="font-size:16px;text-align:center;margin:0 0 10px">الحسابات المحفوظة</h3><div id="savedAccountsList" class="muted" style="font-size:13px;text-align:center">ستظهر هنا الحسابات التي سجلت الدخول بها على هذا الجهاز.</div></div></div>
+<div id="returningUserPanel" class="hidden"><h2>مرحباً بعودتك إلى NEXORA</h2><p id="returningUserEmail" class="muted" style="text-align:center;margin:0 0 18px"></p><button id="continueSessionBtn" class="primary" style="width:100%">الدخول إلى حسابي</button><div class="switch" id="useAnotherAccount" style="text-align:center;margin-top:16px;cursor:pointer">تسجيل الدخول بحساب آخر</div></div><div id="loginForm"><h2>تسجيل الدخول</h2><input id="loginEmail" class="field" type="text" inputmode="email" placeholder="البريد الإلكتروني أو رقم الهاتف" autocomplete="username"><input id="loginPassword" class="field" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button id="loginBtn" class="primary">تسجيل دخول</button><button id="nxOpenPublicTracking" type="button" class="secondary" style="width:100%;margin-top:10px">📍 تتبع طلب بالكود دون تسجيل الدخول</button><label style="display:flex;align-items:center;gap:9px;margin:10px 2px;font-size:14px;cursor:pointer"><input id="nexoraRememberAccount" type="checkbox" style="width:18px;height:18px;accent-color:var(--blue)"> حفظ هذا الحساب على هذا الجهاز</label><button id="showSignupBtn" type="button" onclick="return window.nexoraForceSignup(event)" style="appearance:none;display:block;width:100%;min-height:52px;margin:16px 0 8px;padding:14px 18px;background:linear-gradient(110deg,#1877f2,#7655df)!important;color:#ffffff!important;border:2px solid #ffffff!important;border-radius:12px!important;box-shadow:0 4px 12px #1877f255!important;font-size:17px!important;font-weight:800!important;line-height:1.4;text-align:center;cursor:pointer!important;position:relative;z-index:5">＋ إنشاء حساب جديد</button><div id="savedAccountsSection" style="margin-top:22px"><h3 style="font-size:16px;text-align:center;margin:0 0 10px">الحسابات المحفوظة</h3><div id="savedAccountsList" class="muted" style="font-size:13px;text-align:center">ستظهر هنا الحسابات التي سجلت الدخول بها على هذا الجهاز.</div></div></div>
 <div id="signupForm" class="hidden"><h2>إنشاء حساب</h2><p class="muted" style="text-align:center">اختر طريقة التسجيل التي تناسبك.</p><div class="nx-signup-methods"><button id="signupEmailMethod" type="button" class="primary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">✉️ بالبريد الإلكتروني</button><button id="signupPhoneMethod" type="button" class="secondary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">📱 برقم الهاتف</button></div><input id="signupEmail" class="field" type="email" inputmode="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="signupPassword" class="field" type="password" placeholder="كلمة المرور - 6 أحرف على الأقل" autocomplete="new-password"><button id="signupBtn" class="primary">إنشاء الحساب</button>
 <button id="nexoraForgotPasswordLink" type="button" class="switch" style="display:block;width:100%;background:none;color:var(--blue);padding:10px 6px">هل نسيت كلمة المرور؟</button>
 <div id="nexoraRecoveryPanel" class="hidden" style="margin-top:10px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)">
@@ -971,6 +971,15 @@ main{padding-bottom:22px}
 </div>
 
 <div id="storyModal" class="modal hidden"><div class="modal-card"><div class="story-top"><strong id="storyModalTitle">القصص</strong><button class="danger" onclick="closeStoryModal()">إغلاق</button></div><div id="storyModalBody"></div></div></div>
+<div id="nxPublicTrackingModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="nxPublicTrackingTitle">
+ <div class="modal-card" style="width:min(94vw,520px);max-height:88vh;overflow:auto">
+  <div class="story-top"><strong id="nxPublicTrackingTitle">تتبع طلب NEXORA</strong><button type="button" class="danger" id="nxPublicTrackingClose">إغلاق</button></div>
+  <p class="muted" style="text-align:center">أدخل كود التتبع الذي أرسلته لك إدارة NEXORA. لن نعرض بياناتك الشخصية.</p>
+  <input id="nxPublicTrackingCode" class="field" type="text" maxlength="27" autocomplete="off" autocapitalize="characters" placeholder="مثال: NX-XXXXXXXXXXXXXXXXXXXXXXXX" style="text-align:center;direction:ltr;font-weight:700;letter-spacing:1px">
+  <button id="nxPublicTrackingSearch" type="button" class="primary" style="width:100%">عرض حالة الطلب</button>
+  <div id="nxPublicTrackingResult" aria-live="polite" style="margin-top:14px"></div>
+ </div>
+</div>
 <script>
 if(!window.supabase||typeof window.supabase.createClient!=="function"){document.write('<script src="https://unpkg.com/@supabase/supabase-js@2" crossorigin="anonymous"><\/script>');}
 </script>
@@ -3044,7 +3053,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(isPurchase&&el("nxSpecificPurchasePlace").checked&&!el("nxPurchasePlaceName").value.trim()&&!el("nxPurchasePlaceAddress").value.trim())throw new Error("أدخل اسم المحل أو عنوان المكان المحدد.");
     const parcelFile=el("nxParcelPhoto").files?.[0];
     if(parcelFile&&(!["image/jpeg","image/png","image/webp"].includes(parcelFile.type)||parcelFile.size>5*1024*1024))throw new Error("الصورة يجب أن تكون JPG أو PNG أو WEBP وألا تتجاوز 5MB");
-    const {data:order,error}=await db.from("nexora_delivery_orders").insert({customer_id:currentUser.id,service_type:service,status:"new",payment_method:el("nxPaymentMethod").value}).select("id").single();
+    const {data:order,error}=await db.from("nexora_delivery_orders").insert({customer_id:currentUser.id,service_type:service,status:"new",payment_method:el("nxPaymentMethod").value}).select("id,tracking_code").single();
     if(error)throw error;
     const senderName=el("nxSenderName").value.trim(),senderSurname=el("nxSenderSurname").value.trim();
     const recipientName=isPurchase?"":el("nxRecipientName").value.trim(),recipientSurname=isPurchase?"":el("nxRecipientSurname").value.trim();
@@ -3059,7 +3068,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(detailError){if(photoPath)await db.storage.from("nexora-delivery-files").remove([photoPath]);await db.from("nexora_delivery_orders").delete().eq("id",order.id);throw detailError}
     const {data:thread,error:threadError}=await db.from("nexora_delivery_conversations").select("id").eq("customer_id",currentUser.id).maybeSingle();
     let conversation=thread;if(!conversation){const {data:newThread,error:newThreadError}=await db.from("nexora_delivery_conversations").insert({customer_id:currentUser.id}).select("id").single();if(newThreadError)throw newThreadError;conversation=newThread}
-    const code=nxDeliveryCode(order.id);
+    const code=order.tracking_code;if(!code)throw new Error("تعذر إنشاء كود تتبع آمن لهذا الطلب. يرجى المحاولة مجدداً.");
     const {error:messageError}=await db.from("nexora_delivery_messages").insert({conversation_id:conversation.id,order_id:order.id,sender_id:currentUser.id,sender_role:"customer",message:"طلب شراء جديد "+code+" — "+el("nxItem").value.trim()});
     if(messageError)throw messageError;
     msg.textContent="تم استلام طلبك بنجاح من NEXORA. رقم الطلب: "+code+" — ستصلك تحديثات عند انتقاله بين مراحل التنفيذ.";
@@ -4604,6 +4613,60 @@ window.nexoraRefreshHome=async function(){
    const endY=event.changedTouches&&event.changedTouches[0]?event.changedTouches[0].clientY:startY;
    if(endY-startY>=68&&pageIsAtTop())refreshCurrentPage();
  },{passive:true});
+})();
+</script>
+
+<script>
+/* Public NEXORA purchase tracking: returns status and milestone timestamps only. */
+(function(){
+ const modal=document.getElementById("nxPublicTrackingModal");
+ const open=document.getElementById("nxOpenPublicTracking");
+ const close=document.getElementById("nxPublicTrackingClose");
+ const codeInput=document.getElementById("nxPublicTrackingCode");
+ const search=document.getElementById("nxPublicTrackingSearch");
+ const result=document.getElementById("nxPublicTrackingResult");
+ if(!modal||!open||!close||!codeInput||!search||!result)return;
+ const labels={new:"تم استلام طلبك",under_review:"طلبك قيد المراجعة",accepted:"تم قبول الطلب",assigned:"طلبك قيد التجهيز",purchased:"تم شراء طلبك","in_transit":"في الطريق إليك",delivery_reported:"وصل إلى الموقع المتفق عليه",delivered:"تم التسليم",customer_refused:"تعذر التسليم",cancelled:"تم إلغاء الطلب",rejected:"تم رفض الطلب",return_requested:"تم طلب إرجاع الطلب",return_in_progress:"الطلب في طريق العودة",returned:"تم إرجاع الطلب"};
+ const formatDate=value=>{if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-DZ",{dateStyle:"medium",timeStyle:"short"})};
+ function show(){modal.classList.remove("hidden");result.replaceChildren();codeInput.value="";setTimeout(()=>codeInput.focus(),60)}
+ function hide(){modal.classList.add("hidden")}
+ open.addEventListener("click",show);close.addEventListener("click",hide);
+ modal.addEventListener("click",event=>{if(event.target===modal)hide()});
+ codeInput.addEventListener("keydown",event=>{if(event.key==="Enter")search.click()});
+ function addLine(parent,text,className){const p=document.createElement("p");if(className)p.className=className;p.textContent=text;parent.append(p);return p}
+ search.addEventListener("click",async()=>{
+  const code=codeInput.value.trim().toUpperCase();
+  result.replaceChildren();
+  if(!/^NX-[A-F0-9]{24}$/.test(code)){addLine(result,"تحقق من كود التتبع. يجب أن يبدأ بـ NX- ويتبعه 24 حرفاً أو رقماً.","muted");return}
+  if(!window.db?.rpc){addLine(result,"خدمة التتبع غير جاهزة. أعد تحميل الصفحة وحاول مجدداً.","muted");return}
+  search.disabled=true;search.textContent="جارٍ البحث...";
+  try{
+   const {data,error}=await window.db.rpc("nexora_public_track_purchase",{p_tracking_code:code});
+   if(error)throw error;
+   if(!data){addLine(result,"لم نعثر على طلب بهذا الكود. تحقق من الكود وحاول مجدداً.","muted");return}
+   const status=document.createElement("div");status.className="nx-delivery-card";
+   const heading=document.createElement("strong");heading.textContent="الحالة الحالية: "+(labels[data.status]||"قيد المعالجة");status.append(heading);
+   if(data.created_at)addLine(status,"تاريخ إنشاء الطلب: "+formatDate(data.created_at),"muted");
+   const events=Array.isArray(data.events)?data.events:[];
+   const has=type=>events.some(event=>event.event_type===type);
+   const stage1=has("purchased")||["purchased","in_transit","delivery_reported","delivered"].includes(data.status);
+   const stage2=has("in_transit")||["in_transit","delivery_reported","delivered"].includes(data.status);
+   const stage3=has("delivery_reported")||["delivery_reported","delivered"].includes(data.status);
+   const stage4=data.status==="delivered"||has("delivered");
+   const stages=[["تم شراء طلبك",stage1,"purchased"],["في الطريق إليك",stage2,"in_transit"],["وصل إلى الموقع المتفق عليه",stage3,"delivery_reported"],["تم التسليم",stage4,"delivered"]];
+   const timeline=document.createElement("div");timeline.className="nx-delivery-card";
+   const title=document.createElement("strong");title.textContent="مراحل التتبع";timeline.append(title);
+   for(const [label,done,type] of stages){
+    const event=events.find(item=>item.event_type===type);
+    const line=document.createElement("div");line.className="nx-event";
+    line.textContent=(done?"● ":"○ ")+label+(event?.created_at?" — "+formatDate(event.created_at):"");
+    line.style.color=done?"#087f5b":"var(--muted)";line.style.fontWeight=done?"700":"400";timeline.append(line);
+   }
+   result.append(status,timeline);
+   addLine(result,"هذه صفحة تتبع عامة؛ لا تعرض الاسم أو رقم الهاتف أو عنوان التوصيل.","muted");
+  }catch(error){console.error("NEXORA public tracking:",error);addLine(result,"تعذر جلب حالة الطلب حالياً. حاول مرة أخرى لاحقاً.","muted")}
+  finally{search.disabled=false;search.textContent="عرض حالة الطلب"}
+ });
 })();
 </script>
 </body>
