@@ -332,6 +332,32 @@ body.dark .nx-permission-option[aria-pressed="true"]{background:#202f49}
 
 @media(min-width:1000px){main:has(.nx-delivery){max-width:1240px}.nx-delivery{width:100%;max-width:1180px;margin-inline:auto}.nx-delivery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-delivery-card{padding:18px}.nx-delivery-head{padding:24px}}
 
+
+/* NEXORA Delivery visual service hub */
+.nx-delivery{--nx-delivery-purple:#5420b8;--nx-delivery-violet:#7b35df;--nx-delivery-gold:#f3c64e}
+.nx-delivery-head{background:linear-gradient(120deg,#351078,#6827c7 58%,#8c4be8)!important;border:1px solid #a987ed55;box-shadow:0 10px 26px #5420b822}
+.nx-delivery-tabs button.active{background:linear-gradient(120deg,#5420b8,#7b35df)!important;border-color:#6e32ce!important}
+.nx-delivery .nx-service-intro{color:var(--muted);font-size:13px;margin:0 0 10px}
+.nx-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.nx-service-card{position:relative;display:flex;flex-direction:column;min-width:0;min-height:190px;padding:0;overflow:hidden;border:1px solid #d8c8f6;border-radius:19px;background:#fff;color:#fff;text-align:right;box-shadow:0 7px 18px #32106420;cursor:pointer}
+.nx-service-card:active{transform:scale(.985)}
+.nx-service-art{position:absolute;inset:0 0 45px;display:grid;place-items:center;background:linear-gradient(140deg,#eee5ff,#d9c4ff);overflow:hidden}
+.nx-service-art svg{width:100%;height:100%;display:block}
+.nx-service-caption{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:55px;margin-top:auto;padding:9px 12px;background:linear-gradient(110deg,#3d117f,#6723bd 70%,#7e3bd4);font-weight:800;font-size:15px;text-shadow:0 1px 3px #210b4c}
+.nx-service-caption em{font-style:normal;display:grid;place-items:center;flex:0 0 31px;width:31px;height:31px;border-radius:50%;background:#fff;color:#5620ad;font-size:20px;text-shadow:none}
+.nx-service-card.membership{border:2px solid #e4bd48}
+.nx-service-card.membership .nx-service-caption{background:linear-gradient(110deg,#35205d,#8b6414);color:#fff2c3}
+.nx-service-card.courier{grid-column:1/-1;min-height:165px}
+.nx-service-card.courier .nx-service-art{inset:0}
+.nx-service-card.courier .nx-service-caption{margin:70px 0 0 auto;width:min(65%,390px);border-radius:14px 0 0 14px}
+.nx-membership-terms{background:linear-gradient(145deg,#f8f3ff,#fff);border:1px solid #e2d4fa;border-radius:14px;padding:13px;margin:12px 0;color:#39245d}
+.nx-membership-terms h4{margin:0 0 8px;color:#5520ad}
+.nx-membership-terms ul{margin:0;padding-right:20px;line-height:1.9;font-size:13px}
+.nx-membership-consent{display:flex!important;align-items:flex-start;gap:9px;padding:12px;border:1px solid #d9c8f4;border-radius:12px;background:#faf7ff;margin:10px 0!important}
+.nx-membership-consent input{margin-top:4px;flex:0 0 auto}
+@media(max-width:520px){.nx-service-grid{gap:8px}.nx-service-card{min-height:158px;border-radius:15px}.nx-service-caption{font-size:13px;min-height:49px;padding:7px 9px}.nx-service-card.courier{min-height:140px}.nx-service-card.courier .nx-service-caption{width:78%;margin-top:54px}}
+@media(min-width:800px){.nx-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.nx-service-card{min-height:220px}}
+
 /* NEXORA live room */
 #nexoraLiveModal{position:fixed;inset:0;z-index:10050;background:#070b16f5;display:flex;align-items:center;justify-content:center;padding:10px;color:#fff}
 #nexoraLiveModal.hidden{display:none!important}
@@ -1474,21 +1500,51 @@ async function renderNexoraDelivery(box){
  const isMerchant=merchant?.status==="active";
  const canManage=owner||!!staff?.can_manage_orders;
  const canSeeOrders=owner||!!staff?.can_view_orders||!!staff?.can_manage_orders;
- let tab=owner?"admin":isCourier?"courier":staff?"staff":isMerchant?"merchant":"customer";
+ let tab=owner?"admin":isCourier?"courier":staff?"staff":isMerchant?"merchant":"services";
+ let requestedDeliveryService="pickup_delivery";
  box.innerHTML='<div class="nx-delivery"><div class="nx-delivery-head"><div class="nx-row"><div><h2>🚚 NEXORA Delivery</h2><p>خدمة إرسال الطرود والشراء والتوصيل.</p></div><strong>الدفع نقداً أو بريدي موب</strong></div></div><div class="nx-delivery-tabs" id="nxDeliveryTabs">'+
   (owner?nxDeliveryTabButton("admin","لوحة الإدارة",tab==="admin"):"")+
   (isCourier?nxDeliveryTabButton("courier","حساب المندوب",tab==="courier"):"")+
   (staff?nxDeliveryTabButton("staff","لوحة الموظف",tab==="staff"):"")+
   (isMerchant?nxDeliveryTabButton("merchant","حساب التاجر",tab==="merchant"):"")+
+  nxDeliveryTabButton("services","الخدمات",tab==="services")+
   nxDeliveryTabButton("customer","طلباتي",tab==="customer")+
   nxDeliveryTabButton("new","طلب جديد",tab==="new")+
   (!isCourier&&!owner?nxDeliveryTabButton("join","التسجيل كمندوب",false):"")+
   (!owner&&!isMerchant?nxDeliveryTabButton("merchantApply",merchant?.status==="pending"?"طلب التاجر قيد المراجعة":"التسجيل كتاجر",tab==="merchantApply"):"")+
   '</div><div id="nxDeliveryBody"></div></div>';
  const body=el("nxDeliveryBody");
+ function nxServiceIllustration(kind){
+  const art={send:["📦","✈️","طلب إرسال الطرد"],receive:["🤝","📦","استلام الطرد"],shop:["🛒","🥬","طلب شراء غرض"],member:["👑","🏪","عضوية التاجر"],courier:["🛵","📍","مندوب التوصيل"]}[kind];
+  const palettes={send:["#eee5ff","#b99af0","#6730bd"],receive:["#e5f4ff","#91c7ef","#2867a8"],shop:["#e8f7ec","#a9d9ad","#287a49"],member:["#fff4d5","#e9c66b","#80540c"],courier:["#e7eaff","#a5b4f3","#4431a0"]};
+  const p=palettes[kind];
+  return '<svg viewBox="0 0 600 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+art[2]+'"><defs><linearGradient id="g'+kind+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+p[0]+'"/><stop offset="1" stop-color="'+p[1]+'"/></linearGradient><filter id="s'+kind+'"><feDropShadow dx="0" dy="9" stdDeviation="8" flood-color="#28104c" flood-opacity=".22"/></filter></defs><rect width="600" height="300" fill="url(#g'+kind+')"/><circle cx="500" cy="40" r="120" fill="#fff" opacity=".25"/><circle cx="90" cy="270" r="130" fill="'+p[2]+'" opacity=".12"/><path d="M0 250 Q160 190 300 250 T600 225 V300 H0Z" fill="#fff" opacity=".3"/><g filter="url(#s'+kind+')" text-anchor="middle"><text x="300" y="183" font-size="145">'+art[0]+'</text><text x="465" y="90" font-size="54">'+art[1]+'</text></g><path d="M40 35h115" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".6"/><path d="M65 58h65" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".45"/></svg>';
+ }
+ async function renderDeliveryServices(){
+  body.innerHTML='<section class="nx-delivery-card"><h3>🚚 خدمات NEXORA Delivery</h3><p class="nx-service-intro">اختر الخدمة التي تريدها، لكل خدمة مسارها الخاص.</p><div class="nx-service-grid" id="nxServiceGrid"></div></section>';
+  const grid=el("nxServiceGrid");
+  const cards=[["send","طلب إرسال طرد","send"],["receive","استلام وتتبع طرد","receive"],["shop","طلب شراء غرض","shop"],["member","طلب عضوية التوصيل للتجار وأصحاب المشاريع","membership"],["courier","طلب العمل كمندوب","courier"]];
+  for(const [kind,label,cls] of cards){
+   const b=document.createElement("button");b.type="button";b.className="nx-service-card "+cls;
+   const art=document.createElement("div");art.className="nx-service-art";art.innerHTML=nxServiceIllustration(kind);
+   const caption=document.createElement("span");caption.className="nx-service-caption";
+   const name=document.createElement("span");name.textContent=label;
+   const arrow=document.createElement("em");arrow.textContent="‹";
+   caption.append(name,arrow);b.append(art,caption);
+   b.addEventListener("click",()=>{
+    if(kind==="send"){requestedDeliveryService="pickup_delivery";changeTab("new")}
+    else if(kind==="shop"){requestedDeliveryService="purchase";changeTab("new")}
+    else if(kind==="receive"){changeTab("customer")}
+    else if(kind==="member"){changeTab("merchantApply")}
+    else if(kind==="courier"){changeTab("join")}
+   });
+   grid.append(b);
+  }
+ }
  async function changeTab(next){
   tab=next;box.querySelectorAll("[data-nx-tab]").forEach(b=>b.classList.toggle("active",b.dataset.nxTab===next));
-  if(next==="new")return renderNewOrder();
+  if(next==="services")return renderDeliveryServices();
+  if(next==="new")return renderNewOrder(requestedDeliveryService);
   if(next==="customer")return renderCustomerOrders();
   if(next==="join")return renderCourierApplication();
   if(next==="merchant")return renderMerchantPanel();
@@ -1553,12 +1609,12 @@ async function renderNexoraDelivery(box){
   if(merchant?.status==="pending"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>طلبك قيد المراجعة</strong><p class="nx-muted">سنفعّل لوحة التاجر بعد موافقة إدارة NEXORA.</p></div>');return}
   if(merchant?.status==="suspended"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>عضوية التاجر موقوفة</strong><p class="nx-muted">يرجى مراسلة إدارة NEXORA للاستفسار.</p></div>');return}
   const form=document.createElement("form");form.className="nx-delivery-card";
-  form.innerHTML='<h3>بيانات التاجر والمحل</h3><div class="nx-delivery-grid">'+
+  form.innerHTML='<h3>بيانات التاجر أو صاحب المشروع</h3><p class="nx-muted">هذه العضوية مخصصة لأصحاب المحلات والمشاريع الراغبين في استخدام خدمات NEXORA لتوصيل طلباتهم.</p><div class="nx-delivery-grid">'+
    nxDeliveryInput("الاسم واللقب","nxMerchantName")+nxDeliveryInput("رقم الهاتف","nxMerchantPhone",true,"tel")+
    nxDeliveryInput("عنوان المحل بالتفصيل","nxMerchantAddress")+nxDeliveryInput("نوع التجارة","nxMerchantTrade")+
    nxDeliverySelect("نوع النشاط","nxMerchantType",'<option value="store">محل تجاري</option><option value="ecommerce">تجارة إلكترونية</option>')+
    nxDeliveryInput("موقع المحل أو رابط المتجر الإلكتروني","nxMerchantLocation",false)+
-   '</div><button class="primary" type="submit">إرسال طلب العضوية</button><p class="message" id="nxMerchantApplyMessage"></p>';
+   '</div><div class="nx-membership-terms"><h4>شروط طلب العضوية</h4><ul><li>أن تكون تاجراً أو صاحب مشروع أو نشاط تجاري قائم.</li><li>تقديم معلومات صحيحة ووسيلة اتصال فعالة.</li><li>الالتزام بقواعد NEXORA واحترام الزبائن والمندوبين.</li><li>تجهيز الطلبات وتغليفها بشكل مناسب وآمن قبل الاستلام.</li><li>عدم طلب نقل مواد ممنوعة أو مخالفة للقوانين.</li><li>الالتزام برسوم وأسعار التوصيل التي يتم إبلاغك بها قبل تفعيل العضوية.</li><li>تفعيل العضوية مشروط بمراجعة الطلب وموافقة إدارة NEXORA.</li></ul></div><label class="nx-membership-consent"><input id="nxMerchantTermsAccepted" type="checkbox" required><span>أؤكد أنني تاجر أو صاحب مشروع، وأن البيانات المقدمة صحيحة، وأوافق على شروط العضوية أعلاه.</span></label><button class="primary" type="submit">إرسال طلب العضوية للمراجعة</button><p class="message" id="nxMerchantApplyMessage"></p>';
   body.append(form);
   form.onsubmit=async e=>{e.preventDefault();const msg=el("nxMerchantApplyMessage");const btn=form.querySelector("button[type=submit]");btn.disabled=true;const {error}=await db.rpc("nexora_merchant_apply",{p_full_name:el("nxMerchantName").value.trim(),p_phone:el("nxMerchantPhone").value.trim(),p_shop_address:el("nxMerchantAddress").value.trim(),p_trade_type:el("nxMerchantTrade").value.trim(),p_business_type:el("nxMerchantType").value,p_shop_location:el("nxMerchantLocation").value.trim()||null});if(error){msg.textContent="تعذر إرسال الطلب: "+error.message;btn.disabled=false}else{msg.textContent="تم إرسال طلبك بنجاح، وهو الآن قيد المراجعة.";await renderNexoraDelivery(box)}};
  }
@@ -1630,7 +1686,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   save.onclick=async()=>{save.disabled=true;const {error}=await db.rpc("nexora_delivery_update_settings",{p_accepting_orders:checks.accepting_orders.checked,p_allow_parcel:checks.allow_parcel.checked,p_allow_purchase:checks.allow_purchase.checked,p_allow_transport:checks.allow_transport.checked,p_public_notice:notice.value.trim()||null});if(error){message.textContent="تعذر حفظ الإعدادات: "+error.message;save.disabled=false}else{message.textContent="تم حفظ الإعدادات. ستُطبّق القيود على الطلبات الجديدة مباشرة.";save.disabled=false}};
   target.append(card);
  }
- async function renderNewOrder(){
+ async function renderNewOrder(initialService="pickup_delivery"){
   const {data:publicSettingsRows}=await db.rpc("nexora_delivery_public_settings");
   const publicSettings=Array.isArray(publicSettingsRows)?publicSettingsRows[0]:(publicSettingsRows||{});
   body.innerHTML='<form class="nx-delivery-card" id="nxDeliveryOrderForm"><h3>إرسال طلب جديد</h3><p class="nx-muted">اختر الخدمة وأدخل بياناتك ومكان التسليم.</p>'+
@@ -1704,7 +1760,9 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   el("nxSelectedProducts").addEventListener("click",ev=>{const b=ev.target.closest("[data-remove-product]");if(!b)return;selectedProducts.delete(b.dataset.removeProduct);renderProductChoices();updateProductSummary()});
   renderProductChoices();
   const toggleService=()=>{const purchase=el("nxService").value==="purchase";el("nxPurchaseFields").classList.toggle("hidden",!purchase);el("nxRecipientFields").classList.toggle("hidden",purchase);el("nxParcelOptions").classList.toggle("hidden",purchase);el("nxRecipientFields").querySelectorAll("input,select,textarea").forEach(x=>x.required=!purchase);el("nxPurchasePlaceName").required=purchase;el("nxItem").placeholder=purchase?"اختر المنتجات من الأقسام أعلاه":"اكتب وصف الطرد أو الغرض المراد إرساله";el("nxItem").readOnly=purchase;el("nxItemLabel").textContent=purchase?"قائمة المنتجات المطلوبة *":"وصف الطرد أو الغرض *";};
-  el("nxService").onchange=toggleService;toggleService();
+  el("nxService").onchange=toggleService;
+  if(["pickup_delivery","purchase","transport"].includes(initialService))el("nxService").value=initialService;
+  toggleService();
   const serviceOptions=el("nxService").options;
   for(let i=0;i<serviceOptions.length;i++){const opt=serviceOptions[i];if(opt.value==="pickup_delivery"&&publicSettings.allow_parcel===false)opt.disabled=true;if(opt.value==="purchase"&&publicSettings.allow_purchase===false)opt.disabled=true;if(opt.value==="transport"&&publicSettings.allow_transport===false)opt.disabled=true}
   const orderSubmit=el("nxDeliveryOrderForm").querySelector('button[type="submit"]');
