@@ -1025,7 +1025,7 @@ async function renderJamendoMusic(box,onSelect=null){
   };
   youtubeAdd.onclick=()=>{
    const raw=youtubeUrl.value.trim();let id="";
-   try{const u=new URL(raw);if(u.hostname==="youtu.be")id=u.pathname.slice(1).split("/")[0];else if(/(^|\\.)youtube\\.com$/i.test(u.hostname)){const pathMatch=u.pathname.match(/\\/(?:embed|shorts|live)\\/([^/?]+)/);id=u.searchParams.get("v")||(pathMatch&&pathMatch[1])||""}}catch(_){}
+   try{const u=new URL(raw);if(u.hostname==="youtu.be")id=u.pathname.slice(1).split("/")[0];else if(/(^|\.)youtube\.com$/i.test(u.hostname)){const pathMatch=u.pathname.match(/\/(?:embed|shorts|live)\/([^/?]+)/);id=u.searchParams.get("v")||(pathMatch&&pathMatch[1])||""}}catch(_){}
    if(!/^[A-Za-z0-9_-]{11}$/.test(id)){sourceStatus.textContent="رابط YouTube غير صالح. استخدم رابط فيديو عادي أو Shorts.";return}
    chooseSource({title:"فيديو YouTube",source_url:"https://www.youtube-nocookie.com/embed/"+id},"youtube");
   };
