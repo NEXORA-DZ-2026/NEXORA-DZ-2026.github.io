@@ -242,6 +242,17 @@ body.dark .quick-dot{border-color:#202a3a}
 .nx-music-status{padding:12px;text-align:center;color:var(--muted)}
 @media(max-width:480px){.nx-music-search{width:100%}.nx-music-search .primary{white-space:nowrap}}
 
+
+/* NEXORA music nested covers */
+.nx-music-cover-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}
+.nx-music-cover{min-height:104px;padding:16px 12px;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,var(--card),var(--bg));color:var(--text);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:8px;text-align:right;cursor:pointer;box-shadow:0 3px 12px #0000000a}
+.nx-music-cover strong{font-size:15px}.nx-music-cover span{font-size:11px;color:var(--muted);line-height:1.6}
+.nx-music-category-panel{border:1px solid var(--line);border-radius:15px;padding:12px;margin:12px 0;background:var(--card)}
+.nx-music-category-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.nx-music-category-head strong{font-size:17px}
+.nx-music-admin-body{margin-top:12px}.nx-music-admin-body>.nx-music-admin{margin:10px 0}
+@media(max-width:420px){.nx-music-cover-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-music-cover{min-height:96px}}
+
 /* NEXORA music library */
 .nx-music-tabs{display:flex;gap:7px;overflow-x:auto;padding:8px 0;margin:5px 0}
 .nx-music-tabs button{white-space:nowrap;border:1px solid var(--line);border-radius:20px;padding:8px 13px;background:var(--card);color:var(--text)}
@@ -1599,14 +1610,20 @@ async function renderJamendoMusic(box,onSelect=null){
  const head=document.createElement("div");head.className="nx-music-head";
  const intro=document.createElement("div");intro.innerHTML="<strong>مكتبة موسيقى NEXORA</strong><div class='muted'>اكتشف المقاطع واستمع إليها واختر موسيقى لقصتك.</div>";
  const search=document.createElement("input");search.className="field";search.type="search";search.placeholder="ابحث عن أغنية أو فنان...";
- const tabs=document.createElement("div");tabs.className="nx-music-tabs";
+ const tabs=document.createElement("div");tabs.className="nx-music-cover-grid";
+ const categoryPanel=document.createElement("section");categoryPanel.className="nx-music-category-panel hidden";
+ const categoryHead=document.createElement("div");categoryHead.className="nx-music-category-head";
+ const categoryBack=document.createElement("button");categoryBack.type="button";categoryBack.className="secondary";categoryBack.textContent="← رجوع إلى أغلفة المكتبة";
+ const categoryTitle=document.createElement("strong");categoryTitle.textContent="الأغاني";
+ categoryHead.append(categoryBack,categoryTitle);
  const categories=[["for-you","لك"],["new","جديد تلقائياً"],["trending","رائج"],["old","قديم"],["algerian","جزائري"],["arabic","عربي"],["global","عالمي"],["quran","القرآن الكريم"],["duaa","الأدعية"]];
- let active="for-you", localTracks=[], jamendoTracks=[];
+ let active="for-you", localTracks=[], jamendoTracks=[],categoryOpened=false;
  const status=document.createElement("div");status.className="nx-music-status";
  const results=document.createElement("div");results.className="nx-music-results";
  const admin=document.createElement("section");admin.className="nx-music-admin";
  const note=document.createElement("div");note.className="nx-music-note";note.textContent="تُحدّث الأغاني الجديدة تلقائياً من Jamendo عند فتح المكتبة. فيديوهات YouTube تُعرض من مصدرها الرسمي دون تنزيل الصوت. القرآن والأدعية يضيفهما المالك أو الموظف المفوّض إلى المكتبة.";
- head.append(intro,search);wrap.append(head,tabs,status,results,note);box.append(wrap);
+ head.append(intro,search);categoryPanel.append(categoryHead,status,results);wrap.append(head,tabs,categoryPanel,note);box.append(wrap);
+ categoryBack.onclick=()=>{categoryOpened=false;categoryPanel.classList.add("hidden");tabs.classList.remove("hidden");search.value="";};
  const NEXORA_MUSIC_OWNER_ID="3ec455f7-810c-42db-a51c-534393ba2856";
  const isOwner=!!(currentUser&&currentUser.id===NEXORA_MUSIC_OWNER_ID);
  let isAdmin=isOwner;
@@ -1649,6 +1666,7 @@ async function renderJamendoMusic(box,onSelect=null){
   return rows;
  }
  async function render(){
+  if(!categoryOpened)return;
   results.innerHTML="";status.textContent="جارٍ تحميل المقاطع...";
   const local=filteredLocal();
   local.forEach(t=>results.append(trackCard(t,true)));
@@ -1797,7 +1815,7 @@ async function renderJamendoMusic(box,onSelect=null){
   };
   details.append(selectedSource,title,artist,category,state,coverUrl,save,back,adminStatus);
   if(isOwner){
-   const staffPanel=document.createElement("section");staffPanel.className="nx-music-admin";
+   const staffPanel=document.createElement("section");staffPanel.className="nx-music-admin";staffPanel.dataset.musicSection="staff";
    const staffTitle=document.createElement("strong");staffTitle.textContent="إدارة صلاحيات الموظفين";
    const staffHint=document.createElement("div");staffHint.className="muted";staffHint.textContent="أدخل معرّف حساب الموظف (User ID) لمنحه صلاحية إدارة مكتبة الموسيقى. يمكنك سحبها في أي وقت.";
    const staffId=document.createElement("input");staffId.className="field";staffId.placeholder="معرّف حساب الموظف UUID";staffId.type="text";staffId.autocomplete="off";
@@ -1840,9 +1858,25 @@ async function renderJamendoMusic(box,onSelect=null){
   }else if(permissionCheckError){
    const warning=document.createElement("div");warning.className="muted";warning.textContent="تعذر التحقق من صلاحية إدارة الموسيقى: "+permissionCheckError.message;admin.append(warning);
   }
-  admin.append(adminTitle,add,sourcePanel,details);wrap.append(admin);
+  const staffPanelNode=admin.querySelector('[data-music-section="staff"]');
+  const adminCovers=document.createElement("div");adminCovers.className="nx-music-cover-grid";
+  const adminBody=document.createElement("div");adminBody.className="nx-music-admin-body";
+  const addSection=document.createElement("section");addSection.className="nx-music-admin hidden";
+  const staffSection=document.createElement("section");staffSection.className="nx-music-admin hidden";
+  const addCover=document.createElement("button");addCover.type="button";addCover.className="nx-music-cover";addCover.innerHTML="<strong>＋ إضافة أغنية</strong><span>رفع من الهاتف أو اختيار مصدر</span>";
+  const staffCover=document.createElement("button");staffCover.type="button";staffCover.className="nx-music-cover";staffCover.innerHTML="<strong>👥 صلاحيات الموظفين</strong><span>منح الصلاحية أو سحبها</span>";
+  adminCovers.append(addCover);
+  addSection.append(add,sourcePanel,details);
+  if(staffPanelNode){adminCovers.append(staffCover);staffSection.append(staffPanelNode);}
+  function showAdminSection(section){addSection.classList.toggle("hidden",section!=="add");staffSection.classList.toggle("hidden",section!=="staff");adminCovers.classList.toggle("hidden",!!section);}
+  addCover.onclick=()=>{showAdminSection("add");add.click()};
+  staffCover.onclick=()=>showAdminSection("staff");
+  const adminBack=document.createElement("button");adminBack.type="button";adminBack.className="secondary";adminBack.textContent="← رجوع إلى أغلفة الإدارة";adminBack.onclick=()=>showAdminSection(null);
+  addSection.prepend(adminBack);staffSection.prepend(adminBack.cloneNode(true));
+  staffSection.querySelector("button").onclick=()=>showAdminSection(null);
+  admin.append(adminTitle,adminCovers,adminBody);adminBody.append(addSection,staffSection);wrap.append(admin);
  }
- for(const [value,label] of categories){const b=document.createElement("button");b.type="button";b.textContent=label;b.className=value===active?"active":"";b.onclick=()=>{active=value;tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));render()};tabs.append(b)}
+ for(const [value,label] of categories){const b=document.createElement("button");b.type="button";b.className="nx-music-cover";b.innerHTML="<strong>"+label+"</strong><span>افتح الأغاني والمقاطع داخل هذا القسم</span>";b.onclick=()=>{active=value;categoryOpened=true;categoryTitle.textContent=label;tabs.classList.add("hidden");categoryPanel.classList.remove("hidden");render()};tabs.append(b)}
  search.addEventListener("input",()=>render());
  refresh();
 }
