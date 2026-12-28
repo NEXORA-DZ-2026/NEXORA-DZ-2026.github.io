@@ -3073,5 +3073,36 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
   },true);
 })();
 </script>
+
+<script>
+/* NEXORA phone-signup hardening: capture the tap before other page handlers. */
+(function(){
+  function selectMethod(method){
+    if(typeof window.setNexoraSignupMethod==="function"){
+      window.setNexoraSignupMethod(method);
+    }else{
+      var field=document.getElementById("signupEmail");
+      if(field){
+        field.type=method==="phone"?"tel":"email";
+        field.inputMode=method==="phone"?"tel":"email";
+        field.placeholder=method==="phone"?"رقم الهاتف مع رمز الدولة (+213...)":"البريد الإلكتروني";
+        field.value="";
+      }
+    }
+    var emailBtn=document.getElementById("signupEmailMethod");
+    var phoneBtn=document.getElementById("signupPhoneMethod");
+    if(emailBtn) emailBtn.className=method==="email"?"primary":"secondary";
+    if(phoneBtn) phoneBtn.className=method==="phone"?"primary":"secondary";
+  }
+  document.addEventListener("click",function(event){
+    var phone=event.target && event.target.closest ? event.target.closest("#signupPhoneMethod") : null;
+    var email=event.target && event.target.closest ? event.target.closest("#signupEmailMethod") : null;
+    if(!phone && !email) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    selectMethod(phone?"phone":"email");
+  },true);
+})();
+</script>
 </body>
 </html>
