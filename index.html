@@ -3136,6 +3136,105 @@ if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.se
 })();
 </script>
 <script>
+/* NEXORA isolated signup recovery: handle email and phone signup independently. */
+(function(){
+  function getClient(){
+    if(window.db && window.db.auth) return window.db;
+    if(window.supabase && typeof window.supabase.createClient==="function"){
+      window.db=window.supabase.createClient(
+        "https://axobukkkzamsejlemzhn.supabase.co",
+        "sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS",
+        {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
+      );
+      return window.db;
+    }
+    return null;
+  }
+  function normalizePhone(value){
+    const digits=String(value||"").replace(/\D/g,"");
+    if(/^0[567]\d{8}$/.test(digits)) return "+213"+digits.slice(1);
+    if(/^213[567]\d{8}$/.test(digits)) return "+"+digits;
+    if(/^[567]\d{8}$/.test(digits)) return "+213"+digits;
+    return null;
+  }
+  function message(text){const node=document.getElementById("authMessage");if(node)node.textContent=text;}
+  async function submitSignup(btn){
+    const identifier=(document.getElementById("signupEmail")?.value||"").trim();
+    const password=document.getElementById("signupPassword")?.value||"";
+    const method=document.getElementById("signupPhoneMethod")?.classList.contains("primary")?"phone":"email";
+    if(!identifier){message(method==="phone"?"أدخل رقم الهاتف أولاً.":"أدخل البريد الإلكتروني أولاً.");return;}
+    if(password.length<6){message("كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.");return;}
+    let credentials;
+    if(method==="phone"){
+      const phone=normalizePhone(identifier);
+      if(!phone){message("أدخل رقم هاتف جزائرياً صحيحاً من 10 أرقام يبدأ بـ 05 أو 06 أو 07.");return;}
+      credentials={phone,password,options:{channel:"sms",data:{}}};
+    }else{
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){message("صيغة البريد الإلكتروني غير صحيحة.");return;}
+      credentials={email:identifier,password,options:{data:{},emailRedirectTo:window.location.origin+window.location.pathname}};
+    }
+    const client=getClient();
+    if(!client?.auth?.signUp){message("تعذر تحميل خدمة إنشاء الحساب. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.");return;}
+    btn.disabled=true;message("جارٍ إنشاء الحساب...");
+    try{
+      const {data,error}=await client.auth.signUp(credentials);
+      if(error) throw error;
+      if(!data?.user) throw new Error("لم يرجع خادم الحسابات بيانات المستخدم.");
+      if(data.session){
+        if(typeof window.enterApp!=="function") throw new Error("تم إنشاء الحساب لكن واجهة التطبيق لم تكتمل. أعد تحميل الصفحة وسجّل الدخول.");
+        if(typeof window.nexoraSaveAccount==="function") window.nexoraSaveAccount(identifier,identifier,data.user.id);
+        message("تم إنشاء الحساب، جارٍ فتحه...");
+        await window.enterApp(data.user);
+      }else if(method==="phone"){
+        window.__nexoraPendingPhoneSignup=credentials.phone;
+        document.getElementById("signupForm")?.classList.add("hidden");
+        document.getElementById("loginForm")?.classList.add("hidden");
+        document.getElementById("phoneOtpForm")?.classList.remove("hidden");
+        const info=document.getElementById("phoneOtpInfo");
+        if(info)info.textContent="أدخل رمز التأكيد الذي أرسلناه برسالة SMS إلى "+identifier+".";
+        const otpMessage=document.getElementById("phoneOtpMessage");
+        if(otpMessage)otpMessage.textContent="تم طلب رمز التأكيد. إذا لم يصلك، تحقق من إعدادات مزود SMS.";
+        const code=document.getElementById("phoneOtpCode");if(code){code.value="";code.focus();}
+      }else{
+        message("تم إرسال طلب إنشاء الحساب. افتح رسالة التأكيد في بريدك الإلكتروني، ثم ارجع لتسجيل الدخول.");
+      }
+    }catch(error){
+      console.error("NEXORA isolated signup:",error);
+      message("تعذر إنشاء الحساب: "+(error?.message||"خطأ غير معروف"));
+    }finally{btn.disabled=false;}
+  }
+  document.addEventListener("click",function(event){
+    const btn=event.target?.closest?.("#signupBtn");
+    if(!btn)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    submitSignup(btn);
+  },true);
+  document.addEventListener("click",async function(event){
+    const btn=event.target?.closest?.("#phoneOtpVerifyBtn");
+    if(!btn)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const phone=window.__nexoraPendingPhoneSignup;
+    const token=(document.getElementById("phoneOtpCode")?.value||"").trim();
+    const status=document.getElementById("phoneOtpMessage");
+    if(!phone||!/^\d{6}$/.test(token)){if(status)status.textContent="أدخل رمز التأكيد المكوّن من 6 أرقام.";return;}
+    const client=getClient();
+    if(!client?.auth?.verifyOtp){if(status)status.textContent="خدمة التحقق غير جاهزة. أعد تحميل الصفحة.";return;}
+    btn.disabled=true;if(status)status.textContent="جارٍ التحقق من الرقم...";
+    try{
+      const {data,error}=await client.auth.verifyOtp({phone,token,type:"sms"});
+      if(error)throw error;
+      window.__nexoraPendingPhoneSignup=null;
+      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(phone,phone,data.user?.id);
+      if(typeof window.enterApp!=="function")throw new Error("تم تأكيد الرقم لكن واجهة التطبيق لم تكتمل. أعد تحميل الصفحة وسجّل الدخول.");
+      await window.enterApp(data.user);
+    }catch(error){
+      console.error("NEXORA isolated phone verification:",error);
+      if(status)status.textContent="تعذر تأكيد الرقم: "+(error?.message||"خطأ غير معروف");
+    }finally{btn.disabled=false;}
+  },true);
+})();
+</script>
+<script>
 /* NEXORA password recovery: email link or verified phone OTP. */
 (function(){
  const $=id=>document.getElementById(id);
