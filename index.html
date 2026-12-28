@@ -508,60 +508,48 @@ main{padding-bottom:22px}
 
 
 /* NEXORA navigation row directly under the brand header, grouped in sticky header */
+/* NEXORA premium navigation palette */
 .nav-bar{
-  position:relative!important;
-  top:auto!important;
-  z-index:9!important;
-  width:calc(100% - 24px)!important;
-  max-width:980px!important;
-  margin:8px auto 10px!important;
-  padding:0!important;
-  border:1px solid var(--nx-nav-day-border)!important;
-  border-radius:24px!important;
-  background:var(--nx-nav-day)!important;
-  box-shadow:0 3px 14px #7655df22!important;
+  position:relative!important;top:auto!important;z-index:9!important;
+  width:calc(100% - 24px)!important;max-width:980px!important;
+  margin:8px auto 10px!important;padding:0!important;
+  border:1px solid #8eaaff66!important;border-radius:22px!important;
+  background:linear-gradient(112deg,#101a32 0%,#1d3158 48%,#40356f 100%)!important;
+  box-shadow:0 8px 24px #14254a38,inset 0 1px 0 #ffffff20!important;
   overflow:hidden!important;
 }
 .nav-bar .nav{
-  display:grid!important;
-  grid-template-columns:repeat(7,minmax(0,1fr))!important;
-  width:100%!important;
-  max-width:none!important;
-  margin:0!important;
-  padding:5px!important;
-  gap:0!important;
-  border:0!important;
-  border-radius:24px!important;
-  background:transparent!important;
-  overflow:visible!important;
+  display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;
+  width:100%!important;max-width:none!important;margin:0!important;padding:5px!important;
+  gap:3px!important;border:0!important;border-radius:22px!important;
+  background:transparent!important;overflow:visible!important;
 }
 .nav-bar .nav button{
-  display:grid!important;
-  place-items:center!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:54px!important;
-  height:54px!important;
-  padding:0!important;
-  margin:0!important;
-  border:0!important;
-  border-radius:18px!important;
-  background:transparent!important;
-  font-size:25px!important;
+  position:relative!important;display:grid!important;place-items:center!important;
+  width:100%!important;min-width:0!important;min-height:54px!important;height:54px!important;
+  padding:0!important;margin:0!important;border:1px solid transparent!important;
+  border-radius:16px!important;background:transparent!important;
+  color:#e8efff!important;font-size:25px!important;
+  filter:drop-shadow(0 1px 2px #0005);transition:background .2s ease,transform .2s ease,box-shadow .2s ease!important;
 }
-.nav-bar .nav button+button{
-  border-left:1px solid var(--line)!important;
-  border-radius:0!important;
-}
+.nav-bar .nav button+button{border-left:0!important;border-radius:16px!important}
+.nav-bar .nav button:active{transform:scale(.93)!important}
 .nav-bar .nav button.active{
-  background:#ded2ff!important;
-  color:#6241c8!important;
-  border-bottom:0!important;
-  border-radius:18px!important;
+  background:linear-gradient(145deg,#55e2d0 0%,#31a9df 52%,#6478ef 100%)!important;
+  color:#071c35!important;border:1px solid #b7fff2aa!important;
+  border-radius:16px!important;box-shadow:0 4px 13px #42d9d088,inset 0 1px 0 #ffffffa8!important;
+  filter:none!important;
 }
+.nav-bar .nav button.active:after{
+  content:"";position:absolute;bottom:3px;left:calc(50% - 10px);
+  width:20px;height:3px;border-radius:5px;background:#ffffffd9;
+}
+@media(hover:hover){.nav-bar .nav button:not(.active):hover{background:#ffffff16!important;border-color:#ffffff20!important}}
 @media(max-width:600px){
   .nav-bar{width:calc(100% - 18px)!important;margin:7px auto 9px!important}
-  .nav-bar .nav button{min-height:48px!important;height:48px!important;font-size:23px!important}
+  .nav-bar .nav{padding:4px!important;gap:2px!important}
+  .nav-bar .nav button{min-height:48px!important;height:48px!important;font-size:23px!important;border-radius:14px!important}
+  .nav-bar .nav button.active{border-radius:14px!important}
 }
 
 
