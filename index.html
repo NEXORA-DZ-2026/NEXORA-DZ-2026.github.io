@@ -2604,6 +2604,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    ["member","طلب العضوية","طلب عضوية التاجر ومتابعة حساب التاجر","membership"],
    ["courier","طلب العمل كمندوب ديليفري","التسجيل كمندوب وفتح مجلدات حسابك بعد الموافقة","courierWork"]
   ];
+  if(owner)cards.push(["staff","مالك التطبيق","لوحة إدارة NEXORA Delivery وملفاتها ومجلداتها","admin"]);
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
  }
@@ -2665,7 +2666,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   });
  }
  function nxWrapCurrentPanel(sectionTitle,kind){
-  const blocks=[...body.children].filter(node=>node.classList?.contains("nx-delivery-card")||node.tagName==="FORM"||node.tagName==="SECTION");
+  const blocks=[...body.children].filter(node=>node.classList?.contains("nx-delivery-card")||node.classList?.contains("nx-delivery-home")||node.tagName==="FORM"||node.tagName==="SECTION");
   if(!blocks.length)return;
   const home=document.createElement("div");home.className="nx-delivery-home";
   const intro=document.createElement("div");intro.className="nx-delivery-home-intro";
@@ -2708,7 +2709,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="merchantApply"){await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية تاجر","merchant");return}
   if(next==="courier"){await renderCourierPanel();nxWrapCurrentPanel("حساب المندوب","courier");return}
   if(next==="staff"){await renderStaffPanel();nxWrapCurrentPanel("الموظفون","staff");return}
-  if(next==="admin"){await renderAdminPanel();return}
+  if(next==="admin"){await renderAdminPanel();nxWrapCurrentPanel("مالك التطبيق","staff");return}
  }
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
  const nxBackButton=el("nxDeliveryBack");if(nxBackButton)nxBackButton.onclick=()=>changeTab("home");
