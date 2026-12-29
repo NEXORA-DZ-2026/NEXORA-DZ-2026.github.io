@@ -5649,15 +5649,19 @@ window.nexoraRefreshHome=async function(){
    refreshing=true;
    if(flash){flash.classList.remove("is-flashing");void flash.offsetWidth;flash.classList.add("is-flashing")}
    try{
-     if(activePage==="home"&&typeof window.nexoraRefreshHome==="function"){
-       await window.nexoraRefreshHome();
-     }else{
-       const event=new CustomEvent("nexora:refresh-section",{detail:{page:activePage},cancelable:true});
-       const handled=!document.dispatchEvent(event);
-       if(!handled)window.location.reload();
-     }
-   }catch(error){console.error("NEXORA pull-to-refresh:",error);window.location.reload()}
-   finally{setTimeout(()=>{if(flash)flash.classList.remove("is-flashing");refreshing=false},700)}
+     // Persist the exact section before a full refresh. enterApp() restores it after data reload.
+     let pageToRestore=activePage||"home";
+     try{
+       const saved=sessionStorage.getItem("nexora-last-page");
+       if(pageToRestore==="home"&&saved)pageToRestore=saved;
+       sessionStorage.setItem("nexora-last-page",pageToRestore);
+     }catch(_){}
+     window.location.reload();
+   }catch(error){
+     console.error("NEXORA pull-to-refresh:",error);
+     try{sessionStorage.setItem("nexora-last-page",activePage||"home")}catch(_){}
+     window.location.reload();
+   }
  }
  document.addEventListener("touchstart",event=>{
    if(event.touches.length!==1||!canStart(event.target)){tracking=false;return}
