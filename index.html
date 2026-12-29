@@ -5705,7 +5705,7 @@ window.nexoraRefreshHome=async function(){
   if(!owner())return;
   const config={
    pages:{intro:"مراجعة الصفحات العامة وملفات مسؤولي الصفحات.",metrics:[["الصفحات","nexora_pages"],["متابعو الصفحات","nexora_page_followers"],["مسؤولو الصفحات","nexora_page_admins"]],actions:[["فتح الصفحات","pages"]]},
-   stores:{intro:"متابعة المتاجر والمنتجات والطلبات التجارية من نظام المتاجر الحالي.",metrics:[["المتاجر","nexora_delivery_merchants"],["المنتجات","nexora_marketplace_products"],["الطلبات","nexora_marketplace_orders"]],actions:[["فتح إدارة المتاجر والطلبات","marketplace"]]},
+   stores:{intro:"إدارة عضويات التجار ومراجعة طلبات الانضمام والمنتجات والطلبات التجارية من لوحة المالك المحمية.",metrics:[["المتاجر","nexora_delivery_merchants"],["المنتجات","nexora_marketplace_products"],["الطلبات","nexora_marketplace_orders"]],actions:[["فتح إدارة المتاجر والطلبات","owner-store-admin"],["معاينة واجهة المتاجر","marketplace"]]},
    delivery:{intro:"متابعة الطلبات وطلبات الانضمام والمندوبين والشكاوى وإعدادات الخدمة.",metrics:[["طلبات التوصيل","nexora_delivery_orders"],["طلبات الانضمام","nexora_delivery_applications"],["المندوبون","nexora_delivery_couriers"],["الشكاوى","nexora_delivery_complaints"]],actions:[["فتح لوحة الدليفري","delivery"]]},
    taxi:{intro:"متابعة طلبات الرحلات وطلبات تسجيل السائقين من لوحة التاكسي الحالية.",metrics:[["طلبات الرحلات","nexora_taxi_requests"],["طلبات تسجيل السائقين","nexora_taxi_driver_applications"]],actions:[["فتح لوحة التاكسي","taxi"]]},
    ads:{intro:"إدارة طلبات الترويج والأسعار وإعدادات الإعلانات من شاشة المالك الحالية.",metrics:[["الحملات","nexora_ad_campaigns"],["أنواع التسعير","nexora_ad_pricing"]],actions:[["فتح إدارة الترويج والأسعار","ads"]]},
@@ -5715,7 +5715,7 @@ window.nexoraRefreshHome=async function(){
   const cfg=config[f.id];if(!cfg)return;
   panel.innerHTML='<h3>'+f.icon+' '+f.name+'</h3><p class="nx-owner-note">'+cfg.intro+'</p><div class="nx-owner-grid" id="nxOwnerOpsMetrics"><div class="nx-owner-inner">جارٍ تحميل المؤشرات...</div></div><div class="nx-owner-inner" style="margin-top:12px"><strong>العمليات المتاحة</strong><div id="nxOwnerOpsActions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div></div><p class="nx-owner-note" style="margin-top:10px">الأعداد تُجلب من قاعدة البيانات بحسب سياسات الوصول الحالية. إذا رفضت قاعدة البيانات القراءة فسيظهر سبب التعذر بدلاً من عرض أرقام غير مؤكدة.</p><button type="button" id="nxOwnerOpsRefresh">↻ تحديث المؤشرات</button>';
   const grid=el("nxOwnerOpsMetrics"),actions=el("nxOwnerOpsActions");
-  cfg.actions.forEach(([label,page])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.onclick=()=>{if(!owner())return;showPage(page)};actions.append(b)});
+  cfg.actions.forEach(([label,page])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.onclick=()=>{if(!owner())return;if(f.id==="stores"&&page==="owner-store-admin"){renderNexoraDelivery(panel,"marketplaceAdmin",false);return}showPage(page)};actions.append(b)});
   async function load(){
    grid.innerHTML='<div class="nx-owner-inner">جارٍ تحميل المؤشرات...</div>';
    const results=await Promise.all(cfg.metrics.map(async([label,table])=>{try{const r=await db.from(table).select("*",{count:"exact",head:true});return {label,count:r.count,error:r.error}}catch(e){return {label,error:e}}}));
