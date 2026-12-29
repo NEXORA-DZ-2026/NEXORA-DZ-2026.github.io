@@ -1600,9 +1600,21 @@ async function renderNexoraNewsItem(item,list){
  if(item.title){const title=document.createElement("h3");title.textContent=item.title;title.style.cssText="font-size:17px;line-height:1.6;margin:12px 0 6px";card.append(title)}
  if(item.image_url){const img=document.createElement("img");img.className="post-media";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=item.image_url;img.alt=item.title||"NEXORA";card.append(img)}
  if(item.summary){const summary=document.createElement("p");summary.className="post-content";summary.textContent=item.summary;card.append(summary)}
- 
-  const link=document.createElement("a");link.href=item.article_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="التفاصيل";link.setAttribute("aria-label","عرض تفاصيل الخبر على موقع الناشر");link.style.cssText="display:inline-block;margin:8px 11px 12px;color:var(--blue);font-weight:700;text-decoration:none";card.append(link);
- list.append(card);
+ const read=document.createElement("button");read.type="button";read.className="secondary";read.textContent="اقرأ داخل NEXORA";read.style.cssText="display:inline-block;margin:8px 11px 12px";
+ read.addEventListener("click",()=>{
+  const overlay=document.createElement("div");overlay.className="modal";overlay.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.72)";
+  const panel=document.createElement("article");panel.className="modal-card";panel.style.cssText="width:min(720px,100%);max-height:90dvh;overflow:auto;padding:18px;text-align:right";
+  const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="إغلاق";close.style.cssText="float:left;margin:0 0 12px 10px";
+  close.addEventListener("click",()=>overlay.remove());
+  const heading=document.createElement("h2");heading.textContent=item.title||"من NEXORA";heading.style.cssText="font-size:20px;line-height:1.6;margin:8px 0 14px";
+  panel.append(close,heading);
+  if(item.image_url){const image=document.createElement("img");image.src=item.image_url;image.alt=item.title||"NEXORA";image.loading="lazy";image.referrerPolicy="no-referrer";image.style.cssText="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-bottom:12px";panel.append(image)}
+  const body=document.createElement("p");body.className="post-content";body.textContent=item.summary||"لا يتوفر نص إضافي لهذه المادة حالياً.";body.style.cssText="white-space:pre-wrap;line-height:1.9";panel.append(body);
+  if(item.source_name){const credit=document.createElement("p");credit.className="muted";credit.textContent="الناشر: "+item.source_name+" · تفاصيل المادة المتاحة ضمن NEXORA";credit.style.cssText="font-size:12px;margin-top:16px";panel.append(credit)}
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
+  overlay.append(panel);document.body.append(overlay);
+ });
+ card.append(read);list.append(card);
 }
 async function loadPosts(options={}){
  if(!currentUser)return;
