@@ -5735,6 +5735,38 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
 #app{overscroll-behavior-y:contain!important}
 #homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage,#otherPage{overscroll-behavior-y:contain!important}
 
+
+/* NEXORA unified section-cover system: shared navy / electric-blue / violet identity */
+:root{--blue:#1687f5;--purple:#8748e8;--nx-navy:#07122f;--nx-cyan:#08d8f4;--nx-violet:#8748e8}
+.nx-service-card,.nx-delivery-cover,.nx-delivery-cover-premium,.nx-pages-cover,.nx-market-hub-card,.nxj-folder-cover,.nxj-action,.nx-music-cover{
+ border:1px solid #8bbdff66!important;
+ border-radius:20px!important;
+ box-shadow:0 12px 28px #07122f22, inset 0 1px 0 #ffffff25!important;
+}
+.nx-pages-explore,.nx-pages-create,.nx-pages-mine,
+.nx-market-hub-browse,.nx-market-hub-register,.nx-market-hub-manage,.nx-market-hub-orders,.nx-market-hub-admin,
+.nxj-seeker-cover,.nxj-employer-cover,.nxj-action.seek,.nxj-action.hire,
+.nxj-folder-cover,.nx-music-cover{
+ background:linear-gradient(128deg,#07122f 0%,#164c91 48%,#6537a9 100%)!important;
+ color:#fff!important;
+}
+.nx-pages-cover:before,.nx-market-hub-card:before{border-color:#8eeeff55!important;box-shadow:0 0 0 22px #ffffff10,0 0 0 46px #ffffff08!important}
+.nx-pages-cover small,.nx-market-hub-card small,.nxj-folder-cover small,.nxj-action small{color:#e7f3ff!important}
+.nx-pages-art i,.nx-market-hub-icon,.nxj-folder-art i{background:linear-gradient(140deg,#ffffff35,#19c9f322)!important;border:1px solid #b8eaff55}
+.nx-service-art{background:linear-gradient(140deg,#0b1a3d,#174b8b 58%,#6537a9)!important}
+.nx-service-caption{background:linear-gradient(105deg,#07122f,#164c91 58%,#6537a9)!important}
+.nx-service-card.membership .nx-service-caption{background:linear-gradient(105deg,#07122f,#164c91 58%,#6537a9)!important;color:#fff!important}
+.nx-delivery-cover,.nx-delivery-cover-premium{border-color:#8bbdff88!important}
+.nx-delivery-cover-shade{background:linear-gradient(180deg,#07122f08 30%,#07122f38 62%,#07122fe8 100%)!important}
+.nx-delivery-cover-title{font-size:12px!important;font-weight:750!important;letter-spacing:.1px}
+.nx-music-cover{color:#fff!important}
+.nx-music-cover span{color:#e2edff!important}
+.nxj-action{background:linear-gradient(128deg,#07122f,#164c91 55%,#6537a9)!important}
+.nxj-action .art{filter:drop-shadow(0 4px 8px #0008)}
+@media(hover:hover){
+ .nx-service-card:hover,.nx-delivery-cover:hover,.nx-delivery-cover-premium:hover,.nx-pages-cover:hover,.nx-market-hub-card:hover,.nxj-folder-cover:hover,.nxj-action:hover,.nx-music-cover:hover{transform:translateY(-2px);box-shadow:0 16px 34px #07122f35,inset 0 1px 0 #ffffff35!important}
+}
+
 </style>
 <script>
 (function(){
