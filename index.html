@@ -5408,6 +5408,29 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     return data;
   }
 
+  window.nexoraLoadSignupVerificationNotice=async function(){
+    const status=document.getElementById("nxSignupVerificationStatus");
+    try{
+      const userId=window.__nxVerificationUserId;
+      const {data,error}=await window.db.from("notifications").select("content")
+        .eq("user_id",userId).eq("type","account_verification_code")
+        .order("created_at",{ascending:false}).limit(1).maybeSingle();
+      if(error)throw error;
+      const match=String(data?.content||"").match(/\d{6}/);
+      if(match){
+        const field=document.getElementById("nxSignupVerificationCode");
+        if(field)field.value=match[0];
+        if(status)status.textContent="وصلك إشعار تأكيد داخل NEXORA. رمزك هو: "+match[0]+" — أدخله لتأكيد الحساب.";
+        return true;
+      }
+      if(status)status.textContent="لم يصل إشعار الرمز بعد. أعد المحاولة بعد لحظات.";
+      return false;
+    }catch(error){
+      if(status)status.textContent=error?.message||"تعذر تحميل إشعار التأكيد.";
+      return false;
+    }
+  };
+
   function showVerificationPanel(){
     let panel=document.getElementById("nxSignupVerificationPanel");
     if(panel)return panel;
@@ -5419,12 +5442,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     panel.querySelector("#nxSignupOpenNotices").onclick=async()=>{
       const status=panel.querySelector("#nxSignupVerificationStatus");
       status.textContent="جارٍ جلب إشعار التأكيد...";
-      try{
-        const {data,error}=await window.db.from("notifications").select("content").eq("user_id",window.__nxVerificationUserId).eq("type","account_verification_code").order("created_at",{ascending:false}).limit(1).maybeSingle();
-        if(error)throw error;
-        const match=String(data?.content||"").match(/\d{6}/);
-        status.textContent=match?"رمز التأكيد الخاص بك هو: "+match[0]+" — أدخله أعلاه.":"لم نعثر على إشعار بعد. اضغط إعادة الإرسال.";
-      }catch(error){status.textContent=error?.message||"تعذر تحميل إشعار التأكيد."}
+      await window.nexoraLoadSignupVerificationNotice();
     };
     panel.querySelector("#nxSignupVerifyButton").onclick=async()=>{
       const button=panel.querySelector("#nxSignupVerifyButton"),status=panel.querySelector("#nxSignupVerificationStatus");
@@ -5443,7 +5461,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     panel.querySelector("#nxSignupResendButton").onclick=async()=>{
       const button=panel.querySelector("#nxSignupResendButton"),status=panel.querySelector("#nxSignupVerificationStatus");
       button.disabled=true;status.textContent="جارٍ طلب رمز جديد...";
-      try{await invokeVerification("send");status.textContent="تم إنشاء رمز جديد. تحقق من إشعار NEXORA."}
+      try{await invokeVerification("send");await window.nexoraLoadSignupVerificationNotice()}
       catch(error){status.textContent=error?.message||"تعذر إرسال رمز جديد."}
       finally{button.disabled=false}
     };
@@ -5459,9 +5477,12 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       const delivery=await invokeVerification("send");
       const refreshed=await window.db.auth.refreshSession();
       if(refreshed?.error)throw refreshed.error;
-      status.textContent=delivery?.delivery==="push_sent"
-        ?"وصل إشعار NEXORA إلى جهازك ويحتوي على رمز التأكيد. أدخله لإكمال التسجيل."
-        :"تم حفظ رمز التأكيد داخل إشعارات NEXORA. اضغط «عرض الإشعار داخل NEXORA» لإظهار الرمز.";
+      await window.nexoraLoadSignupVerificationNotice();
+      if(!panel.querySelector("#nxSignupVerificationCode").value){
+        status.textContent=delivery?.delivery==="push_sent"
+          ?"تم إرسال إشعار إلى جهازك، ونجري الآن تحميل إشعار الرمز داخل NEXORA."
+          :"تم حفظ إشعار الرمز داخل NEXORA. اضغط «عرض الإشعار داخل NEXORA» إذا لم يظهر تلقائياً.";
+      }
     }catch(error){
       status.textContent="تعذر إرسال إشعار التأكيد تلقائياً: "+(error?.message||"خطأ غير معروف")+". اضغط «إعادة الإرسال» للمحاولة.";
     }
