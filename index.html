@@ -3122,7 +3122,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const {data:thread,error:threadError}=await db.from("nexora_delivery_conversations").select("id").eq("customer_id",currentUser.id).maybeSingle();
     let conversation=thread;if(!conversation){const {data:newThread,error:newThreadError}=await db.from("nexora_delivery_conversations").insert({customer_id:currentUser.id}).select("id").single();if(newThreadError)throw newThreadError;conversation=newThread}
     const code=order.tracking_code;if(!code)throw new Error("تعذر إنشاء كود تتبع آمن لهذا الطلب. يرجى المحاولة مجدداً.");
-    const {error:messageError}=await db.from("nexora_delivery_messages").insert({conversation_id:conversation.id,order_id:order.id,sender_id:currentUser.id,sender_role:"customer",message:"طلب شراء جديد "+code+" — "+el("nxItem").value.trim()});
+    const {error:messageError}=await db.from("nexora_delivery_messages").insert({conversation_id:conversation.id,order_id:order.id,sender_id:currentUser.id,sender_role:"customer",message:(service==="purchase"?"طلب شراء جديد ":service==="transport"?"طلب نقل غرض جديد ":"طلب إرسال طرد جديد ")+code+" — "+el("nxItem").value.trim()});
     if(messageError)throw messageError;
     msg.textContent="تم استلام طلبك بنجاح من NEXORA. رقم الطلب: "+code+" — ستصلك تحديثات عند انتقاله بين مراحل التنفيذ.";
     el("nxDeliveryOrderForm").reset();customerCoords=null;purchaseCoords=null;selectedProducts.clear();renderProductChoices();updateProductSummary();toggleService();
