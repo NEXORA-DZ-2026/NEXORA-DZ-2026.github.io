@@ -1269,16 +1269,21 @@ async function renderPost(post,list,isDetail=false){
  const openAuthorProfile=e=>{if(e){e.preventDefault();e.stopPropagation()}if(post.user_id)openMemberProfile(post.user_id);else alert("تعذر تحديد صاحب المنشور.")};av.addEventListener("click",openAuthorProfile);name.addEventListener("click",openAuthorProfile);name.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){openAuthorProfile(e)}};av.onkeydown=name.onkeydown;
  date.className="muted";date.textContent=post.created_at?nexoraFormatDate(post.created_at,{dateStyle:"medium",timeStyle:"short"}):"";
  info.append(name,date);head.append(av,info);
- if(post.user_id===currentUser.id){
+ {
   const menuWrap=document.createElement("div");menuWrap.className="post-menu-wrap";
   const menuBtn=document.createElement("button");menuBtn.type="button";menuBtn.className="post-menu-trigger";menuBtn.textContent="⋮";menuBtn.title="خيارات المنشور";
   const menu=document.createElement("div");menu.className="post-menu hidden";
-  const edit=document.createElement("button");edit.textContent="✏️ تعديل المنشور";edit.onclick=async()=>{menu.classList.add("hidden");const next=prompt("عدّل نص المنشور:",post.content||"");if(next===null)return;const {error}=await db.from("posts").update({content:next.trim()}).eq("id",post.id).eq("user_id",currentUser.id);if(error){alert("تعذر تعديل المنشور: "+error.message);return}post.content=next.trim();await loadPosts()};
-  const visibility=document.createElement("button");visibility.textContent="👁 من يمكنه رؤية المنشور؟";visibility.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"visibility")};
-  const download=document.createElement("button");download.textContent="⬇ من يمكنه حفظ الصورة أو الفيديو؟";download.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"download_permission")};
-  const sharing=document.createElement("button");sharing.textContent="↗ من يمكنه مشاركة منشوري؟";sharing.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"share_permission")};
-  const del=document.createElement("button");del.textContent="🗑 حذف المنشور";del.className="post-menu-danger";del.onclick=()=>deletePost(post.id);
-  menu.append(edit,visibility,download,sharing,del);menuBtn.onclick=e=>{e.stopPropagation();menu.classList.toggle("hidden")};menuWrap.append(menuBtn,menu);head.append(menuWrap);
+  const copy=document.createElement("button");copy.textContent="📋 نسخ";copy.onclick=async()=>{menu.classList.add("hidden");const textToCopy=String(post.content||"").trim();if(!textToCopy){alert("لا يوجد نص في هذا المنشور لنسخه.");return}try{await navigator.clipboard.writeText(textToCopy);alert("تم نسخ نص المنشور.");}catch(_){const field=document.createElement("textarea");field.value=textToCopy;field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();try{document.execCommand("copy");alert("تم نسخ نص المنشور.");}catch(e){prompt("انسخ نص المنشور:",textToCopy)}field.remove()}};
+  menu.append(copy);
+  if(post.user_id===currentUser.id){
+   const edit=document.createElement("button");edit.textContent="✏️ تعديل المنشور";edit.onclick=async()=>{menu.classList.add("hidden");const next=prompt("عدّل نص المنشور:",post.content||"");if(next===null)return;const {error}=await db.from("posts").update({content:next.trim()}).eq("id",post.id).eq("user_id",currentUser.id);if(error){alert("تعذر تعديل المنشور: "+error.message);return}post.content=next.trim();await loadPosts()};
+   const visibility=document.createElement("button");visibility.textContent="👁 من يمكنه رؤية المنشور؟";visibility.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"visibility")};
+   const download=document.createElement("button");download.textContent="⬇ من يمكنه حفظ الصورة أو الفيديو؟";download.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"download_permission")};
+   const sharing=document.createElement("button");sharing.textContent="↗ من يمكنه مشاركة منشوري؟";sharing.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"share_permission")};
+   const del=document.createElement("button");del.textContent="🗑 حذف المنشور";del.className="post-menu-danger";del.onclick=()=>deletePost(post.id);
+   menu.append(edit,visibility,download,sharing,del);
+  }
+  menuBtn.onclick=e=>{e.stopPropagation();menu.classList.toggle("hidden")};menuWrap.append(menuBtn,menu);head.append(menuWrap);
  }
  card.append(head);
  if(post.content){const c=document.createElement("div");c.className="post-content";c.textContent=post.content;card.append(c)}
