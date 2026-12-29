@@ -1702,6 +1702,7 @@ async function renderJamendoMusic(box,onSelect=null){
  }
  async function saveTrack(values,id=null){
   const payload={...values,created_by:currentUser.id};
+  if(!id){const kind=payload.source_type||"audio";const {data:last,error:lastError}=await db.from("music_library").select("sort_order").eq("source_type",kind).order("sort_order",{ascending:false}).limit(1).maybeSingle();if(lastError)throw lastError;payload.sort_order=(last?.sort_order??0)+1;}
   const result=id?await db.from("music_library").update(payload).eq("id",id):await db.from("music_library").insert(payload);
   if(result.error)throw result.error;
   await refresh();
