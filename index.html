@@ -5456,7 +5456,9 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     const status=panel.querySelector("#nxSignupVerificationStatus");
     try{
       await invokeVerification("send");
-      status.textContent="تم إرسال إشعار برمز التأكيد إلى جهازك. يمكنك أيضاً العثور عليه في صفحة الإشعارات داخل NEXORA.";
+      const refreshed=await window.db.auth.refreshSession();
+      if(refreshed?.error)throw refreshed.error;
+      status.textContent="تم إرسال رمز التأكيد. أدخله لإكمال تأكيد حسابك، ويمكنك العثور عليه أيضاً في إشعارات NEXORA.";
     }catch(error){
       status.textContent="تعذر إرسال إشعار التأكيد تلقائياً: "+(error?.message||"خطأ غير معروف")+". اضغط «إعادة الإرسال» للمحاولة.";
     }
