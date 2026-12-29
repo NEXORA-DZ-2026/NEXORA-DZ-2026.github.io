@@ -3030,6 +3030,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   el("nxGetCustomerLocation").onclick=()=>getLocation("customer");
   el("nxGetPurchaseLocation").onclick=()=>getLocation("purchase");
   el("nxGetRecipientLocation").onclick=()=>getLocation("recipient");
+  getLocation("customer");
   const purchaseCatalog=[
    {id:"vegetables",label:"الخضراوات",icon:"🥬",kind:"shop",items:[["🥔","بطاطا","kg"],["🍅","طماطم","kg"],["🧅","بصل","kg"],["🥕","جزر","kg"],["🥒","خيار","kg"],["🫑","فلفل","kg"],["🥬","خس","kg"],["🧄","ثوم","kg"],["🍆","باذنجان","kg"],["🥦","بروكلي","kg"],["🌽","ذرة","kg"],["🥗","خضراوات متنوعة","kg"]]},
    {id:"fruits",label:"الفواكه",icon:"🍎",kind:"shop",items:[["🍎","تفاح","kg"],["🍌","موز","kg"],["🍊","برتقال","kg"],["🍇","عنب","kg"],["🍉","دلاع","kg"],["🍐","إجاص","kg"],["🍓","فراولة","kg"],["🍑","خوخ","kg"],["🍋","ليمون","kg"],["🥝","كيوي","kg"],["🥭","مانجو","kg"],["🍍","أناناس","piece"]]},
