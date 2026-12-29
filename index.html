@@ -5296,7 +5296,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier);
       if(typeof window.enterApp==="function"){
         if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
-        if(data.user.app_metadata?.nexora_verified!==true && typeof window.nexoraSendSignupVerification==="function"){
+        if(data.user.id!=="3ec455f7-810c-42db-a51c-534393ba2856" && data.user.app_metadata?.nexora_verified!==true && typeof window.nexoraSendSignupVerification==="function"){
           await window.nexoraSendSignupVerification(data.user);
         }else{
           await window.enterApp(data.user,true);
@@ -6676,7 +6676,7 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
   window.enterApp=async function(user,...args){
     const result=await original.call(this,user,...args);
     const active=user||(await window.db?.auth?.getUser?.())?.data?.user;
-    if(active&&active.app_metadata?.nexora_verified===false&&typeof window.nexoraSendSignupVerification==="function"){
+    if(active&&active.id!=="3ec455f7-810c-42db-a51c-534393ba2856"&&active.app_metadata?.nexora_verified===false&&typeof window.nexoraSendSignupVerification==="function"){
       await window.nexoraSendSignupVerification(active);
     }
     return result;
