@@ -3614,6 +3614,22 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    }
   }
   body.append(aqdiliVault);
+  const senderCashDue=(orders||[]).filter(o=>o.payment_method==="cash_on_delivery"&&o.payment_status!=="paid"&&["new","under_review","accepted","assigned"].includes(o.status)&&(details||[]).some(d=>d.order_id===o.id&&d.delivery_fee_payer==="sender"));
+  if(senderCashDue.length){
+   const senderCashCard=document.createElement("div");senderCashCard.className="nx-delivery-card";
+   const senderCashTitle=document.createElement("h3");senderCashTitle.textContent="تحصيل رسوم الطرود نقداً من المرسل";senderCashCard.append(senderCashTitle);
+   const senderCashHint=document.createElement("p");senderCashHint.className="nx-muted";senderCashHint.textContent="تظهر هنا الطرود التي اختار مرسلوها دفع رسوم التوصيل نقداً عند تسليم الطرد إلى إدارة NEXORA.";senderCashCard.append(senderCashHint);
+   for(const order of senderCashDue){
+    const detail=(details||[]).find(d=>d.order_id===order.id)||{};
+    const item=document.createElement("div");item.className="nx-event";
+    const title=document.createElement("strong");title.textContent=(order.tracking_code||nxDeliveryCode(order.id))+" — "+(detail.customer_name||"المرسل");item.append(title);
+    const amount=document.createElement("p");amount.textContent="المبلغ المطلوب: "+nexoraFormatNumber(order.service_fee??order.price??0)+" دج";item.append(amount);
+    const confirmCash=document.createElement("button");confirmCash.className="primary";confirmCash.textContent="تأكيد استلام المبلغ من المرسل";
+    confirmCash.onclick=async()=>{if(!confirm("هل استلمت إدارة NEXORA رسوم التوصيل نقداً من المرسل فعلياً؟"))return;confirmCash.disabled=true;const {error}=await db.rpc("nexora_owner_confirm_sender_cash_payment",{p_order_id:order.id});if(error){alert("تعذر تأكيد الدفع: "+error.message);confirmCash.disabled=false}else renderAdminPanel()};
+    item.append(confirmCash);senderCashCard.append(item);
+   }
+   body.append(senderCashCard);
+  }
   const returnOrders=(orders||[]).filter(o=>["customer_refused","return_requested","return_in_progress"].includes(o.status));
   if(returnOrders.length){
    const returnEvents=await db.from("nexora_delivery_events").select("order_id,created_at,details").in("order_id",returnOrders.map(o=>o.id)).eq("event_type","return_received_at_office");
