@@ -1704,31 +1704,22 @@ async function renderNexoraNewsItem(item,list,interactionRows=null){
 }
 async function renderNexoraExternalVideo(video,list){
  const card=document.createElement("article");card.className="card post-card nx-external-video";
- card.style.cssText="padding:14px;overflow:hidden";
- const toggle=document.createElement("button");toggle.type="button";toggle.setAttribute("aria-expanded","false");
- toggle.style.cssText="display:flex;align-items:center;gap:10px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:right;cursor:pointer";
+ card.style.cssText="padding:12px;overflow:hidden";
+ const head=document.createElement("div");head.style.cssText="display:flex;align-items:center;gap:10px;margin-bottom:10px";
  const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";avatar.style.flexShrink="0";
- const info=document.createElement("div");info.style.cssText="min-width:0;flex:1";
- const brand=document.createElement("strong");brand.textContent="NEXORA";
- brand.style.cssText="display:block;font-size:13px;margin-bottom:4px";
- const title=document.createElement("div");title.textContent=video.title||"فيديو";
- title.style.cssText="font-weight:700;line-height:1.65;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere";
- const hint=document.createElement("span");hint.textContent="عرض التفاصيل والفيديو";hint.className="muted";hint.style.cssText="display:block;font-size:11px;margin-top:5px";
- info.append(brand,title,hint);toggle.append(avatar,info);
- const indicator=document.createElement("span");indicator.textContent="⌄";indicator.style.cssText="font-size:20px;flex-shrink:0";toggle.append(indicator);
- const details=document.createElement("div");details.hidden=true;details.style.cssText="padding-top:12px";
- const fullTitle=document.createElement("div");fullTitle.textContent=video.title||"فيديو";fullTitle.style.cssText="font-weight:700;line-height:1.7;margin-bottom:8px";
- details.append(fullTitle);
- if(video.description){const description=document.createElement("p");description.textContent=video.description;description.style.cssText="margin:0 0 12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere";details.append(description)}
- const frameWrap=document.createElement("div");frameWrap.style.cssText="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#080d1b";
- const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(video.video_id)+"?rel=0&modestbranding=1&enablejsapi=1";frame.title=video.title||"NEXORA video";frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0";
- frameWrap.append(frame);details.append(frameWrap);
- const muteButton=document.createElement("button");muteButton.type="button";muteButton.textContent="🔊";muteButton.title="كتم الصوت";muteButton.setAttribute("aria-label","كتم الصوت");muteButton.setAttribute("aria-pressed","false");muteButton.style.cssText="margin-top:10px;width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.25);border-radius:50%;background:rgba(10,20,55,.7);color:inherit;font-size:20px;cursor:pointer";
- let isMuted=false;
- muteButton.onclick=()=>{isMuted=!isMuted;frame.contentWindow?.postMessage(JSON.stringify({event:"command",func:isMuted?"mute":"unMute",args:[]}),"https://www.youtube-nocookie.com");muteButton.textContent=isMuted?"🔇":"🔊";muteButton.title=isMuted?"تشغيل الصوت":"كتم الصوت";muteButton.setAttribute("aria-label",muteButton.title);muteButton.setAttribute("aria-pressed",String(isMuted));};
- details.append(muteButton);
- toggle.onclick=()=>{const open=details.hidden;details.hidden=!open;toggle.setAttribute("aria-expanded",String(open));hint.textContent=open?"إخفاء التفاصيل":"عرض التفاصيل والفيديو";indicator.textContent=open?"⌃":"⌄";};
- card.append(toggle,details);list.append(card);
+ const brand=document.createElement("strong");brand.textContent="NEXORA";brand.style.cssText="display:block;font-size:13px";
+ head.append(avatar,brand);
+ const previewButton=document.createElement("button");previewButton.type="button";previewButton.setAttribute("aria-label","مشاهدة الفيديو");
+ previewButton.style.cssText="position:relative;display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;background:#050914;cursor:pointer;aspect-ratio:16/9";
+ const poster=document.createElement("img");poster.alt="";poster.loading="lazy";poster.decoding="async";poster.referrerPolicy="strict-origin-when-cross-origin";poster.src=video.thumbnail_url||"";
+ poster.style.cssText="display:block;width:100%;height:100%;object-fit:cover;background:#050914";
+ if(video.thumbnail_url)previewButton.append(poster);
+ const play=document.createElement("span");play.textContent="▶";play.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;display:grid;place-items:center;padding-left:4px;background:#080d1dcc;border:1px solid #ffffffaa;color:#fff;font-size:23px;box-shadow:0 3px 16px #0008";
+ previewButton.append(play);
+ const caption=document.createElement("div");caption.textContent=video.title||"فيديو";caption.style.cssText="margin:10px 2px 2px;font-weight:700;line-height:1.65;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere";
+ const open=()=>openNexoraReelsViewer([{...video,__nxType:"external-video"}],0);
+ previewButton.onclick=open;
+ card.append(head,previewButton,caption);list.append(card);
 }
 async function loadPosts(options={}){
  if(!currentUser)return;
@@ -1741,7 +1732,7 @@ async function loadPosts(options={}){
   db.from("posts").select("*").order("created_at",{ascending:false}).limit(25),
   db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(20),
   db.from("nexora_external_news_interactions").select("id,user_id,created_at,news_id,nexora_external_news(id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name)").eq("kind","share").order("created_at",{ascending:false}).limit(20),
-  db.from("nexora_external_videos").select("id,video_id,title,description,channel_name,source_name,category,published_at").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).limit(20),
+  db.from("nexora_external_videos").select("id,video_id,title,description,channel_name,source_name,category,thumbnail_url,published_at").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).limit(20),
   db.rpc("nexora_get_active_ads"),
   db.from("nexora_ad_settings").select("adsense_enabled,adsense_client,adsense_slot").eq("id",true).maybeSingle()
  ]);
