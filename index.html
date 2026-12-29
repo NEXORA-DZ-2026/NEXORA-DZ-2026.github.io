@@ -3258,6 +3258,14 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   body.innerHTML='<div class="nx-delivery-card">جارٍ تحميل حساب المندوب...</div>';
   const {data:c,error:courierError}=await db.from("nexora_delivery_couriers").select("*").eq("user_id",currentUser.id).maybeSingle();
   if(courierError||!c){body.textContent=courierError?"تعذر تحميل حساب المندوب: "+courierError.message:"لا يوجد حساب مندوب مفعل لهذا المستخدم.";return}
+  if(c.status!=="active"){
+   if(nxCourierLocationWatch!==null&&navigator.geolocation){navigator.geolocation.clearWatch(nxCourierLocationWatch);nxCourierLocationWatch=null}
+   if(nxCourierLocationHeartbeat!==null){clearInterval(nxCourierLocationHeartbeat);nxCourierLocationHeartbeat=null}
+   body.innerHTML='<div class="nx-delivery-card"><h3>حساب المندوب موقوف</h3><p class="nx-muted">لا يمكنك استلام طلبات أو متابعة عمليات التوصيل حالياً. يمكنك مراسلة إدارة NEXORA للاستفسار عن حالة حسابك.</p></div>';
+   const contact=document.createElement("button");contact.className="primary";contact.textContent="مراسلة إدارة NEXORA";contact.onclick=openDeliveryOwnerChat;body.firstElementChild.append(contact);
+   nxWrapCurrentPanel("حساب المندوب","courier");
+   return;
+  }
   const {data:assignments,error}=await db.from("nexora_delivery_assignments").select("*").eq("courier_id",c.id).order("assigned_at",{ascending:false});
   if(error){body.textContent="تعذر تحميل الطلبات: "+error.message;return}
   const ids=(assignments||[]).map(a=>a.order_id);
