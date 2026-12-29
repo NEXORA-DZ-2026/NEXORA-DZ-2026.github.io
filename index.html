@@ -3333,7 +3333,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const paidMetric=document.createElement("div");paidMetric.className="nx-event";const paidLabel=document.createElement("p");paidLabel.className="nx-muted";paidLabel.textContent="المبلغ الذي استلمته عبر بريدي موب";const paidValue=document.createElement("strong");paidValue.style.fontSize="1.5rem";paidValue.textContent=nexoraFormatNumber(summary.total_paid??0)+" دج";paidMetric.append(paidLabel,paidValue);
     const balanceMetric=document.createElement("div");balanceMetric.className="nx-event";const balanceLabel=document.createElement("p");balanceLabel.className="nx-muted";balanceLabel.textContent="المبلغ المتبقي لك";const balanceValue=document.createElement("strong");balanceValue.style.fontSize="1.5rem";balanceValue.textContent=nexoraFormatNumber(summary.unpaid_balance??0)+" دج";balanceMetric.append(balanceLabel,balanceValue);
     metrics.append(ordersMetric,earningsMetric,paidMetric,balanceMetric);historySection.append(metrics);
-    const historyNote=document.createElement("p");historyNote.className="nx-muted";historyNote.textContent="تظهر هذه البطاقة فقط خلال فترة التصريح الذي يمنحه لك مالك NEXORA. تعرض المستحقات الإجمالية، والمبالغ التي وصلتك عبر بريدي موب، والمتبقي لك."historySection.append(historyNote);
+    const historyNote=document.createElement("p");historyNote.className="nx-muted";historyNote.textContent="تظهر هذه البطاقة فقط خلال فترة التصريح الذي يمنحه لك مالك NEXORA. تعرض المستحقات الإجمالية، والمبالغ التي وصلتك عبر بريدي موب، والمتبقي لك.";historySection.append(historyNote);
     body.append(historySection);
    }
   }
