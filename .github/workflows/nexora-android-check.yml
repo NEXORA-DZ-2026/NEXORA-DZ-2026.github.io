@@ -9,6 +9,7 @@ on:
       - "manifest.json"
       - "index.html"
       - "icon.svg"
+      - "sw.js"
       - ".github/workflows/nexora-android-check.yml"
 
 permissions:
@@ -31,7 +32,7 @@ jobs:
       - name: Validate hosted NEXORA PWA
         run: |
           node --input-type=module <<'NODE'
-          const base = "https://alaeddinelassoui-sketch.github.io/";
+          const base = "https://nexora-dz-2026.github.io/";
           const page = await fetch(base);
           if (!page.ok) throw new Error(`Homepage returned HTTP ${page.status}`);
           const html = await page.text();
