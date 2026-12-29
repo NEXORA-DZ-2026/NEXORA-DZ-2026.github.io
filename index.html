@@ -5267,7 +5267,33 @@ async function renderStoryAt(stories,uid,storyOwnerName="عضو"){
  }else if(s.caption){
   const overlay=document.createElement("div");overlay.className="story-caption-overlay viewer-caption";overlay.textContent=s.caption;const pos=s.caption_position&&typeof s.caption_position==="object"?s.caption_position:{x:50,y:50};overlay.style.left=(Number(pos.x)||50)+"%";overlay.style.top=(Number(pos.y)||50)+"%";media.append(overlay)
  }
- media.addEventListener("contextmenu",e=>e.preventDefault());media.querySelectorAll("img,video").forEach(node=>{node.addEventListener("contextmenu",e=>e.preventDefault());node.draggable=false});viewer.append(media);
+ media.addEventListener("contextmenu",e=>e.preventDefault());media.querySelectorAll("img,video").forEach(node=>{node.addEventListener("contextmenu",e=>e.preventDefault());node.draggable=false});
+ const storyHeartStyle=document.createElement("style");storyHeartStyle.textContent="@keyframes nx-story-heart-pop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}25%{transform:translate(-50%,-50%) scale(1.2);opacity:1}70%{transform:translate(-50%,-60%) scale(1);opacity:1}100%{transform:translate(-50%,-85%) scale(.8);opacity:0}}";viewer.append(storyHeartStyle);
+ let lastStoryTap=0,lastStoryX=0,lastStoryY=0,storyHeartBusy=false;
+ const showStoryHeart=async(x,y)=>{
+  if(storyHeartBusy||uid===currentUser.id)return;storyHeartBusy=true;
+  const heart=document.createElement("div");heart.textContent="❤️";heart.setAttribute("aria-hidden","true");
+  heart.style.cssText="position:absolute;z-index:12;left:"+x+"px;top:"+y+"px;transform:translate(-50%,-50%);font-size:78px;line-height:1;pointer-events:none;filter:drop-shadow(0 4px 10px #0008);animation:nx-story-heart-pop .85s ease-out forwards";
+  media.append(heart);setTimeout(()=>heart.remove(),900);
+  try{
+   const existing=await db.from("story_reactions").select("emoji").eq("story_id",s.id).eq("user_id",currentUser.id).eq("emoji","❤️").limit(1);
+   if(existing.error)throw existing.error;
+   if(!existing.data?.length){
+    const result=await db.from("story_reactions").insert({story_id:s.id,user_id:currentUser.id,emoji:"❤️"});
+    if(result.error)throw result.error;
+   }
+   nexoraPlaySound("emoji");
+  }catch(error){console.error("NEXORA story heart:",error);alert("تعذر تسجيل الإعجاب بالقصة. حاول مرة أخرى.")}
+  finally{storyHeartBusy=false}
+ };
+ media.addEventListener("pointerup",e=>{
+  if(!e.target.closest("img,video"))return;
+  const now=Date.now(),rect=media.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+  if(now-lastStoryTap<330&&Math.hypot(x-lastStoryX,y-lastStoryY)<72){lastStoryTap=0;showStoryHeart(x,y)}
+  else{lastStoryTap=now;lastStoryX=x;lastStoryY=y}
+ });
+ media.addEventListener("dblclick",e=>{if(e.target.closest("img,video")){const rect=media.getBoundingClientRect();showStoryHeart(e.clientX-rect.left,e.clientY-rect.top)}});
+ viewer.append(media);
  if(audioUrl){const audioWrap=document.createElement("div");audioWrap.className="nx-story-audio";const label=document.createElement("span");label.textContent="♫ موسيقى القصة · الحد الأقصى 1:30";const audio=document.createElement("audio");audio.src=audioUrl;audio.controls=true;audio.preload="metadata";audio.muted=storyViewerMuted;
   // موسيقى القصص لا تتجاوز 90 ثانية حتى لو كان الملف الأصلي أطول.
   const storyMusicLimit=90;
