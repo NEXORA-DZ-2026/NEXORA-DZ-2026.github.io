@@ -974,6 +974,13 @@ body.dark:before{background:linear-gradient(145deg,#252746,#191d35 55%,#171a30)}
 body.dark #homePage .composer-card,body.dark #homePage #postsList>.post-card{background:#22263b!important;border-color:#383e5b!important}
 body.dark #homePage .composer-prompt{background:#2a3049!important;border-color:#424b70!important}
 
+
+/* Restore original story/live card dimensions; keep approved home color treatment */
+#homePage .story-row{min-height:0!important;gap:6px!important;padding:0!important}
+#homePage .story-row .story{flex:0 0 76px!important;width:76px!important;min-width:76px!important;height:88px!important;min-height:88px!important;font-size:14px!important}
+#homePage .story-row .story.add,#homePage .story-row .story.live-story{border-radius:18px!important}
+@media(max-width:600px){#homePage .story-row{min-height:0!important;gap:6px!important;padding:0!important}#homePage .story-row .story{flex:0 0 76px!important;width:76px!important;min-width:76px!important;height:88px!important;min-height:88px!important}}
+
 </style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#073b31,#087f5b 58%,#2a9d78);color:#fff;box-shadow:0 12px 30px #087f5b22}
