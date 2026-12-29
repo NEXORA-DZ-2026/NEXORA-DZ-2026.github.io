@@ -57,7 +57,7 @@ async function track(){
  if(!row){message.className="error";message.textContent="لم نعثر على طرد بهذا الكود. تحقق من الكود وحاول مجدداً.";return}
  if(row.tracking_disabled){message.textContent="تم التسليم نهائياً. أُغلقت صلاحية هذا الكود للتتبع؛ يمكنك متابعة سجل الطلب من حسابك في NEXORA.";return}
  document.getElementById("resultCode").textContent=row.tracking_code||value;
- document.getElementById("resultStatus").textContent=labels[isNx?row.status:row.order_status]||"حالة الطلب قيد التحديث";
+ document.getElementById("resultStatus").textContent=labels[row.status||row.order_status]||"حالة الطلب قيد التحديث";
  const date=row.updated_at||row.created_at;
  document.getElementById("resultDate").textContent=date?"آخر تحديث: "+new Date(date).toLocaleString("ar-DZ",{dateStyle:"medium",timeStyle:"short"}):"";
  const paymentBox=document.getElementById("paymentBox"),paymentInfo=document.getElementById("paymentInfo");
