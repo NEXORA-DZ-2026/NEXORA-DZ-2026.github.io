@@ -3264,20 +3264,21 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   }
   const {data:assignments,error}=await db.from("nexora_delivery_assignments").select("*").eq("courier_id",c.id).order("assigned_at",{ascending:false});
   if(error){body.textContent="تعذر تحميل الطلبات: "+error.message;return}
-  const ids=(assignments||[]).map(a=>a.order_id);
+  const visibleAssignments=(assignments||[]).filter(a=>!["cancelled","reassigned","declined"].includes(a.status));
+  const ids=visibleAssignments.map(a=>a.order_id);
   const [{data:orders,error:ordersError},{data:deliveryEvents,error:eventsError},{data:courierLocation,error:locationError}]=await Promise.all([
    ids.length?db.from("nexora_delivery_orders").select("*").in("id",ids):Promise.resolve({data:[],error:null}),
    ids.length?db.from("nexora_delivery_events").select("order_id,event_type,created_at").eq("courier_id",c.id).in("order_id",ids):Promise.resolve({data:[],error:null}),
    db.from("nexora_delivery_courier_locations").select("latitude,longitude").eq("courier_id",c.id).maybeSingle()
   ]);
   if(ordersError||eventsError){body.textContent="تعذر تحميل الطلبات: "+(ordersError||eventsError).message;return}
-  const acceptedOrderIds=(orders||[]).filter(o=>o.status!=="assigned").map(o=>o.id);
+  const acceptedOrderIds=visibleAssignments.filter(a=>a.status!=="assigned"&&!["cancelled","reassigned","declined"].includes(a.status)).map(a=>a.order_id);
   const {data:details,error:detailsError}=acceptedOrderIds.length?await db.rpc("nexora_courier_get_assigned_order_details",{p_order_ids:acceptedOrderIds}):{data:[],error:null};
   if(detailsError){body.textContent="تعذر تحميل تفاصيل الطلبات المقبولة: "+detailsError.message;return}
   const courierEvents=deliveryEvents||[];
   const courierCoords=courierLocation&&Number.isFinite(Number(courierLocation.latitude))&&Number.isFinite(Number(courierLocation.longitude))?{lat:Number(courierLocation.latitude),lng:Number(courierLocation.longitude)}:null;
   const priority={assigned:0,accepted:1,picked_up:1,purchased:2,in_transit:3,delivery_reported:4,return_requested:5,return_in_progress:6,delivered:7,returned:8,cancelled:9,reassigned:9};
-  assignments.sort((x,y)=>{
+  visibleAssignments.sort((x,y)=>{
    const ox=(orders||[]).find(z=>z.id===x.order_id)||{},oy=(orders||[]).find(z=>z.id===y.order_id)||{};
    const px=priority[ox.status]??10,py=priority[oy.status]??10;
    return px-py||new Date(x.assigned_at||0)-new Date(y.assigned_at||0);
@@ -3308,10 +3309,10 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     body.append(historySection);
    }
   }
-  if(!assignments?.length){body.insertAdjacentHTML("beforeend",'<div class="nx-empty">لا توجد طلبات معينة لك حالياً.</div>');return}
-  const activeCount=assignments.filter(a=>!["cancelled","reassigned","returned","delivered"].includes(a.status)).length;
+  if(!visibleAssignments.length){body.insertAdjacentHTML("beforeend",'<div class="nx-empty">لا توجد طلبات معينة لك حالياً.</div>');return}
+  const activeCount=visibleAssignments.filter(a=>!["returned","delivered"].includes(a.status)).length;
   const count=document.createElement("div");count.className="nx-delivery-card";count.innerHTML="<strong>الطلبات التي لم تُغلق بعد: "+activeCount+"</strong><p class=\"nx-muted\">كل طلب له كود مستقل وعنوان تسليم وحالة خاصة به.</p>";body.append(count);
-  for(const a of assignments){
+  for(const a of visibleAssignments){
    const o=(orders||[]).find(x=>x.id===a.order_id)||{},d=(details||[]).find(x=>x.order_id===a.order_id)||{};
    const card=document.createElement("div");card.className="nx-delivery-card";
    const isCancelled=a.status==="cancelled"||a.status==="reassigned";
