@@ -125,6 +125,9 @@ jobs:
               "owner can control courier history visibility": "nexora_owner_set_courier_history_access" in source,
               "pending and suspended merchants can contact management": "addSupportButton();return}" in merchant_application,
               "admin service filter uses database service types": 'value="pickup_delivery">إرسال طرد</option><option value="purchase">شراء غرض</option><option value="transport">نقل غرض</option>' in source,
+              "partial customer orders close through the authorized RPC": 'db.rpc("nexora_customer_cancel_delivery_order"' in order_form and 'db.from("nexora_delivery_orders").delete()' not in order_form,
+              "failed order submissions track uploaded-photo cleanup": "uploadedPhotoPath" in order_form,
+              "internal order references do not imitate public tracking codes": 'function nxDeliveryCode(id){return "ORD-"' in source,
           }
           failed = [name for name, passed in checks.items() if not passed]
           for name, passed in checks.items():
