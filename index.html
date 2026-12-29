@@ -4710,7 +4710,7 @@ window.nexoraRefreshHome=async function(){
 </script>
 
 <script>
-/* Public NEXORA purchase tracking: returns status and milestone timestamps only. */
+/* Public NEXORA delivery tracking: returns status and milestone timestamps only. */
 (function(){
  const modal=document.getElementById("nxPublicTrackingModal");
  const open=document.getElementById("nxOpenPublicTracking");
@@ -4743,11 +4743,13 @@ window.nexoraRefreshHome=async function(){
    if(data.created_at)addLine(status,"تاريخ إنشاء الطلب: "+formatDate(data.created_at),"muted");
    const events=Array.isArray(data.events)?data.events:[];
    const has=type=>events.some(event=>event.event_type===type);
-   const stage1=has("purchased")||["purchased","in_transit","delivery_reported","delivered"].includes(data.status);
+   const firstEvent=data.service_type==="purchase"?"purchased":"picked_up";
+   const firstLabel=data.service_type==="purchase"?"تم شراء طلبك":"تم استلام طردك";
+   const stage1=has(firstEvent)||[firstEvent,"in_transit","delivery_reported","delivered"].includes(data.status);
    const stage2=has("in_transit")||["in_transit","delivery_reported","delivered"].includes(data.status);
    const stage3=has("delivery_reported")||["delivery_reported","delivered"].includes(data.status);
    const stage4=data.status==="delivered"||has("delivered");
-   const stages=[["تم شراء طلبك",stage1,"purchased"],["في الطريق إليك",stage2,"in_transit"],["وصل إلى الموقع المتفق عليه",stage3,"delivery_reported"],["تم التسليم",stage4,"delivered"]];
+   const stages=[[firstLabel,stage1,firstEvent],["في الطريق إليك",stage2,"in_transit"],["وصل إلى الموقع المتفق عليه",stage3,"delivery_reported"],["تم التسليم",stage4,"delivered"]];
    const timeline=document.createElement("div");timeline.className="nx-delivery-card";
    const title=document.createElement("strong");title.textContent="مراحل التتبع";timeline.append(title);
    for(const [label,done,type] of stages){
