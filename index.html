@@ -3272,6 +3272,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="membership"){await renderDeliveryMembership();return}
   if(next==="courierWork"){await renderCourierWorkHome();return}
   if(next==="stores"){await renderMarketplaceStores();return}
+  if(next==="marketOrders"){await renderMarketplaceCustomerOrders();nxWrapCurrentPanel("مشترياتي من المتاجر","receive");return}
   if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxWrapCurrentPanel("إدارة المتاجر والطلبات","merchant");return}
   if(next==="services"){await renderDeliveryServices();return}
   if(next==="aqdili"){await renderAqdiliHome();return}
