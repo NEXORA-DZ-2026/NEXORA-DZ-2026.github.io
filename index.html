@@ -5592,7 +5592,7 @@ window.nexoraRefreshHome=async function(){
 </script>
 <script>
 (function(){
- let activePage="home",startY=0,tracking=false,refreshing=false,hideControlsTimer=null;
+ let activePage="home",startY=0,tracking=false,refreshing=false,hideControlsTimer=null,startTarget=null;
  const app=document.getElementById("app");
  const flash=document.getElementById("nexoraRefreshFlash");
  const bottomControls=document.querySelector(".nx-bottom-controls");
@@ -5661,7 +5661,9 @@ window.nexoraRefreshHome=async function(){
  }
  function canStart(target){
    if(!app||app.classList.contains("hidden")||!currentUser||!target||!target.closest)return false;
-   if(target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,video"))return false;
+   if(target.closest("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,video"))return false;
+   // Allow a drag that begins over post controls/cards; the vertical gesture threshold
+   // distinguishes a pull-to-refresh from an ordinary tap.
    return getScrollTopFor(target).top<=4;
  }
  async function refreshCurrentPage(){
@@ -5682,26 +5684,31 @@ window.nexoraRefreshHome=async function(){
    }
  }
  document.addEventListener("touchstart",event=>{
-   if(event.touches.length!==1||!canStart(event.target)){tracking=false;return}
+   if(event.touches.length!==1||!canStart(event.target)){tracking=false;startTarget=null;return}
    startY=event.touches[0].clientY;
+   startTarget=event.target;
    tracking=true;
- },{passive:true});
+ },{passive:true,capture:true});
  document.addEventListener("touchmove",event=>{
    if(!tracking||event.touches.length!==1)return;
    const delta=event.touches[0].clientY-startY;
-   if(delta<0){tracking=false;return}
-   if(delta>=76&&getScrollTopFor(event.target).top<=4){
+   if(delta<0){tracking=false;startTarget=null;return}
+   // Check the original scroll container, not the moving event target.
+   if(delta>=76&&startTarget&&getScrollTopFor(startTarget).top<=4){
      tracking=false;
+     startTarget=null;
      refreshCurrentPage();
    }
- },{passive:true});
- document.addEventListener("touchcancel",()=>{tracking=false},{passive:true});
+ },{passive:true,capture:true});
+ document.addEventListener("touchcancel",()=>{tracking=false;startTarget=null},{passive:true,capture:true});
  document.addEventListener("touchend",event=>{
    if(!tracking||refreshing)return;
    tracking=false;
    const endY=event.changedTouches&&event.changedTouches[0]?event.changedTouches[0].clientY:startY;
-   if(endY-startY>=76&&getScrollTopFor(event.target).top<=4)refreshCurrentPage();
- },{passive:true});
+   const target=startTarget;
+   startTarget=null;
+   if(endY-startY>=76&&target&&getScrollTopFor(target).top<=4)refreshCurrentPage();
+ },{passive:true,capture:true});
 })();
 </script>
 
