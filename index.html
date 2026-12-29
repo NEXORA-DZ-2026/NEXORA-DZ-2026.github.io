@@ -5999,8 +5999,8 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
  }
  async function renderOwnerFinance(panel){
   if(!owner())return;
-  panel.innerHTML='<h3>💳 مالية NEXORA وإيرادات المنصة</h3><p class="nx-owner-note">هذه البيانات خاصة بالمالك فقط، ويجري حسابها مباشرة في قاعدة البيانات. الأرقام تشمل المبالغ المؤكدة فقط؛ لا تُعرض الطلبات غير المدفوعة كإيراد.</p><div id="nxOwnerFinanceGrid" class="nx-owner-grid"><div class="nx-owner-inner">جارٍ تحميل البيانات المالية الخاصة...</div></div><div id="nxOwnerProfitNote" class="nx-owner-inner" style="margin-top:12px"></div><button type="button" id="nxOwnerFinanceRefresh">↻ تحديث التقارير</button>';
-  const grid=el("nxOwnerFinanceGrid"),note=el("nxOwnerProfitNote");
+  panel.innerHTML='<h3>💳 مالية NEXORA وإيرادات المنصة</h3><p class="nx-owner-note">هذه البيانات خاصة بالمالك فقط. تُحتسب الإيرادات المؤكدة من الإعلانات ورسوم التوصيل المحصلة، ويُخصم منها ما تسجله هنا من مصاريف تشغيلية.</p><div id="nxOwnerFinanceGrid" class="nx-owner-grid"><div class="nx-owner-inner">جارٍ تحميل البيانات المالية الخاصة...</div></div><div id="nxOwnerProfitNote" class="nx-owner-inner" style="margin-top:12px"></div><section class="nx-owner-inner" style="margin-top:12px"><h4>➕ تسجيل مصروف للمنصة</h4><label for="nxOwnerExpenseAmount">المبلغ بالدينار الجزائري</label><input id="nxOwnerExpenseAmount" class="field" type="number" min="0.01" step="0.01" placeholder="مثال: 2500"><label for="nxOwnerExpenseCategory">نوع المصروف</label><select id="nxOwnerExpenseCategory" class="field"><option value="استضافة وخدمات تقنية">استضافة وخدمات تقنية</option><option value="تسويق وإعلانات">تسويق وإعلانات</option><option value="تشغيل وصيانة">تشغيل وصيانة</option><option value="عمولات ورسوم">عمولات ورسوم</option><option value="أخرى">أخرى</option></select><label for="nxOwnerExpenseDescription">التفاصيل</label><input id="nxOwnerExpenseDescription" class="field" maxlength="500" placeholder="وصف مختصر للمصروف"><label for="nxOwnerExpenseDate">تاريخ المصروف</label><input id="nxOwnerExpenseDate" class="field" type="date"><button type="button" class="primary" id="nxOwnerExpenseSave">حفظ المصروف</button><p id="nxOwnerExpenseMessage" class="nx-owner-note"></p></section><section class="nx-owner-inner" style="margin-top:12px"><h4>📒 آخر المصاريف المسجلة</h4><div id="nxOwnerExpenseList" class="nx-owner-note">جارٍ التحميل...</div></section><button type="button" id="nxOwnerFinanceRefresh">↻ تحديث التقارير</button>';
+  const grid=el("nxOwnerFinanceGrid"),note=el("nxOwnerProfitNote"),expenseList=el("nxOwnerExpenseList"),expenseMessage=el("nxOwnerExpenseMessage");
   const money=n=>Number(n||0).toLocaleString("ar-DZ",{maximumFractionDigits:2})+" دج";
   async function load(){
    if(!owner()||!grid?.isConnected)return;
@@ -6016,7 +6016,9 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
      ["إيرادات الإعلانات المؤكدة",Number(d.confirmed_ad_revenue_dzd||0),"📢","الحملات المدفوعة والمؤكدة فقط."],
      ["رسوم خدمات التوصيل المحصلة",Number(d.confirmed_delivery_fees_dzd||0),"🛵","الرسوم التي تم تأكيد دفعها أو تحصيلها نقداً."],
      ["إجمالي إيرادات المنصة المؤكدة",Number(d.confirmed_platform_revenue_dzd||0),"💰","إعلانات مؤكدة + رسوم توصيل محصلة."],
-     ["مستحقات المندوبين المصروفة",Number(d.courier_payouts_paid_dzd||0),"🤝","مبالغ مسجلة كمدفوعة للمندوبين؛ لا تخصم تلقائياً من إيراد المنصة."]
+     ["مصاريف المنصة المسجلة",Number(d.recorded_expenses_dzd||0),"🧾","المصاريف التي أدخلها المالك في هذا السجل."],
+     ["صافي النتيجة التشغيلية المسجلة",Number(d.net_operating_result_dzd||0),"📈","الإيرادات المسجلة ناقص المصاريف المسجلة."],
+     ["مستحقات المندوبين المصروفة",Number(d.courier_payouts_paid_dzd||0),"🤝","معروضة منفصلة ولا تخصم مرتين من دخل المنصة."]
     ];
     grid.innerHTML="";
     metrics.forEach(([label,value,icon,detail])=>{
@@ -6027,12 +6029,37 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
      const p=document.createElement("p");p.className="nx-owner-note";p.textContent=detail;
      c.append(i,h,v,p);grid.append(c);
     });
-    note.textContent="صافي الربح غير متاح بعد: لا يوجد حتى الآن سجل موحد موثوق لجميع مصاريف المنصة والعمولات المستحقة. لن نعرض الإيرادات على أنها أرباح صافية. آخر تحديث: "+(d.calculated_at?new Date(d.calculated_at).toLocaleString("ar-DZ"):"الآن")+".";
+    note.textContent="تنبيه محاسبي: صافي النتيجة هنا تقديري ويغطي فقط إيرادات الإعلانات ورسوم التوصيل المؤكدة والمصاريف التي سجلتها. أضف جميع المصاريف وأي مصادر دخل أخرى قبل اعتباره ربحاً نهائياً. آخر تحديث: "+(d.calculated_at?new Date(d.calculated_at).toLocaleString("ar-DZ"):"الآن")+".";
+    if(expenseList){
+     expenseList.innerHTML="";
+     const rows=Array.isArray(d.recent_expenses)?d.recent_expenses:[];
+     if(!rows.length)expenseList.textContent="لا توجد مصاريف مسجلة بعد.";
+     rows.forEach(x=>{
+      const row=document.createElement("div");row.className="nx-owner-note";row.style.cssText="padding:8px 0;border-bottom:1px solid var(--line)";
+      const title=document.createElement("strong");title.textContent=(x.category||"مصروف")+" · "+money(x.amount_dzd);
+      const desc=document.createElement("div");desc.textContent=(x.expense_date||"")+(x.description?" · "+x.description:"");
+      row.append(title,desc);expenseList.append(row);
+     });
+    }
    }catch(e){
     grid.textContent="تعذر تحميل البيانات المالية: "+(e.message||String(e));
-    note.textContent="لم يتم عرض أي أرقام تقديرية بديلة.";
+    note.textContent="لم يتم عرض أرقام تقديرية بديلة.";
    }
   }
+  el("nxOwnerExpenseSave")?.addEventListener("click",async()=>{
+   if(!owner())return;
+   const amount=Number(el("nxOwnerExpenseAmount")?.value),category=el("nxOwnerExpenseCategory")?.value||"",description=el("nxOwnerExpenseDescription")?.value||"",date=el("nxOwnerExpenseDate")?.value||null;
+   if(!Number.isFinite(amount)||amount<=0){expenseMessage.textContent="أدخل مبلغاً صحيحاً أكبر من صفر.";return}
+   const button=el("nxOwnerExpenseSave");button.disabled=true;expenseMessage.textContent="جارٍ حفظ المصروف...";
+   try{
+    const r=await db.rpc("nexora_owner_add_expense",{p_amount:amount,p_category:category,p_description:description,p_expense_date:date});
+    if(r.error)throw r.error;
+    el("nxOwnerExpenseAmount").value="";el("nxOwnerExpenseDescription").value="";
+    expenseMessage.textContent="تم تسجيل المصروف بنجاح.";
+    await load();
+   }catch(e){expenseMessage.textContent="تعذر حفظ المصروف: "+(e.message||String(e))}
+   finally{if(button.isConnected)button.disabled=false}
+  });
   el("nxOwnerFinanceRefresh")?.addEventListener("click",load);
   load();
  }
