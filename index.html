@@ -1094,6 +1094,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 .nx-market-order-row{padding:13px;margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--card)}
 @media(min-width:620px){.nx-market-hub{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-market-hub-card{min-height:180px}}
 </style>
+<style id="nx-boot-splash-fix">html,body{min-height:100%;}#nxBootSplash{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#15295a 0%,#07122f 62%,#030817 100%)!important;color:#dceaff!important;}#nxBootSplash.hidden{display:none!important;}#nxBootSplash .nx-boot-brand{width:min(82vw,390px)!important;max-height:42vh!important;object-fit:contain!important;}#authScreen{position:relative;z-index:1;}</style>
 </head>
 <body>
 <div id="nxNetworkStatus" role="status" aria-live="polite" aria-atomic="true" data-state="offline"></div>
@@ -1127,22 +1128,21 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 </div><button id="nexoraGoToLogin" type="button" onclick="window.showLogin();return false" class="primary" style="appearance:none!important;-webkit-appearance:none!important;display:block!important;position:relative!important;z-index:20!important;width:100%!important;min-height:54px!important;margin:18px 0 8px!important;padding:15px 18px!important;border:0!important;border-radius:12px!important;background:#1877f2!important;color:#fff!important;font-size:16px!important;font-weight:800!important;text-align:center!important;cursor:pointer!important;touch-action:manipulation!important;opacity:1!important;visibility:visible!important">لديك حساب بالفعل؟ تسجيل الدخول</button></div><div id="phoneOtpForm" class="hidden"><h2>تأكيد رقم الهاتف</h2><p id="phoneOtpInfo" class="muted" style="text-align:center">أدخل رمز التأكيد الذي أرسلناه برسالة SMS إلى هاتفك.</p><input id="phoneOtpCode" class="field" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="رمز التأكيد المكوّن من 6 أرقام"><button id="phoneOtpVerifyBtn" class="primary">تأكيد الرقم ومتابعة</button><div class="switch" onclick="showLogin()">العودة إلى تسجيل الدخول</div><div id="phoneOtpMessage" class="message"></div></div><div id="profileSetupForm" class="hidden"><datalist id="nexoraCountries"><option value="الجزائر"><option value="تونس"><option value="المغرب"><option value="ليبيا"><option value="مصر"><option value="موريتانيا"><option value="فرنسا"><option value="ألمانيا"><option value="إسبانيا"><option value="إيطاليا"><option value="المملكة المتحدة"><option value="كندا"><option value="الولايات المتحدة"><option value="تركيا"><option value="السعودية"><option value="الإمارات"><option value="قطر"><option value="الكويت"><option value="الأردن"><option value="العراق"><option value="فلسطين"><option value="لبنان"><option value="سوريا"><option value="اليمن"><option value="روسيا"><option value="الصين"><option value="الهند"><option value="باكستان"><option value="بنغلاديش"><option value="اليابان"><option value="أستراليا"><option value="السويد"><option value="النرويج"><option value="فنلندا"><option value="هولندا"><option value="بلجيكا"><option value="سويسرا"><option value="البرتغال"><option value="اليونان"><option value="بولندا"><option value="رومانيا"><option value="أخرى"></datalist><h2>إكمال الملف الشخصي</h2><p class="muted" style="text-align:center">اختر اسم الحساب. يمكنك إضافة صورة ومعلومات أخرى الآن أو تخطيها وإكمالها لاحقاً.</p><label class="muted" for="setupDisplayName">اسم الحساب <span style="color:#d33">*</span></label><input id="setupDisplayName" class="field" maxlength="60" placeholder="الاسم الذي سيظهر للآخرين" required><label class="muted" for="setupAvatar">الصورة الشخصية (اختياري)</label><input id="setupAvatar" class="field" type="file" accept="image/*"><img id="setupAvatarPreview" alt="معاينة الصورة الشخصية" class="hidden" style="width:96px;height:96px;object-fit:cover;border-radius:50%;display:block;margin:8px auto"><input id="setupUsername" class="field" maxlength="30" placeholder="اسم المستخدم (اختياري)"><textarea id="setupBio" class="field" placeholder="نبذة تعريفية (اختياري)"></textarea><input id="setupCountry" class="field" placeholder="الدولة (اختياري)" list="nexoraCountries"><input id="setupWork" class="field" maxlength="100" placeholder="نوع العمل (اختياري)"><select id="setupGender" class="field"><option value="">الجنس (اختياري)</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option><option value="أفضل عدم التحديد">أفضل عدم التحديد</option></select><label class="muted" for="setupBirthDate">تاريخ الميلاد (اختياري)</label><input id="setupBirthDate" class="field" type="date"><select id="setupMarital" class="field"><option value="">الحالة الاجتماعية (اختياري)</option><option value="أعزب">أعزب</option><option value="متزوج">متزوج</option><option value="مطلق">مطلق</option><option value="أرمل">أرمل</option></select><button id="setupSaveBtn" class="primary" style="width:100%">حفظ ومتابعة</button><button id="setupSkipBtn" class="secondary" style="width:100%;margin-top:8px">تخطي المعلومات الاختيارية</button><div id="setupMessage" class="message"></div></div><div id="authMessage" class="message"></div>
 </div></section>
 <script>
-/* NEXORA boot safety: never leave the user on the restore splash forever. */
+/* NEXORA boot safety: full-screen splash plus bounded session-restore fallback. */
 (function(){
   var started=Date.now();
   var timer=setInterval(function(){
     var splash=document.getElementById("nxBootSplash");
     if(!splash||splash.classList.contains("hidden")){clearInterval(timer);return;}
-    if(Date.now()-started<15000)return;
+    if(Date.now()-started<8000)return;
     clearInterval(timer);
     splash.classList.add("hidden");
     var auth=document.getElementById("authScreen");
     if(auth)auth.classList.remove("hidden");
-    var login=document.getElementById("loginForm");
-    if(login)login.classList.remove("hidden");
+    ["loginForm","signupForm"].forEach(function(id){var node=document.getElementById(id);if(node)node.classList.remove("hidden");});
     var message=document.getElementById("authMessage");
-    if(message)message.textContent="استغرقت استعادة الجلسة وقتاً أطول من المعتاد. تحقق من اتصال الإنترنت ثم سجّل الدخول مجدداً إذا طُلب منك ذلك.";
-  },500);
+    if(message)message.textContent="تعذرت استعادة الجلسة تلقائياً. سجّل الدخول مجدداً، وإذا استمرت المشكلة تحقق من اتصال الإنترنت.";
+  },250);
 })();
 </script>
 <script>
