@@ -3091,7 +3091,42 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   const [sr,orr]=await Promise.all([db.rpc("nexora_marketplace_admin_stores"),db.from("nexora_marketplace_orders").select("*").order("created_at",{ascending:false}).limit(300)]);
   if(sr.error||orr.error){const p=document.createElement("p");p.textContent="تعذر تحميل المتاجر والطلبات: "+(sr.error||orr.error).message;section.append(p);body.append(section);return}
   const stores=sr.data||[],orders=orr.data||[];
+  let products=[];
+  let productLoadError=null;
+  if(owner){
+   const pr=await db.from("nexora_marketplace_products").select("id,merchant_id,title,description,price,category,stock_quantity,is_available,created_at").order("created_at",{ascending:false}).limit(500);
+   products=pr.data||[];productLoadError=pr.error;
+  }
   const overview=document.createElement("div");overview.className="nx-merchant-kpis";[[stores.length,"إجمالي المتاجر"],[stores.filter(s=>s.status==="pending").length,"طلبات عضوية معلقة"],[stores.filter(s=>s.status==="active").length,"متاجر نشطة"],[orders.filter(o=>o.status==="pending_owner").length,"طلبات بانتظار الإدارة"],[orders.filter(o=>o.status==="merchant_accepted").length,"طلبات جاهزة للتوصيل"]].forEach(([v,l])=>{const k=document.createElement("div");k.className="nx-merchant-kpi";const n=document.createElement("strong");n.textContent=String(v);const t=document.createElement("small");t.textContent=l;k.append(n,t);overview.append(k)});section.append(overview);
+  if(owner){
+   const inventory=document.createElement("div");inventory.className="nx-event nx-delivery-card";
+   const inventoryTitle=document.createElement("h3");inventoryTitle.textContent="📦 إدارة مخزون ومنتجات المتاجر";inventory.append(inventoryTitle);
+   if(productLoadError){const err=document.createElement("p");err.textContent="تعذر تحميل المنتجات: "+productLoadError.message;inventory.append(err)}
+   else if(!products.length){const empty=document.createElement("p");empty.className="nx-muted";empty.textContent="لا توجد منتجات مسجلة حتى الآن.";inventory.append(empty)}
+   else{
+    const summary=document.createElement("p");summary.className="nx-muted";summary.textContent="عدد المنتجات المحملة: "+products.length+" — يمكنك تعديل المخزون وإتاحة المنتج للزبائن.";inventory.append(summary);
+    for(const product of products){
+     const item=document.createElement("div");item.className="nx-event nx-delivery-card";
+     const store=stores.find(st=>st.id===product.merchant_id);
+     const h=document.createElement("strong");h.textContent=product.title||"منتج دون اسم";
+     const meta=document.createElement("p");meta.className="nx-muted";meta.textContent=(store?.store_name||"متجر غير معروف")+" • "+(product.category||"دون تصنيف")+" • "+nexoraFormatNumber(product.price)+" دج";
+     const stock=document.createElement("input");stock.className="field";stock.type="number";stock.min="0";stock.step="1";stock.value=String(product.stock_quantity??0);stock.setAttribute("aria-label","كمية المخزون");
+     const availableLabel=document.createElement("label");availableLabel.className="nx-inline";const available=document.createElement("input");available.type="checkbox";available.checked=product.is_available===true;availableLabel.append(available,document.createTextNode(" متاح للشراء"));
+     const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="حفظ تغييرات المنتج";
+     const feedback=document.createElement("small");feedback.className="nx-muted";
+     save.onclick=async()=>{
+      const quantity=Number(stock.value);
+      if(!Number.isInteger(quantity)||quantity<0){feedback.textContent="أدخل كمية صحيحة لا تقل عن صفر.";return}
+      save.disabled=true;feedback.textContent="جارٍ الحفظ...";
+      const {data,error}=await db.from("nexora_marketplace_products").update({stock_quantity:quantity,is_available:available.checked,updated_at:new Date().toISOString()}).eq("id",product.id).select("id").maybeSingle();
+      if(error||!data){feedback.textContent="تعذر الحفظ: "+(error?.message||"لم يتم تحديث السجل؛ تحقق من صلاحيات قاعدة البيانات.");save.disabled=false;return}
+      product.stock_quantity=quantity;product.is_available=available.checked;feedback.textContent="تم حفظ المنتج.";save.disabled=false;
+     };
+     item.append(h,meta,stock,availableLabel,save,feedback);inventory.append(item);
+    }
+   }
+   section.append(inventory);
+  }
   if(!stores.length){const p=document.createElement("p");p.className="nx-muted";p.textContent="لا توجد متاجر مسجلة حتى الآن.";section.append(p)}
   for(const st of stores){const card=document.createElement("div");card.className="nx-event nx-delivery-card";const name=document.createElement("h4");name.textContent=st.store_name||st.trade_type;const details=document.createElement("p");details.textContent=st.full_name+(st.phone?" • "+st.phone:"")+" • "+st.shop_address;const state=document.createElement("p");state.className="nx-muted";state.textContent="حالة المتجر: "+(st.status==="active"?"نشط":st.status==="pending"?"قيد المراجعة":st.status==="suspended"?"موقوف":"مرفوض");card.append(name,details,state);
    if(st.status==="active"){const featured=document.createElement("button");featured.className=st.is_featured?"secondary":"primary";featured.textContent=st.is_featured?"★ إزالة التمييز":"☆ تمييز المتجر في الواجهة";featured.onclick=async()=>{featured.disabled=true;const {error}=await db.rpc("nexora_marketplace_set_store_featured",{p_merchant_id:st.id,p_featured:!st.is_featured,p_until:null});if(error){alert("تعذر تحديث تمييز المتجر: "+error.message);featured.disabled=false}else await renderMarketplaceOwnerPanel()};card.append(featured)}
