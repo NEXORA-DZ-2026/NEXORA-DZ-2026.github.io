@@ -5950,6 +5950,35 @@ window.nexoraRefreshHome=async function(){
   }
   el("nxOwnerAdsRefresh").onclick=load;await load();
  }
+
+ async function renderOwnerContentManager(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🛡️ إدارة المنشورات والمحتوى</h3><p class="nx-owner-note">مراجعة البلاغات واتخاذ قرار بشأنها. لا تمنح هذه اللوحة صلاحية الاطلاع على المنشورات أو القصص الخاصة غير المبلّغ عنها.</p><div id="nxOwnerContentBody" class="nx-owner-inner">جارٍ تحميل البلاغات...</div><button type="button" id="nxOwnerContentRefresh" style="margin-top:10px">↻ تحديث البلاغات</button><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button type="button" id="nxOwnerOpenVideos">🎬 فتح الفيديوهات</button><button type="button" id="nxOwnerOpenHome">🏠 فتح الصفحة الرئيسية</button></div>';
+  const body=el("nxOwnerContentBody");
+  const labels={pending:"جديد",reviewed:"قيد المراجعة",resolved:"تمت المعالجة"};
+  const mk=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
+  async function load(){
+   if(!owner()){body.textContent="انتهت صلاحية الوصول.";return}
+   body.textContent="جارٍ تحميل البلاغات...";
+   const r=await db.from("reports").select("id,reporter_id,reported_user_id,post_id,reason,details,status,created_at").order("created_at",{ascending:false}).limit(250);
+   if(r.error){body.textContent="تعذر تحميل البلاغات: "+r.error.message;return}
+   body.innerHTML="";body.append(mk("p","عدد البلاغات: "+(r.data||[]).length,"nx-owner-note"));
+   if(!r.data?.length){body.append(mk("p","لا توجد بلاغات حالياً.","nx-owner-note"));return}
+   for(const report of r.data){
+    const card=mk("article",undefined,"nx-owner-inner");card.style.cssText="margin:10px 0;padding:13px";
+    card.append(mk("strong","بلاغ "+report.id.slice(0,8)));
+    const line=(k,v)=>card.append(mk("p",k+": "+String(v??"—"),"nx-owner-note"));
+    line("السبب",report.reason);line("التفاصيل",report.details);line("معرّف المبلّغ",report.reporter_id.slice(0,8)+"…");line("المستخدم المبلّغ عنه",report.reported_user_id?report.reported_user_id.slice(0,8)+"…":"—");line("معرّف المنشور",report.post_id?report.post_id.slice(0,8)+"…":"—");line("تاريخ البلاغ",new Date(report.created_at).toLocaleString("ar-DZ"));line("الحالة",labels[report.status]||report.status);
+    const s=mk("select",undefined,"field");Object.entries(labels).forEach(([v,l])=>{const o=mk("option",l);o.value=v;s.append(o)});s.value=report.status;
+    const save=mk("button","حفظ قرار البلاغ","primary");save.type="button";save.onclick=async()=>{if(!owner())return;save.disabled=true;const q=await db.from("reports").update({status:s.value}).eq("id",report.id).eq("status",report.status).select("id").maybeSingle();save.disabled=false;if(q.error||!q.data){alert("تعذر تحديث البلاغ: "+(q.error?.message||"لم يتغير أي سجل"));return}await load()};
+    card.append(s,save);body.append(card);
+   }
+  }
+  el("nxOwnerContentRefresh").onclick=load;
+  el("nxOwnerOpenVideos").onclick=()=>{if(owner())showPage("videos")};
+  el("nxOwnerOpenHome").onclick=()=>{if(owner())showPage("home")};
+  await load();
+ }
  async function renderOwnerOperations(panel,f){
   if(!owner())return;
   const config={
@@ -5987,6 +6016,7 @@ window.nexoraRefreshHome=async function(){
   if(f.id==="delivery"){renderOwnerDeliveryManager(panel);return}
   if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
   if(f.id==="ads"){renderOwnerAdsManager(panel);return}
+  if(f.id==="content"){renderOwnerContentManager(panel);return}
   if(["pages","stores","delivery","taxi","ads","content","settings"].includes(f.id)){renderOwnerOperations(panel,f);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
   else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
