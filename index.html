@@ -3566,7 +3566,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const folder=document.createElement("details");folder.className="nx-delivery-section";
     const summary=document.createElement("summary");summary.className="nx-delivery-section-summary";
     const customerDetail=(details||[]).find(d=>d.customer_id===customerId&&entries.some(e=>e.order_id===d.order_id))||{};
-    const customerLabel=[customerDetail.customer_name,customerDetail.customer_surname].filter(Boolean).join(" ").trim()||("زبون اقضيلي — "+customerId.slice(0,8));
+    const customerLabel=[customerDetail.customer_name,customerDetail.sender_surname].filter(Boolean).join(" ").trim()||("زبون اقضيلي — "+customerId.slice(0,8));
     const folderTitle=document.createElement("span");folderTitle.className="nx-delivery-section-title";folderTitle.textContent=customerLabel+" ("+entries.length+" طلب)";
     const marker=document.createElement("span");marker.className="nx-delivery-section-mark";marker.textContent="＋";summary.append(folderTitle,marker);folder.append(summary);
     const content=document.createElement("div");content.className="nx-delivery-section-content";
