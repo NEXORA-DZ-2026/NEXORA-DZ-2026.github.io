@@ -2869,7 +2869,7 @@ async function nxJobsApply(job){
 
 const nxDeliveryStatus={new:"طلب جديد",under_review:"قيد المراجعة",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"تم التسليم",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة إلى المقر",returned:"تم استلام الطرد في المقر",rejected:"مرفوض",cancelled:"ملغي"};
 const nxDeliveryEsc=v=>escapeHTML(v??"");
-function nxDeliveryCode(id){return "NX-"+String(id||"").replace(/-/g,"").slice(0,8).toUpperCase()}
+function nxDeliveryCode(id){return "ORD-"+String(id||"").replace(/-/g,"").slice(0,8).toUpperCase()}
 function nxDeliveryStatusLabel(s){return nxDeliveryStatus[s]||s||"غير محدد"}
 function nxOrderRoutePoints(o,d){
  const coord=(lat,lng)=>lat!=null&&lng!=null?Number(lat)+","+Number(lng):null;
