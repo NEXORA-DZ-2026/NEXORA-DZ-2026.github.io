@@ -1703,21 +1703,27 @@ async function renderNexoraNewsItem(item,list,interactionRows=null){
 
 async function renderNexoraExternalVideo(video,list){
  const card=document.createElement("article");card.className="card post-card nx-external-video";
- const head=document.createElement("div");head.className="post-head";
- const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";
- const info=document.createElement("div");
- const brand=document.createElement("strong");brand.textContent="NEXORA فيديو";
- const channel=document.createElement("div");channel.className="muted";channel.textContent=video.channel_name||video.source_name||"محتوى مرئي";
- const date=document.createElement("div");date.className="muted";date.textContent=video.published_at?nexoraFormatDate(video.published_at,{dateStyle:"medium",timeStyle:"short"}):"";
- info.append(brand,channel,date);head.append(avatar,info);card.append(head);
- const title=document.createElement("div");title.className="post-content";title.style.fontWeight="700";title.textContent=video.title||"فيديو";
- card.append(title);
- if(video.description){const description=document.createElement("p");description.className="muted";description.style.cssText="margin:4px 0 10px;line-height:1.6";description.textContent=video.description;card.append(description)}
- const frameWrap=document.createElement("div");frameWrap.style.cssText="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#080d1b;margin-top:8px";
+ card.style.cssText="padding:14px;overflow:hidden";
+ const toggle=document.createElement("button");toggle.type="button";toggle.setAttribute("aria-expanded","false");
+ toggle.style.cssText="display:flex;align-items:center;gap:10px;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:right;cursor:pointer";
+ const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";avatar.style.flexShrink="0";
+ const info=document.createElement("div");info.style.cssText="min-width:0;flex:1";
+ const brand=document.createElement("strong");brand.textContent="NEXORA";
+ brand.style.cssText="display:block;font-size:13px;margin-bottom:4px";
+ const title=document.createElement("div");title.textContent=video.title||"فيديو";
+ title.style.cssText="font-weight:700;line-height:1.65;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere";
+ const hint=document.createElement("span");hint.textContent="عرض التفاصيل والفيديو";hint.className="muted";hint.style.cssText="display:block;font-size:11px;margin-top:5px";
+ info.append(brand,title,hint);toggle.append(avatar,info);
+ const indicator=document.createElement("span");indicator.textContent="⌄";indicator.style.cssText="font-size:20px;flex-shrink:0";toggle.append(indicator);
+ const details=document.createElement("div");details.hidden=true;details.style.cssText="padding-top:12px";
+ const fullTitle=document.createElement("div");fullTitle.textContent=video.title||"فيديو";fullTitle.style.cssText="font-weight:700;line-height:1.7;margin-bottom:8px";
+ details.append(fullTitle);
+ if(video.description){const description=document.createElement("p");description.textContent=video.description;description.style.cssText="margin:0 0 12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere";details.append(description)}
+ const frameWrap=document.createElement("div");frameWrap.style.cssText="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#080d1b";
  const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(video.video_id)+"?rel=0&modestbranding=1";frame.title=video.title||"NEXORA video";frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0";
- frameWrap.append(frame);card.append(frameWrap);
- const note=document.createElement("div");note.className="muted";note.style.cssText="font-size:11px;margin-top:7px";note.textContent="يُعرض الفيديو داخل NEXORA من مشغّل القناة الرسمي.";card.append(note);
- list.append(card);
+ frameWrap.append(frame);details.append(frameWrap);
+ toggle.onclick=()=>{const open=details.hidden;details.hidden=!open;toggle.setAttribute("aria-expanded",String(open));hint.textContent=open?"إخفاء التفاصيل":"عرض التفاصيل والفيديو";indicator.textContent=open?"⌃":"⌄";};
+ card.append(toggle,details);list.append(card);
 }
 async function loadPosts(options={}){
  if(!currentUser)return;
