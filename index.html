@@ -1218,7 +1218,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 <header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><img src="./brand.svg" alt="NEXORA — كل ما تحتاجه في مكان واحد" class="nx-brand-lockup"></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو أخبار أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
 </div>
 <div class="nav-bar" aria-label="شريط التنقل الرئيسي"><nav class="nav"><button data-page="taxi" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة"><span>🚕</span><span class="nx-section-badge" data-section-badge="taxi" hidden>0</span></button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل" title="التوصيل"><span>🛵</span><span class="nx-section-badge" data-section-badge="delivery" hidden>0</span></button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف" title="الوظائف"><span>💼</span><span class="nx-section-badge" data-section-badge="jobs" hidden>0</span></button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات" title="المحادثات"><span>📱</span><span class="nx-section-badge" data-section-badge="messages" hidden>0</span></button><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات" title="الفيديوهات"><span>🎥</span><span class="nx-section-badge" data-section-badge="videos" hidden>0</span></button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="طلبات الصداقة" title="طلبات الصداقة"><span>👥</span><span class="nx-section-badge" data-section-badge="friends" hidden>0</span></button><button data-page="notifications" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات"><span>🔔</span><span class="nx-section-badge" data-section-badge="notifications" hidden>0</span></button></nav></div></header>
-<div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraNavigate('home')" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span><span id="nexoraNewPostsBadge" class="nx-new-posts-badge" hidden>0</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
+<div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraHomeTap(event)" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span><span id="nexoraNewPostsBadge" class="nx-new-posts-badge" hidden>0</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
 <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
 <aside id="sideDrawer" class="drawer"><div class="drawer-head"><div class="brand">NEX<span>ORA</span></div><button class="drawer-close" onclick="closeDrawer()">×</button></div>
 <div class="drawer-user"><div class="avatar" id="drawerAvatar">N</div><div><strong id="drawerName">حسابي</strong><div class="muted">تواصل • شارك • اكتشف</div></div></div>
@@ -7260,3 +7260,19 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
 </body>
 </html>
 <!-- NEXORA inline JavaScript syntax validation -->
+
+<script>
+window.nexoraHomeTap=function(event){
+ if(event){event.preventDefault();event.stopPropagation();}
+ const ids=['homePage','profilePage','privacyPage','settingsPage','pagesPage','otherPage'];
+ ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle('hidden',id!=='homePage');});
+ document.querySelectorAll('.nav button,.bottom button').forEach(button=>button.classList.toggle('active',button.dataset.page==='home'));
+ try{sessionStorage.setItem('nexora-last-page','home');}catch(e){}
+ if(typeof closeDrawer==='function')closeDrawer();
+ if(typeof refreshNexoraNavBadges==='function')refreshNexoraNavBadges();
+ const jobs=[];
+ if(typeof loadStories==='function')jobs.push(Promise.resolve().then(()=>loadStories({force:true})));
+ if(typeof loadPosts==='function')jobs.push(Promise.resolve().then(()=>loadPosts({silent:true,force:true})));
+ return Promise.allSettled(jobs);
+};
+</script>
