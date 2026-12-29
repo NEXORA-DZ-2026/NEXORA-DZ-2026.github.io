@@ -3286,18 +3286,23 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
 
   const ownerChatButton=document.createElement("button");ownerChatButton.className="primary";ownerChatButton.textContent="مراسلة إدارة NEXORA";ownerChatButton.onclick=openDeliveryOwnerChat;body.firstElementChild.append(ownerChatButton);
   if(c.can_view_own_delivery_history){
-   const courierOrderIds=new Set((assignments||[]).filter(a=>a.courier_id===c.id).map(a=>a.order_id));
-   const deliveredOrders=(orders||[]).filter(order=>order.status==="delivered"&&courierOrderIds.has(order.id));
-   const deliveredCount=deliveredOrders.length;
-   const totalEarnings=deliveredOrders.reduce((sum,order)=>sum+Math.max(0,Number(order.courier_earning)||0),0);
-   const countSection=document.createElement("div");countSection.className="nx-delivery-card";
-   const countTitle=document.createElement("h3");countTitle.textContent="ملخص تسوية مستحقاتك";countSection.append(countTitle);
-   const countValue=document.createElement("strong");countValue.style.fontSize="1.5rem";countValue.textContent=String(deliveredCount);countSection.append(countValue);
-   const countLabel=document.createElement("p");countLabel.className="nx-muted";countLabel.textContent="عدد الطلبات التي تم تأكيد تسليمها";countSection.append(countLabel);
-   const earningsLabel=document.createElement("p");earningsLabel.style.marginTop="12px";earningsLabel.textContent="إجمالي مستحقاتك عن هذه الطلبات:";countSection.append(earningsLabel);
-   const earningsValue=document.createElement("strong");earningsValue.style.fontSize="1.5rem";earningsValue.style.color="#087f5b";earningsValue.textContent=totalEarnings.toLocaleString("ar-DZ",{maximumFractionDigits:2})+" دج";countSection.append(earningsValue);
-   const countNote=document.createElement("p");countNote.className="nx-muted";countNote.textContent="تظهر هذه البطاقة فقط عندما تمنحك إدارة NEXORA تصريحاً مؤقتاً أثناء تسوية مستحقاتك. تحتسب الطلبات التي أكدت الإدارة تسليمها فقط، ولا تعرض أسماء الزبائن أو تفاصيل طلباتهم.";countSection.append(countNote);
-   body.append(countSection);
+   const {data:historySummary,error:historyError}=await db.rpc("nexora_courier_get_own_delivery_history_summary");
+   if(historyError){const historyNotice=document.createElement("div");historyNotice.className="nx-delivery-card";historyNotice.textContent="تعذر تحميل ملخص التسوية: "+historyError.message;body.append(historyNotice)}
+   else{
+    const summary=historySummary?.[0]||{};
+    const historySection=document.createElement("div");historySection.className="nx-delivery-card";
+    const historyTitle=document.createElement("h3");historyTitle.textContent="ملخص تسوية مستحقاتك";historySection.append(historyTitle);
+    const metrics=document.createElement("div");metrics.className="nx-delivery-grid";
+    const ordersMetric=document.createElement("div");ordersMetric.className="nx-event";
+    const ordersLabel=document.createElement("p");ordersLabel.className="nx-muted";ordersLabel.textContent="عدد الطلبات التي أوصلتها";ordersMetric.append(ordersLabel);
+    const ordersValue=document.createElement("strong");ordersValue.style.fontSize="1.5rem";ordersValue.textContent=String(summary.delivered_orders??0);ordersMetric.append(ordersValue);
+    const earningsMetric=document.createElement("div");earningsMetric.className="nx-event";
+    const earningsLabel=document.createElement("p");earningsLabel.className="nx-muted";earningsLabel.textContent="إجمالي مستحقاتك عن هذه الطلبات";earningsMetric.append(earningsLabel);
+    const earningsValue=document.createElement("strong");earningsValue.style.fontSize="1.5rem";earningsValue.textContent=nexoraFormatNumber(summary.total_earnings??0)+" دج";earningsMetric.append(earningsValue);
+    metrics.append(ordersMetric,earningsMetric);historySection.append(metrics);
+    const historyNote=document.createElement("p");historyNote.className="nx-muted";historyNote.textContent="تظهر هذه البطاقة فقط خلال فترة التصريح الذي يمنحه لك مالك NEXORA عند تسوية المستحقات، ويمكنه إخفاؤها في أي وقت.";historySection.append(historyNote);
+    body.append(historySection);
+   }
   }
   if(!assignments?.length){body.insertAdjacentHTML("beforeend",'<div class="nx-empty">لا توجد طلبات معينة لك حالياً.</div>');return}
   const activeCount=assignments.filter(a=>!["cancelled","reassigned","returned","delivered"].includes(a.status)).length;
