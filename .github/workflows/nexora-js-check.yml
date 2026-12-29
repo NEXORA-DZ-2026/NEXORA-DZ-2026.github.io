@@ -130,6 +130,7 @@ jobs:
               "internal order references do not imitate public tracking codes": 'function nxDeliveryCode(id){return "ORD-"' in source,
               "purchase status has a clear customer-facing label": 'purchased:"تم شراء الغرض"' in source,
               "delivery report is distinct from final confirmation": 'delivery_reported:"أبلغ المندوب عن التسليم — بانتظار تأكيد الزبون"' in source,
+              "customers can confirm a courier-reported delivery": 'data-confirm="'+o.id+'"' in customer_orders,
           }
           failed = [name for name, passed in checks.items() if not passed]
           for name, passed in checks.items():
