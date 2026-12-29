@@ -4619,7 +4619,8 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
   $("nexoraRecoveryPhoneMethod").className=method==="phone"?"primary":"secondary";
   $("nexoraRecoveryIdentifier").type=method==="email"?"email":"tel";
   $("nexoraRecoveryIdentifier").inputMode=method==="email"?"email":"tel";
-  $("nexoraRecoveryIdentifier").placeholder=method==="email"?"البريد الإلكتروني المسجّل":"رقم الهاتف (مثال: 0555123456)";
+  $("nexoraRecoveryIdentifier").placeholder=method==="email"?"البريد الإلكتروني المسجّل":"رقم الهاتف المرتبط بحسابك (مثال: 0555123456)";
+  $("nexoraRecoverySend").textContent=method==="email"?"إرسال رابط التأكيد":"طلب استرجاع كلمة المرور";
   $("nexoraRecoveryIdentifier").value="";
   $("nexoraRecoveryOtpArea").classList.add("hidden");
   $("nexoraRecoveryPasswordArea").classList.add("hidden");
@@ -4662,10 +4663,11 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     const normalize=window.nexoraNormalizeAlgerianPhone;
     const phone=typeof normalize==="function"?normalize(identifier):null;
     if(!phone)throw new Error("أدخل رقماً جزائرياً صحيحاً يبدأ بـ 05 أو 06 أو 07.");
-    const {error}=await client.auth.signInWithOtp({phone,options:{shouldCreateUser:false,channel:"sms"}});
+    const {data,error}=await client.functions.invoke("nexora-password-recovery-request",{body:{phone}});
     if(error)throw error;
-    $("nexoraRecoveryOtpArea").classList.remove("hidden");
-    msg.textContent="إذا كان الرقم مرتبطاً بحساب، أدخل رمز التحقق الذي يصلك برسالة SMS.";
+    if(data?.error)throw new Error(data.error);
+    $("nexoraRecoveryOtpArea").classList.add("hidden");
+    msg.textContent="تم إرسال طلب الاسترجاع إلى إدارة NEXORA. ستتم مراجعة الطلب والتواصل معك على رقم الهاتف الذي أدخلته.";
    }
   }catch(error){console.error("NEXORA password recovery request:",error);msg.textContent="تعذر إرسال طلب الاستعادة: "+(error?.message||"خطأ غير معروف");}
   finally{btn.disabled=false;}
