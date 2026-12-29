@@ -5906,13 +5906,18 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
  }
 
  async function ownerCount(table){
-  try{const r=await db.from(table).select("id",{count:"exact",head:true});if(r.error)throw r.error;return {value:Number(r.count||0),error:null}}
-  catch(e){return {value:null,error:e.message||String(e)}}
+  try{
+   if(table==="__auth_users__"){
+    const r=await db.rpc("nexora_owner_private_summary");if(r.error)throw r.error;
+    return {value:Number(r.data?.total_accounts||0),error:null};
+   }
+   const r=await db.from(table).select("id",{count:"exact",head:true});if(r.error)throw r.error;return {value:Number(r.count||0),error:null}
+  }catch(e){return {value:null,error:e.message||String(e)}}
  }
  async function renderOwnerDashboard(panel){
   if(!owner())return;panel.innerHTML='<h3>📊 مؤشرات NEXORA</h3><p class="nx-owner-note">بيانات تُحمّل مباشرة من قاعدة البيانات. قد تختلف النتائج حسب صلاحيات القراءة وسياسات قاعدة البيانات.</p><div class="nx-owner-grid" id="nxOwnerMetrics"><div class="nx-owner-inner">جارٍ جمع الإحصائيات...</div></div><div class="nx-owner-inner" id="nxOwnerCountries" style="margin-top:12px">جارٍ تحميل توزيع الأعضاء حسب الدولة...</div><button type="button" class="primary" id="nxOwnerRefresh" style="margin-top:12px">↻ تحديث المؤشرات</button>';
   const grid=el("nxOwnerMetrics"),countries=el("nxOwnerCountries");
-  const definitions=[["الأعضاء","profiles","👥"],["المنشورات","posts","📰"],["الصفحات","nexora_pages","📄"],["طلبات الصداقة","friend_requests","🤝"],["طلبات التوصيل","nexora_delivery_orders","🛵"],["طلبات التاكسي","nexora_taxi_requests","🚕"],["طلبات المتاجر","nexora_marketplace_orders","🏬"],["الحملات الإعلانية","nexora_ad_campaigns","📢"]];
+  const definitions=[["الحسابات المسجلة","__auth_users__","👤"],["ملفات الأعضاء","profiles","👥"],["المنشورات","posts","📰"],["الصفحات","nexora_pages","📄"],["طلبات الصداقة","friend_requests","🤝"],["طلبات التوصيل","nexora_delivery_orders","🛵"],["طلبات التاكسي","nexora_taxi_requests","🚕"],["طلبات المتاجر","nexora_marketplace_orders","🏬"],["الحملات الإعلانية","nexora_ad_campaigns","📢"]];
   const results=await Promise.all(definitions.map(x=>ownerCount(x[1])));
   if(!owner()||!grid.isConnected)return;grid.innerHTML="";
   definitions.forEach((d,i)=>{const card=document.createElement("div");card.className="nx-owner-inner";const icon=document.createElement("div");icon.style.fontSize="22px";icon.textContent=d[2];const value=document.createElement("strong");value.style.display="block";value.style.fontSize="23px";value.textContent=results[i].value===null?"—":Number(results[i].value).toLocaleString("ar-DZ");const label=document.createElement("small");label.textContent=d[0];const note=document.createElement("div");note.className="nx-owner-note";note.textContent=results[i].error?"تعذر جلب العدد: "+results[i].error:"عدد السجلات";card.append(icon,value,label,note);grid.append(card)});
@@ -5994,27 +5999,42 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
  }
  async function renderOwnerFinance(panel){
   if(!owner())return;
-  panel.innerHTML='<h3>💳 المالية والتقارير</h3><p class="nx-owner-note">ملخصات قراءة فقط من السجلات المالية المتاحة. لا يتم اعتبار الطلبات غير المدفوعة إيراداً، ولا يتم تعديل أي مبلغ من هذه الصفحة.</p><div id="nxOwnerFinanceGrid" class="nx-owner-grid"><div class="nx-owner-inner">جارٍ حساب المؤشرات...</div></div><button type="button" id="nxOwnerFinanceRefresh">↻ تحديث التقارير</button>';
-  const grid=el("nxOwnerFinanceGrid");
+  panel.innerHTML='<h3>💳 مالية NEXORA وإيرادات المنصة</h3><p class="nx-owner-note">هذه البيانات خاصة بالمالك فقط، ويجري حسابها مباشرة في قاعدة البيانات. الأرقام تشمل المبالغ المؤكدة فقط؛ لا تُعرض الطلبات غير المدفوعة كإيراد.</p><div id="nxOwnerFinanceGrid" class="nx-owner-grid"><div class="nx-owner-inner">جارٍ تحميل البيانات المالية الخاصة...</div></div><div id="nxOwnerProfitNote" class="nx-owner-inner" style="margin-top:12px"></div><button type="button" id="nxOwnerFinanceRefresh">↻ تحديث التقارير</button>';
+  const grid=el("nxOwnerFinanceGrid"),note=el("nxOwnerProfitNote");
   const money=n=>Number(n||0).toLocaleString("ar-DZ",{maximumFractionDigits:2})+" دج";
   async function load(){
-   grid.innerHTML='<div class="nx-owner-inner">جارٍ حساب المؤشرات...</div>';
-   const [ads,orders,payouts,market]=await Promise.all([
-    db.from("nexora_ad_campaigns").select("budget_dzd,payment_status,status"),
-    db.from("nexora_delivery_orders").select("price,service_fee,courier_earning,discount_amount,payment_status,status"),
-    db.from("nexora_delivery_courier_payouts").select("amount,paid_at"),
-    db.from("nexora_marketplace_orders").select("unit_price,quantity,status")
-   ]);
-   if(!grid.isConnected||!owner())return;grid.innerHTML="";
-   const paidAds=(ads.data||[]).filter(x=>["paid","verified","confirmed"].includes(String(x.payment_status||"").toLowerCase())).reduce((a,x)=>a+Number(x.budget_dzd||0),0);
-   const completedOrders=(orders.data||[]).filter(x=>["paid","completed","delivered"].includes(String(x.payment_status||"").toLowerCase())||["completed","delivered"].includes(String(x.status||"").toLowerCase()));
-   const deliveryGross=completedOrders.reduce((a,x)=>a+Number(x.price||0)+Number(x.service_fee||0)-Number(x.discount_amount||0),0);
-   const paidOut=(payouts.data||[]).filter(x=>x.paid_at).reduce((a,x)=>a+Number(x.amount||0),0);
-   const marketplaceGross=(market.data||[]).filter(x=>["confirmed","processing","shipped","delivered","completed"].includes(String(x.status||"").toLowerCase())).reduce((a,x)=>a+Number(x.unit_price||0)*Number(x.quantity||0),0);
-   const defs=[["إجمالي ميزانيات الحملات المدفوعة",ads.error?null:paidAds,ads.error],["قيمة خدمات الدليفري المكتملة/المدفوعة",orders.error?null:deliveryGross,orders.error],["مستحقات المندوبين المصروفة",payouts.error?null:paidOut,payouts.error],["قيمة طلبات المتاجر المؤكدة",market.error?null:marketplaceGross,market.error]];
-   defs.forEach(([label,value,error])=>{const c=document.createElement("div");c.className="nx-owner-inner";const h=document.createElement("small");h.textContent=label;const v=document.createElement("strong");v.style.cssText="display:block;font-size:20px;margin:8px 0";v.textContent=value===null?"—":money(value);const n=document.createElement("p");n.className="nx-owner-note";n.textContent=error?"تعذر الجلب: "+error.message:"قيمة تقريبية محسوبة من السجلات المتاحة وليست كشفاً محاسبياً نهائياً.";c.append(h,v,n);grid.append(c)});
+   if(!owner()||!grid?.isConnected)return;
+   grid.innerHTML='<div class="nx-owner-inner">جارٍ تحميل البيانات المالية الخاصة...</div>';
+   note.textContent="";
+   try{
+    const r=await db.rpc("nexora_owner_private_summary");
+    if(r.error)throw r.error;
+    if(!owner()||!grid.isConnected)return;
+    const d=r.data||{};
+    const metrics=[
+     ["إجمالي الحسابات المسجلة",Number(d.total_accounts||0),"👤","يشمل حساب المالك."],
+     ["إيرادات الإعلانات المؤكدة",Number(d.confirmed_ad_revenue_dzd||0),"📢","الحملات المدفوعة والمؤكدة فقط."],
+     ["رسوم خدمات التوصيل المحصلة",Number(d.confirmed_delivery_fees_dzd||0),"🛵","الرسوم التي تم تأكيد دفعها أو تحصيلها نقداً."],
+     ["إجمالي إيرادات المنصة المؤكدة",Number(d.confirmed_platform_revenue_dzd||0),"💰","إعلانات مؤكدة + رسوم توصيل محصلة."],
+     ["مستحقات المندوبين المصروفة",Number(d.courier_payouts_paid_dzd||0),"🤝","مبالغ مسجلة كمدفوعة للمندوبين؛ لا تخصم تلقائياً من إيراد المنصة."]
+    ];
+    grid.innerHTML="";
+    metrics.forEach(([label,value,icon,detail])=>{
+     const c=document.createElement("div");c.className="nx-owner-inner";
+     const i=document.createElement("div");i.style.fontSize="22px";i.textContent=icon;
+     const h=document.createElement("small");h.textContent=label;
+     const v=document.createElement("strong");v.style.cssText="display:block;font-size:21px;margin:8px 0";v.textContent=label.includes("الحسابات")?Number(value).toLocaleString("ar-DZ"):money(value);
+     const p=document.createElement("p");p.className="nx-owner-note";p.textContent=detail;
+     c.append(i,h,v,p);grid.append(c);
+    });
+    note.textContent="صافي الربح غير متاح بعد: لا يوجد حتى الآن سجل موحد موثوق لجميع مصاريف المنصة والعمولات المستحقة. لن نعرض الإيرادات على أنها أرباح صافية. آخر تحديث: "+(d.calculated_at?new Date(d.calculated_at).toLocaleString("ar-DZ"):"الآن")+".";
+   }catch(e){
+    grid.textContent="تعذر تحميل البيانات المالية: "+(e.message||String(e));
+    note.textContent="لم يتم عرض أي أرقام تقديرية بديلة.";
+   }
   }
-  el("nxOwnerFinanceRefresh").onclick=load;await load();
+  el("nxOwnerFinanceRefresh")?.addEventListener("click",load);
+  load();
  }
  function renderOwnerSecurity(panel){
   if(!owner())return;
