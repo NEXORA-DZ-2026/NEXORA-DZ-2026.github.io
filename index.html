@@ -1600,6 +1600,7 @@ async function renderNexoraNewsItem(item,list){
  if(item.title){const title=document.createElement("h3");title.textContent=item.title;title.style.cssText="font-size:17px;line-height:1.6;margin:12px 0 6px";card.append(title)}
  if(item.image_url){const img=document.createElement("img");img.className="post-media";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=item.image_url;img.alt=item.title||"NEXORA";card.append(img)}
  if(item.summary){const summary=document.createElement("p");summary.className="post-content";summary.textContent=item.summary;card.append(summary)}
+ if(item.source_name){const attribution=document.createElement("div");attribution.className="muted";attribution.textContent="المصدر: "+item.source_name;card.append(attribution)}
   const link=document.createElement("a");link.href=item.article_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="التفاصيل";link.setAttribute("aria-label","عرض تفاصيل الخبر على موقع الناشر");link.style.cssText="display:inline-block;margin:8px 11px 12px;color:var(--blue);font-weight:700;text-decoration:none";card.append(link);
  list.append(card);
 }
@@ -1610,7 +1611,7 @@ async function loadPosts(options={}){
  if(!silent)list.innerHTML='<div class="card empty">جارٍ تحميل المنشورات...</div>';
  const [postsResult,newsResult,adsResult,googleSettingsResult]=await Promise.all([
   db.from("posts").select("*").order("created_at",{ascending:false}),
-   db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(40),
+   db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(40),
   db.rpc("nexora_get_active_ads"),
   db.from("nexora_ad_settings").select("adsense_enabled,adsense_client,adsense_slot").eq("id",true).maybeSingle()
  ]);
@@ -6570,13 +6571,13 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
 
   async function renderOwnerNewsManager(panel){
    if(!owner())return;
-   panel.innerHTML='<h3>إدارة موجز NEXORA</h3><p class="nx-owner-note">تحكم في المصادر التي تغذي منشورات الصفحة الرئيسية. تظهر المواد في الموجز بتصميم NEXORA دون صفحة منفصلة أو شارة محتوى خارجي.</p><div class="nx-owner-inner"><input id="nxNewsSourceName" class="field" placeholder="اسم المصدر (لإدارة المالك)"><input id="nxNewsSourceUrl" class="field" type="url" placeholder="رابط RSS (https://...)"><input id="nxNewsSourceCategory" class="field" placeholder="التصنيف، مثال: الجزائر"><button type="button" class="primary" id="nxNewsAddSource">＋ إضافة مصدر</button><button type="button" id="nxNewsSync">↻ تحديث الموجز الآن</button><div id="nxNewsStatus" class="nx-owner-note"></div></div><div class="nx-owner-inner" style="margin-top:12px"><strong>مصادر موجز NEXORA</strong><div id="nxNewsSourcesList" class="nx-owner-note">جارٍ التحميل...</div></div>';
-   const status=el("nxNewsStatus"),list=el("nxNewsSourcesList");
+   panel.innerHTML='<h3>إدارة موجز NEXORA</h3><p class="nx-owner-note">تحكم في المصادر والمواد التي تظهر بين منشورات الأعضاء. جميعها تظهر بتصميم NEXORA، دون صفحة منفصلة أو شارة محتوى خارجي.</p><div class="nx-owner-inner"><input id="nxNewsSourceName" class="field" placeholder="اسم المصدر (لإدارة المالك)"><input id="nxNewsSourceUrl" class="field" type="url" placeholder="رابط RSS / Atom (https://...)"><input id="nxNewsSourceCategory" class="field" placeholder="التصنيف، مثال: الجزائر"><button type="button" class="primary" id="nxNewsAddSource">＋ إضافة مصدر</button><button type="button" id="nxNewsSync">↻ تحديث الموجز الآن</button><div id="nxNewsStatus" class="nx-owner-note"></div></div><div class="nx-owner-inner" style="margin-top:12px"><strong>مصادر موجز NEXORA</strong><div id="nxNewsSourcesList" class="nx-owner-note">جارٍ التحميل...</div></div><div class="nx-owner-inner" style="margin-top:12px"><strong>التحكم في المواد الظاهرة بالموجز</strong><div id="nxNewsItemsList" class="nx-owner-note">جارٍ التحميل...</div></div>';
+   const status=el("nxNewsStatus"),list=el("nxNewsSourcesList"),items=el("nxNewsItemsList");
    async function loadSources(){
-    if(!owner())return;const r=await db.from("nexora_news_sources").select("id,name,feed_url,category,is_active,last_fetched_at,last_error").order("created_at",{ascending:false});
+    if(!owner())return;const [r,n]=await Promise.all([db.from("nexora_news_sources").select("id,name,feed_url,category,is_active,last_fetched_at,last_error").order("created_at",{ascending:false}),db.from("nexora_external_news").select("id,title,source_name,is_published,created_at").order("created_at",{ascending:false}).limit(60)]);
     list.replaceChildren();if(r.error){list.textContent="تعذر تحميل المصادر: "+r.error.message;return}
-    if(!r.data?.length){list.textContent="لم تتم إضافة مصادر بعد.";return}
-    r.data.forEach(src=>{const row=document.createElement("div");row.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";
+    if(!r.data?.length){list.textContent="لم تتم إضافة مصادر بعد."} 
+    (r.data||[]).forEach(src=>{const row=document.createElement("div");row.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";
      const title=document.createElement("strong");title.textContent=src.name+" — "+src.category;
      const url=document.createElement("div");url.className="muted";url.textContent=src.feed_url;
      const state=document.createElement("div");state.className="muted";state.textContent=(src.is_active?"نشط":"متوقف")+(src.last_fetched_at?" · آخر تحديث: "+nexoraFormatDate(src.last_fetched_at,{dateStyle:"short",timeStyle:"short"}):" · لم يُحدّث بعد")+(src.last_error?" · خطأ: "+src.last_error:"");
@@ -6584,11 +6585,15 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
      const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="حذف المصدر";del.onclick=async()=>{if(!owner()||!confirm("حذف هذا المصدر؟ الأخبار السابقة تبقى محفوظة."))return;const q=await db.from("nexora_news_sources").delete().eq("id",src.id);if(q.error){status.textContent=q.error.message;return}await loadSources()};
      row.append(title,url,state,toggle,del);list.append(row);
     });
+    items.replaceChildren();
+    if(n.error)items.textContent="تعذر تحميل المواد: "+n.error.message;
+    else if(!n.data?.length)items.textContent="لا توجد مواد حتى الآن.";
+    else n.data.forEach(item=>{const row=document.createElement("div");row.style.cssText="padding:9px 0;border-bottom:1px solid var(--line)";const title=document.createElement("strong");title.textContent=item.title;const meta=document.createElement("div");meta.className="muted";meta.textContent=(item.source_name||"مصدر موثوق")+" · "+(item.is_published?"ظاهر في الموجز":"مخفي");const toggle=document.createElement("button");toggle.type="button";toggle.textContent=item.is_published?"إخفاء من الموجز":"إظهار في الموجز";toggle.onclick=async()=>{const z=await db.from("nexora_external_news").update({is_published:!item.is_published}).eq("id",item.id);if(z.error){status.textContent=z.error.message;return}await loadSources();await loadPosts({silent:true})};const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="حذف";remove.onclick=async()=>{if(!confirm("حذف هذه المادة نهائياً؟"))return;const z=await db.from("nexora_external_news").delete().eq("id",item.id);if(z.error){status.textContent=z.error.message;return}await loadSources();await loadPosts({silent:true})};row.append(title,meta,toggle,remove);items.append(row)});
    }
    async function syncNow(silent=false){
     if(!owner())return;const b=el("nxNewsSync");if(b)b.disabled=true;if(!silent)status.textContent="جارٍ تحديث الموجز...";
     try{const r=await db.functions.invoke("nexora-news-sync",{body:{}});if(r.error)throw r.error;const d=r.data||{};
-     status.textContent="آخر تحديث: "+Number(d.inserted||0)+" مادة جديدة، "+Number(d.updated||0)+" تحديث، "+Number(d.failed||0)+" مصدر تعذّر جلبه.";
+     status.textContent="آخر تحديث: فُحص "+Number(d.checked||0)+" مصدر، وتم جلب "+Number(d.imported||0)+" مادة، وتعذّر "+Number(d.failed||0)+" مصدر."+(d.errors?.length?"\\n"+d.errors.join("\\n"):"");
      await loadSources();await loadPosts({silent:true});
     }catch(e){if(!silent)status.textContent="تعذر التحديث: "+(e.message||String(e))}
     finally{if(b)b.disabled=false}
