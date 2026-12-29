@@ -5979,6 +5979,46 @@ window.nexoraRefreshHome=async function(){
   el("nxOwnerOpenHome").onclick=()=>{if(owner())showPage("home")};
   await load();
  }
+
+ async function renderOwnerSettingsManager(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>⚙️ إعدادات التطبيق العامة</h3><p class="nx-owner-note">إعدادات إتاحة خدمات الدليفري والتاكسي خارج الجزائر، وإعدادات الإعلانات الخارجية.</p><div id="nxOwnerSettingsBody" class="nx-owner-inner">جارٍ تحميل الإعدادات...</div><button type="button" id="nxOwnerSettingsRefresh" style="margin-top:10px">↻ تحديث الإعدادات</button>';
+  const body=el("nxOwnerSettingsBody");
+  const mk=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
+  function field(label,value,type="text"){const wrap=mk("label",label,"nx-owner-note");const input=mk("input");input.type=type;input.className="field";input.value=value??"";wrap.append(input);return {wrap,input}}
+  async function load(){
+   if(!owner()){body.textContent="انتهت صلاحية الوصول.";return}
+   body.textContent="جارٍ تحميل الإعدادات...";
+   const [geo,ads]=await Promise.all([db.rpc("nexora_geo_access_settings"),db.from("nexora_ad_settings").select("id,adsense_enabled,adsense_client,adsense_slot,updated_at").eq("id",true).maybeSingle()]);
+   body.innerHTML="";
+   const geoData=Array.isArray(geo.data)?geo.data[0]:(geo.data||{});
+   const geoCard=mk("section",undefined,"nx-owner-inner");geoCard.style.cssText="margin:10px 0;padding:13px";geoCard.append(mk("strong","🌍 إتاحة الخدمات خارج الجزائر"));
+   if(geo.error){geoCard.append(mk("p","تعذر تحميل إعدادات الدولة: "+geo.error.message,"nx-owner-note"))}
+   else{
+    const delivery=mk("input");delivery.type="checkbox";delivery.checked=geoData.allow_delivery_outside_algeria===true;
+    const taxi=mk("input");taxi.type="checkbox";taxi.checked=geoData.allow_taxi_outside_algeria===true;
+    const l1=mk("label"," السماح بالدليفري خارج الجزائر","nx-owner-note");l1.prepend(delivery);
+    const l2=mk("label"," السماح بالتاكسي خارج الجزائر","nx-owner-note");l2.prepend(taxi);geoCard.append(l1,l2);
+    const save=mk("button","حفظ إتاحة الخدمات","primary");save.type="button";save.onclick=async()=>{save.disabled=true;const q=await db.rpc("nexora_update_geo_access_settings",{p_allow_delivery_outside_algeria:delivery.checked,p_allow_taxi_outside_algeria:taxi.checked});save.disabled=false;if(q.error){alert("تعذر حفظ الإعدادات: "+q.error.message);return}alert("تم حفظ إعدادات الإتاحة الدولية.");await load()};geoCard.append(save);
+   }
+   body.append(geoCard);
+   const adsCard=mk("section",undefined,"nx-owner-inner");adsCard.style.cssText="margin:10px 0;padding:13px";adsCard.append(mk("strong","📢 إعدادات الإعلانات الخارجية"));
+   if(ads.error||!ads.data){adsCard.append(mk("p","تعذر تحميل إعدادات الإعلانات: "+(ads.error?.message||"لا يوجد سجل إعدادات."),"nx-owner-note"))}
+   else{
+    const enabled=mk("input");enabled.type="checkbox";enabled.checked=ads.data.adsense_enabled===true;
+    const toggle=mk("label"," تفعيل الإعلانات الخارجية","nx-owner-note");toggle.prepend(enabled);adsCard.append(toggle);
+    const client=field("معرّف الناشر (ca-pub-...) ",ads.data.adsense_client);
+    const slot=field("معرّف مساحة الإعلان",ads.data.adsense_slot);
+    adsCard.append(client.wrap,slot.wrap);
+    const save=mk("button","حفظ إعدادات الإعلانات","primary");save.type="button";save.onclick=async()=>{
+     if(enabled.checked&&(!/^ca-pub-[0-9]{10,24}$/.test(client.input.value.trim())||!/^[0-9]{5,20}$/.test(slot.input.value.trim()))){alert("أدخل معرّف ناشر ومساحة إعلان صحيحين قبل التفعيل.");return}
+     save.disabled=true;const q=await db.from("nexora_ad_settings").update({adsense_enabled:enabled.checked,adsense_client:client.input.value.trim()||null,adsense_slot:slot.input.value.trim()||null,updated_at:new Date().toISOString()}).eq("id",true).select("id").maybeSingle();save.disabled=false;if(q.error||!q.data){alert("تعذر حفظ إعدادات الإعلانات: "+(q.error?.message||"لم يتغير أي سجل"));return}alert("تم حفظ إعدادات الإعلانات.");await load()
+    };adsCard.append(save);
+   }
+   body.append(adsCard);
+  }
+  el("nxOwnerSettingsRefresh").onclick=load;await load();
+ }
  async function renderOwnerOperations(panel,f){
   if(!owner())return;
   const config={
@@ -6017,6 +6057,7 @@ window.nexoraRefreshHome=async function(){
   if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
   if(f.id==="ads"){renderOwnerAdsManager(panel);return}
   if(f.id==="content"){renderOwnerContentManager(panel);return}
+  if(f.id==="settings"){renderOwnerSettingsManager(panel);return}
   if(["pages","stores","delivery","taxi","ads","content","settings"].includes(f.id)){renderOwnerOperations(panel,f);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
   else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
