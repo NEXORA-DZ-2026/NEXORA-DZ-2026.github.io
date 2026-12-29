@@ -1846,7 +1846,7 @@ if(coverInput){
   coverInput.addEventListener("change",async()=>{
     const f=coverInput.files&&coverInput.files[0];
     if(!f)return;
-    if(!/^image\\/(png|jpe?g|webp|gif)$/i.test(f.type)){
+    if(!/^image\/(png|jpe?g|webp|gif)$/i.test(f.type)){
       alert("اختر صورة بصيغة JPG أو PNG أو WebP أو GIF.");
       coverInput.value="";
       return;
