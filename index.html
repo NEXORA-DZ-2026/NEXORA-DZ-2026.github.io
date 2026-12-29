@@ -1035,6 +1035,17 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 #nxBootSplash .nx-boot-brand{display:block;width:min(82vw,390px);height:auto;filter:drop-shadow(0 0 16px #1e8bff66)}
 .brand,.logo{background:linear-gradient(100deg,#08d8f4,#3676ff 52%,#d52cff);-webkit-background-clip:text;background-clip:text;color:transparent}
 .primary{background:linear-gradient(110deg,#08bce9,#3676ff 52%,#8b35ee)}
+
+/* NEXORA profile image fullscreen viewer */
+.nx-image-view-trigger{cursor:zoom-in}
+#nxProfileImageViewer{position:fixed;inset:0;z-index:10050;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,18,.96);backdrop-filter:blur(10px)}
+#nxProfileImageViewer.open{display:flex}
+#nxProfileImageViewer img{display:block;max-width:100%;max-height:calc(100dvh - 72px);width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 18px 60px #0009}
+#nxProfileImageViewer .nx-image-view-close{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;width:44px;height:44px;border:1px solid #ffffff55;border-radius:50%;background:#18233bcc;color:#fff;font-size:28px;line-height:1;display:grid;place-items:center}
+#nxProfileImageViewer .nx-image-view-label{position:absolute;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#eaf2ff;font-size:13px;text-shadow:0 1px 5px #000}
+.nx-cover.nx-image-view-trigger{cursor:zoom-in}
+.nx-profile-avatar-wrap #profilePhoto.nx-image-view-trigger{cursor:zoom-in}
+
 </style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#073b31,#087f5b 58%,#2a9d78);color:#fff;box-shadow:0 12px 30px #087f5b22}
@@ -6399,6 +6410,64 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
  window.showPage=function(page){if(page==="owner"){if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}priorShowPage.call(this,"owner");return}return priorShowPage.apply(this,arguments)};
 })();
 </script>
+
+<script>
+/* NEXORA: open profile avatar and cover as full-size images */
+(function(){
+  function initNexoraProfileImageViewer(){
+    if(document.getElementById("nxProfileImageViewer"))return;
+    const viewer=document.createElement("div");
+    viewer.id="nxProfileImageViewer";
+    viewer.setAttribute("role","dialog");
+    viewer.setAttribute("aria-modal","true");
+    viewer.setAttribute("aria-label","عرض الصورة بالحجم الكامل");
+    viewer.innerHTML='<button type="button" class="nx-image-view-close" aria-label="إغلاق">×</button><img alt=""><div class="nx-image-view-label"></div>';
+    document.body.appendChild(viewer);
+    const image=viewer.querySelector("img");
+    const label=viewer.querySelector(".nx-image-view-label");
+    const close=()=>{viewer.classList.remove("open");image.removeAttribute("src");document.body.style.overflow="";};
+    const open=(src,title)=>{
+      if(!src)return;
+      image.src=src;
+      image.alt=title;
+      label.textContent=title;
+      viewer.classList.add("open");
+      document.body.style.overflow="hidden";
+    };
+    viewer.querySelector(".nx-image-view-close").addEventListener("click",close);
+    viewer.addEventListener("click",e=>{if(e.target===viewer)close()});
+    document.addEventListener("keydown",e=>{if(e.key==="Escape"&&viewer.classList.contains("open"))close()});
+    const avatar=document.getElementById("profilePhoto");
+    if(avatar){
+      avatar.classList.add("nx-image-view-trigger");
+      avatar.setAttribute("tabindex","0");
+      avatar.setAttribute("role","button");
+      avatar.setAttribute("aria-label","عرض الصورة الشخصية بالحجم الكامل");
+      const showAvatar=()=>open(avatar.currentSrc||avatar.src,"الصورة الشخصية");
+      avatar.addEventListener("click",showAvatar);
+      avatar.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();showAvatar()}});
+    }
+    const cover=document.querySelector(".nx-cover");
+    if(cover){
+      cover.classList.add("nx-image-view-trigger");
+      cover.setAttribute("role","button");
+      cover.setAttribute("tabindex","0");
+      cover.setAttribute("aria-label","عرض صورة الغلاف بالحجم الكامل");
+      const showCover=()=>{
+        const bg=getComputedStyle(cover).backgroundImage;
+        const match=bg&&bg.match(/^url\(["']?(.*?)["']?\)$/);
+        const src=match?match[1]:(window.currentUser&&window.currentUser.user_metadata&&window.currentUser.user_metadata.cover_url)||"";
+        open(src,"صورة الغلاف");
+      };
+      cover.addEventListener("click",e=>{if(e.target.closest(".nx-cover-camera"))return;showCover()});
+      cover.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){if(e.target.closest(".nx-cover-camera"))return;e.preventDefault();showCover()}});
+    }
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initNexoraProfileImageViewer,{once:true});
+  else initNexoraProfileImageViewer();
+})();
+</script>
+
 </body>
 </html>
 <!-- NEXORA inline JavaScript syntax validation -->
