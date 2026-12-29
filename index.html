@@ -3119,10 +3119,20 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    if(!nested.length){target.append(node);return}
    const content=document.createElement("div");content.className="nx-delivery-card";
    for(const child of [...node.children])if(child!==heading&&!nested.includes(child))content.append(child);
-   if(content.childNodes.length)target.append(content);
    const nestedGrid=document.createElement("div");nestedGrid.className="nx-delivery-cover-grid";
    const nestedPage=document.createElement("div");nestedPage.className="nx-delivery-home hidden";
    target.append(nestedGrid,nestedPage);
+   if(content.childNodes.length){
+    if(!nested.length)target.append(content);
+    else makeCover(nestedGrid,"محتويات المجلد","admin","فتح محتويات المجلد",()=>{
+     nestedGrid.classList.add("hidden");nestedPage.classList.remove("hidden");
+     nestedPage.innerHTML="";
+     const backContent=document.createElement("button");backContent.type="button";backContent.className="nx-delivery-back";backContent.textContent="‹ العودة إلى المجلد";backContent.onclick=()=>{nestedPage.classList.add("hidden");nestedGrid.classList.remove("hidden")};
+     const contentTitle=document.createElement("div");contentTitle.className="nx-delivery-home-intro";
+     const contentHeading=document.createElement("h3");contentHeading.textContent="محتويات "+label;contentTitle.append(contentHeading);
+     nestedPage.append(backContent,contentTitle,content);
+    });
+   }
    nested.forEach((child,index)=>{
     const childHeading=child.querySelector(":scope > h3,:scope > h2,:scope > h4,:scope > strong");
     const childLabel=(childHeading?.textContent||label+" — "+(index+1)).trim();
