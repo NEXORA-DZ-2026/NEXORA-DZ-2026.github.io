@@ -1606,20 +1606,19 @@ async function renderNexoraNewsItem(item,list){
 }
 async function loadPosts(options={}){
  if(!currentUser)return;
+ if(typeof nexoraIsOwner==="function"&&nexoraIsOwner()&&Date.now()-(window.__nxLastNewsSync||0)>20*60*1000){window.__nxLastNewsSync=Date.now();db.functions.invoke("nexora-news-sync",{body:{}}).then(r=>{if(!r.error)setTimeout(()=>loadPosts({silent:true}),900)}).catch(()=>{});}
  const list=el("postsList"),silent=!!options.silent;
  if(!silent)list.innerHTML='<div class="card empty">جارٍ تحميل المنشورات...</div>';
  const [postsResult,newsResult,adsResult,googleSettingsResult]=await Promise.all([
   db.from("posts").select("*").order("created_at",{ascending:false}),
-  db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(40),
+  db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(40),
   db.rpc("nexora_get_active_ads"),
   db.from("nexora_ad_settings").select("adsense_enabled,adsense_client,adsense_slot").eq("id",true).maybeSingle()
  ]);
  const {data,error}=postsResult;
  if(error){if(!silent)list.innerHTML='<div class="card empty">تعذر تحميل المنشورات: '+escapeHTML(error.message)+'</div>';return false}
  const posts=data||[],news=newsResult.error?[]:(newsResult.data||[]),ads=adsResult.error?[]:(adsResult.data||[]),googleSettings=googleSettingsResult.error?null:googleSettingsResult.data;
- let sourceNames={};
- if(news.length){const ids=[...new Set(news.map(x=>x.source_id).filter(Boolean))];if(ids.length){const sr=await db.from("nexora_news_sources").select("id,name").in("id",ids);if(!sr.error)(sr.data||[]).forEach(x=>sourceNames[x.id]=x.name)}}
- const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",source_name:sourceNames[x.source_id]||"NEXORA",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
+ const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",source_name:x.source_name||"NEXORA",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
  const fragment=document.createDocumentFragment();
  if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
  for(let i=0;i<items.length;i++){
