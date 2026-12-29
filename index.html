@@ -5495,7 +5495,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       if(pushToken)await savePushToken(data.user.id,pushToken);
       if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,identifier,data.user.id);
       message("تم إنشاء الحساب، جارٍ فتح الصفحة الرئيسية...");
-      await window.enterApp(data.user);
+      await window.enterApp(data.user,true);
       if(typeof window.nexoraSendSignupVerification==="function"){
         await window.nexoraSendSignupVerification(data.user);
       }
