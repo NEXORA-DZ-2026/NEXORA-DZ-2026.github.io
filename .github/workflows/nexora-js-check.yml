@@ -52,4 +52,59 @@ jobs:
           for f in /tmp/nexora-inline-scripts/*.js; do
             echo "Checking $f"
             node --check "$f"
+      - name: Delivery workflow smoke checks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              "async function renderDeliveryHome()",
+              "async function renderDeliveryServices()",
+              "async function renderAqdiliHome()",
+              "async function renderNewOrder(initialService=",
+              "function renderCustomerOrders(serviceFilter=null)",
+              "async function renderCourierApplication()",
+              "async function renderCourierPanel()",
+              "async function renderStaffPanel()",
+              "async function renderAdminPanel()",
+              "async function renderMerchantApplication()",
+              "async function renderMerchantPanel()",
+              "async function renderMerchantMarketplaceTools()",
+              "async function renderMarketplaceStores()",
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Missing delivery sections: " + ", ".join(missing))
+
+          def section(start, end):
+              first = source.index(start)
+              last = source.index(end, first + len(start))
+              return source[first:last]
+
+          order_form = section("async function renderNewOrder(initialService=", "function renderCustomerOrders(serviceFilter=null)")
+          customer_orders = section("function renderCustomerOrders(serviceFilter=null)", "async function openCourierApplicationChat()")
+          courier_panel = section("async function renderCourierPanel()", "async function renderAdminPanel()")
+          admin_panel = section("async function renderAdminPanel()", "function openStaffAdminPage(")
+          merchant_application = section("async function renderMerchantApplication()", "async function renderMerchantPanel()")
+
+          checks = {
+              "customer location requested automatically": 'getLocation("customer");' in order_form,
+              "purchase place remains optional": 'يُحدَّد مكان الشراء لاحقاً بالتنسيق مع إدارة NEXORA' in order_form,
+              "tracking code delayed until management confirmation": 'سيصلك كود التتبع في رسالة بعد تأكيد استلام الإدارة لطلبك.' in order_form,
+              "customer order insert does not fetch tracking code": '.select("id").single()' in order_form,
+              "customer card does not expose courier cash action": "nexora_courier_report_cash_collection" not in customer_orders,
+              "courier details wait for accepted assignment": 'visibleAssignments.filter(a=>a.status!=="assigned"' in courier_panel,
+              "declined courier assignments are hidden": '["cancelled","reassigned","declined"].includes(a.status)' in courier_panel,
+              "owner can control courier name visibility": "nexora_owner_set_courier_name_access" in admin_panel,
+              "owner can control courier history visibility": "nexora_owner_set_courier_history_access" in admin_panel,
+              "pending and suspended merchants can contact management": "addSupportButton();return}" in merchant_application,
+              "admin service filter uses database service types": 'value="pickup_delivery">إرسال طرد</option><option value="purchase">شراء غرض</option><option value="transport">نقل غرض</option>' in admin_panel,
+          }
+          failed = [name for name, passed in checks.items() if not passed]
+          for name, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + name)
+          if failed:
+              raise SystemExit("Delivery smoke checks failed: " + ", ".join(failed))
+          print(f"Passed {len(checks)} delivery workflow smoke checks.")
+          PY
           done
