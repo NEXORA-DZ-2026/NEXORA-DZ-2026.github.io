@@ -1282,7 +1282,7 @@ async function openPostEditModal(post){
   mediaArea.replaceChildren();
   if(post.media_type==="video"&&post.media_url){
    const note=document.createElement("div");note.className="muted";note.textContent="الفيديو الحالي محفوظ كما هو. يمكنك تعديل نص المنشور دون تغيير الفيديو.";note.style.gridColumn="1/-1";mediaArea.append(note);
-   const video=document.createElement("video");video.controls=true;video.playsInline=true;video.style.cssText="width:100%;max-height:230px;grid-column:1/-1;background:#111;border-radius:10px";video.src=resolvePostMediaUrl(post.media_url).then? "" : ""; 
+   const video=document.createElement("video");video.controls=true;video.playsInline=true;video.style.cssText="width:100%;max-height:230px;grid-column:1/-1;background:#111;border-radius:10px";video.preload="metadata"; 
    resolvePostMediaUrl(post.media_url).then(url=>{if(overlay.isConnected)video.src=url}).catch(()=>{});
    mediaArea.append(video);addButton.disabled=true;addButton.title="تعديل الفيديو غير متاح هنا";return;
   }
