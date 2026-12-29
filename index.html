@@ -1715,6 +1715,22 @@ async function openPostEditModal(post){
   }catch(error){console.error("NEXORA edit post:",error);status.textContent="تعذر حفظ التعديلات: "+(error?.message||"خطأ غير معروف");save.disabled=false;cancel.disabled=false;addButton.disabled=post.media_type==="video"}
  };
 }
+async function nexoraTranslatePostText(text,targetLanguage){
+ const source=String(text||"").trim();if(!source)return "";
+ if(source.length>4500)throw new Error("هذا المنشور طويل جداً للترجمة المجانية؛ جرّب نصاً أقصر.");
+ const chunks=[];let rest=source;
+ while(rest.length){if(rest.length<=450){chunks.push(rest);break}let cut=rest.lastIndexOf(" ",450);if(cut<250)cut=450;chunks.push(rest.slice(0,cut));rest=rest.slice(cut).trim()}
+ const translated=[];
+ for(const chunk of chunks){
+  const params=new URLSearchParams({q:chunk,langpair:"autodetect|"+targetLanguage});
+  const response=await fetch("https://api.mymemory.translated.net/get?"+params.toString(),{method:"GET",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw new Error("خدمة الترجمة غير متاحة حالياً.");
+  const data=await response.json();
+  if(Number(data.responseStatus)!==200||!data.responseData?.translatedText)throw new Error(data.responseDetails||"تعذرت ترجمة هذا النص حالياً.");
+  translated.push(data.responseData.translatedText);
+ }
+ return translated.join(" ");
+}
 async function renderPost(post,list,isDetail=false){
  await migrateLegacyPostMediaIfOwner(post);
  const card=document.createElement("article");card.className="card post-card";
@@ -1742,7 +1758,25 @@ async function renderPost(post,list,isDetail=false){
   menuBtn.onclick=e=>{e.stopPropagation();menu.classList.toggle("hidden")};menuWrap.append(menuBtn,menu);head.append(menuWrap);
  }
  card.append(head);
- if(post.content){const c=document.createElement("div");c.className="post-content";c.textContent=post.content;card.append(c)}
+ if(post.content){
+  const c=document.createElement("div");c.className="post-content";c.textContent=post.content;card.append(c);
+  const translateRow=document.createElement("div");translateRow.className="nx-translate-row";translateRow.style.cssText="display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:-5px 0 12px";
+  const translateBtn=document.createElement("button");translateBtn.type="button";translateBtn.className="nx-translate-btn";translateBtn.textContent="🌐 ترجمة";translateBtn.style.cssText="border:0;background:transparent;color:var(--blue);font-weight:700;padding:6px 2px;cursor:pointer";
+  const language=document.createElement("select");language.className="field";language.setAttribute("aria-label","لغة الترجمة");language.style.cssText="width:auto;min-width:105px;padding:6px 9px;margin:0;font-size:12px";
+  [["ar","العربية"],["en","English"],["fr","Français"],["es","Español"],["de","Deutsch"],["tr","Türkçe"],["it","Italiano"],["pt","Português"]].forEach(([value,label])=>{const option=document.createElement("option");option.value=value;option.textContent=label;language.append(option)});
+  const translatedBox=document.createElement("div");translatedBox.className="nx-translated-content";translatedBox.hidden=true;translatedBox.style.cssText="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 12px;line-height:1.8;white-space:pre-wrap";
+  const translatedText=document.createElement("div");const translatedMeta=document.createElement("div");translatedMeta.className="muted";translatedMeta.style.cssText="font-size:11px;margin-top:8px";translatedMeta.textContent="تُرسل نسخة النص إلى خدمة ترجمة خارجية عند الطلب، ولا تُحفظ الترجمة في NEXORA.";
+  const originalBtn=document.createElement("button");originalBtn.type="button";originalBtn.textContent="عرض النص الأصلي";originalBtn.style.cssText="border:0;background:transparent;color:var(--blue);font-weight:700;padding:5px 0;margin-top:5px;cursor:pointer";originalBtn.onclick=()=>{translatedBox.hidden=true;translateBtn.textContent="🌐 ترجمة"};
+  translatedBox.append(translatedText,translatedMeta,originalBtn);
+  translateBtn.onclick=async()=>{
+   if(!translatedBox.hidden){translatedBox.hidden=true;translateBtn.textContent="🌐 ترجمة";return}
+   translateBtn.disabled=true;translateBtn.textContent="جارٍ الترجمة…";
+   try{const result=await nexoraTranslatePostText(post.content,language.value);translatedText.textContent=result;translatedBox.hidden=false;translateBtn.textContent="إخفاء الترجمة"}
+   catch(error){alert(error?.message||"تعذرت الترجمة. حاول لاحقاً.");translateBtn.textContent="🌐 ترجمة"}
+   finally{translateBtn.disabled=false}
+  };
+  translateRow.append(translateBtn,language);card.append(translateRow,translatedBox);
+ }
  const postImages=Array.isArray(post.media_urls)&&post.media_urls.length?post.media_urls:(post.media_url?[post.media_url]:[]);if(post.media_type==="video"&&post.media_url){const m=document.createElement("video");m.src=await resolvePostMediaUrl(post.media_url);m.className="post-media post-feed-video";m.controls=true;m.playsInline=true;m.muted=true;m.preload="none";m.addEventListener("contextmenu",e=>e.preventDefault());m.addEventListener("play",()=>{document.querySelectorAll("video.post-feed-video").forEach(v=>{if(v!==m)v.pause()})});m.title="اضغط لفتح عرض الفيديو بملء الشاشة";m.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openVideoReelViewer(post)});card.append(m)}else if(postImages.length){const gallery=document.createElement("div");gallery.className="post-image-gallery";gallery.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px";for(let index=0;index<postImages.length;index++){const url=postImages[index];const m=document.createElement("img");m.loading="lazy";m.decoding="async";m.src=await resolvePostMediaUrl(url);m.className="post-media";m.alt="صورة "+(index+1)+" من المنشور";m.draggable=false;m.addEventListener("contextmenu",e=>e.preventDefault());m.style.cssText="width:100%;max-height:360px;object-fit:cover;border-radius:8px";m.addEventListener("click",e=>{e.stopPropagation();openPostMediaViewer({...post,media_url:url,media_urls:[url],media_type:"image"})});gallery.append(m)}if(postImages.length===1)gallery.style.gridTemplateColumns="1fr";card.append(gallery)}if(post.music_url){const music=document.createElement("div");music.className="post-attached-music";music.style.cssText="display:flex;align-items:center;gap:10px;padding:10px;margin-top:8px;border-radius:12px;background:var(--bg)";const label=document.createElement("div");label.style.flex="1";const title=document.createElement("strong");title.textContent="🎵 "+(post.music_title||"موسيقى مرفقة");const artist=document.createElement("div");artist.className="muted";artist.textContent=post.music_artist||"من مكتبة NEXORA";label.append(title,artist);const audio=document.createElement("audio");audio.src=post.music_url;audio.controls=true;audio.preload="none";audio.style.maxWidth="55%";audio.addEventListener("play",()=>document.querySelectorAll("#postsList audio").forEach(a=>{if(a!==audio)a.pause()}));music.append(label,audio);card.append(music)}
  const [reactionCounts,comments,myLike]=await Promise.all([db.rpc("nexora_post_reaction_counts",{target_post_id:post.id}),db.from("comments").select("id",{count:"exact",head:true}).eq("post_id",post.id),db.from("likes").select("id,emoji").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle()]);
  if(reactionCounts.error){const e=document.createElement("div");e.className="muted";e.textContent="تعذر تحميل إحصائيات التفاعلات: "+reactionCounts.error.message;card.append(e)}
