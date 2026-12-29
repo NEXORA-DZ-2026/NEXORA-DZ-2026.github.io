@@ -146,3 +146,54 @@ jobs:
               raise SystemExit("Delivery smoke checks failed: " + ", ".join(failed))
           print(f"Passed {len(checks)} delivery workflow smoke checks.")
           PY
+
+      - name: NEXORA section routing and feature smoke checks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("index.html").read_text(encoding="utf-8")
+          routes = {
+              "home feed": 'if(p==="home")',
+              "profile": 'if(p==="profile")',
+              "privacy": 'if(p==="privacy")',
+              "settings": 'if(p==="settings")',
+              "pages": 'if(p==="pages")',
+              "search": 'if(p==="search"){renderNexoraSearch',
+              "music library": 'if(p==="music"){renderJamendoMusic',
+              "videos": 'if(p==="videos"){',
+              "friends": 'if(p==="friends"){',
+              "messages": 'if(p==="messages"){renderMessagesHome',
+              "notifications": 'if(p==="notifications"){await renderNotifications',
+              "jobs": 'if(p==="jobs"){await renderNexoraJobs',
+              "taxi": 'if(p==="taxi"){renderTaxiHome',
+              "delivery": 'await renderNexoraDelivery',
+              "marketplace": 'if(p==="marketplace"){await renderNexoraDelivery',
+              "advertising": 'if(p==="ads"){await renderNexoraAds',
+          }
+          features = {
+              "stories": "async function loadStories",
+              "feed posts": "async function loadPosts",
+              "profile loading": "function loadProfile",
+              "chat inbox": "function renderMessagesHome",
+              "notifications": "async function renderNotifications",
+              "jobs": "async function renderNexoraJobs",
+              "delivery": "async function renderNexoraDelivery",
+              "taxi": "function renderTaxiHome",
+              "music": "function renderJamendoMusic",
+              "search": "function renderNexoraSearch",
+              "pages": "function initPagesHome",
+              "ads": "async function renderNexoraAds",
+              "live token integration": 'functions.invoke("nexora-live-token"',
+              "owner-only navigation guard": "function nexoraIsOwner",
+              "pull-to-refresh": "function refreshCurrentPage",
+          }
+          failed = []
+          for label, marker in {**routes, **features}.items():
+              ok = marker in source
+              print(("PASS" if ok else "FAIL") + ": " + label)
+              if not ok:
+                  failed.append(label)
+          if failed:
+              raise SystemExit("NEXORA section checks failed: " + ", ".join(failed))
+          print(f"Passed {len(routes) + len(features)} section and feature smoke checks.")
+          PY
