@@ -2099,33 +2099,53 @@ async function renderNexoraAdNetworkSettings(host){
 }
 async function renderNexoraAdAdmin(){
  if(!nexoraIsOwner())return;
- const host=el("nxAdAdmin");if(!host)return;host.innerHTML='<div class="section-title">إدارة الإعلانات والحملات — للمالك فقط</div><div class="muted">تظهر هذه اللوحة للمالك وحده، وتشمل بيانات صاحب كل حملة ومدتها وتواريخها.</div><div id="nxAdAdminList" class="empty">جارٍ تحميل الطلبات...</div>';
- const list=el("nxAdAdminList");
+ const host=el("nxAdAdmin");if(!host)return;
+ host.innerHTML='<div class="section-title">📁 إدارة طلبات الترويج — مجلدات المالك الخاصة</div><div class="muted">كل طلب جديد يُحفظ تلقائياً في قاعدة البيانات ويظهر هنا كبطاقة داخل مجلده المناسب. هذه الملفات لا تظهر إلا للمالك.</div><div id="nxAdAdminFolders" class="empty">جارٍ تحميل الطلبات...</div>';
+ const folders=el("nxAdAdminFolders");
  await renderNexoraOwnerPrivateList(host);
  await renderNexoraAdNetworkSettings(host);
- const {data,error}=await db.from("nexora_ad_campaigns").select("*").order("created_at",{ascending:false}).limit(100);
- if(error){list.textContent="تعذر تحميل الحملات: "+error.message;return}
- list.innerHTML="";if(!data?.length){list.textContent="لا توجد حملات إعلانية مدفوعة حالياً.";return}
+ const {data,error}=await db.from("nexora_ad_campaigns").select("*").order("created_at",{ascending:false}).limit(500);
+ if(error){folders.textContent="تعذر تحميل الطلبات: "+error.message;return}
+ folders.innerHTML="";
+ if(!data?.length){folders.textContent="لا توجد طلبات ترويج محفوظة حالياً.";return}
  const userIds=[...new Set(data.map(c=>c.user_id).filter(Boolean))];
  const {data:profiles}=await db.from("profiles").select("id,display_name,username").in("id",userIds);
  const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
- for(const c of data){
+ const typeLabels={business:"نشاط تجاري",brand:"علامة تجارية",product:"منتج",page:"صفحة",post:"منشور",song:"أغنية",video:"فيديو",account:"حساب"};
+ const statusFolders=[
+  {key:"pending_review",label:"طلبات جديدة وقيد المراجعة",icon:"📥"},
+  {key:"active",label:"حملات نشطة",icon:"🟢"},
+  {key:"paused",label:"حملات متوقفة مؤقتاً",icon:"⏸️"},
+  {key:"completed",label:"حملات مكتملة ومنتهية",icon:"📦"},
+  {key:"rejected",label:"طلبات مرفوضة",icon:"🚫"}
+ ];
+ const paymentLabels={pending:"بانتظار تأكيد الدفع",paid:"تم تأكيد الدفع",rejected:"الدفع مرفوض",free:"امتياز مجاني"};
+ const statusLabels={pending_review:"قيد المراجعة",active:"نشطة",paused:"متوقفة مؤقتاً",completed:"مكتملة",rejected:"مرفوضة"};
+ const fmt=d=>d?nexoraFormatDate(new Date(d),{dateStyle:"medium",timeStyle:"short"}):"لم تبدأ بعد";
+ const makeCampaignCard=async c=>{
   if(c.status==="active"&&c.ends_at&&new Date(c.ends_at).getTime()<=Date.now()){
    const {error:expireError}=await db.from("nexora_ad_campaigns").update({status:"completed"}).eq("id",c.id);
    if(!expireError)c.status="completed";
   }
-  const card=document.createElement("div");card.className="card";
-  const title=document.createElement("strong");title.textContent=c.title;
+  const card=document.createElement("article");card.className="card";
+  const title=document.createElement("strong");title.textContent=c.title||"طلب ترويج";
   const profile=profileMap.get(c.user_id);
-  const owner=document.createElement("p");owner.className="muted";owner.textContent="صاحب الحملة: "+(profile?.display_name||profile?.username||"عضو")+" · اسم المستخدم: "+(profile?.username||"غير متوفر")+" · معرّف الحساب: "+c.user_id;
+  const owner=document.createElement("p");owner.className="muted";
+  owner.textContent="صاحب الطلب: "+(profile?.display_name||profile?.username||"عضو")+" · @"+(profile?.username||"غير متوفر");
   const start=c.started_at?new Date(c.started_at):null,end=c.ends_at?new Date(c.ends_at):null,now=Date.now();
   const elapsed=start?Math.max(0,now-start.getTime()):0,remaining=end?Math.max(0,end.getTime()-now):0;
-  const elapsedDays=start?Math.min(c.duration_days,Math.floor(elapsed/86400000)):0;
-  const remainingDays=end?Math.ceil(remaining/86400000):c.duration_days;
-  const fmt=d=>d?nexoraFormatDate(d,{dateStyle:"medium",timeStyle:"short"}):"لم تبدأ بعد";
-  const timing=document.createElement("p");timing.className="muted";timing.textContent="بداية الترويج: "+fmt(start)+" · النهاية: "+fmt(end)+" · المدة الأصلية: "+c.duration_days+" يوم · المنقضي: "+(start?elapsedDays+" يوم":"0 يوم")+" · المتبقي: "+(end?remainingDays+" يوم":"لم تبدأ");
-  const details=document.createElement("p");details.className="muted";details.textContent="النوع: "+c.campaign_type+" · الميزانية: "+Number(c.budget_dzd).toLocaleString("ar")+" دج · وسيلة الدفع: "+c.payment_method+" · مرجع الدفع: "+(c.payment_reference||"غير مذكور")+" · حالة الدفع: "+c.payment_status+" · حالة الحملة: "+(c.status==="completed"?"منتهية":c.status==="active"?"نشطة":c.status==="paused"?"متوقفة مؤقتاً":c.status==="rejected"?"مرفوضة":"قيد المراجعة");const audienceInfo=document.createElement("p");audienceInfo.className="muted";audienceInfo.textContent="الجمهور: "+(c.audience_type==="location"?(c.audience_location||"منطقة محددة"):"جميع أعضاء NEXORA")+" · المشاهدات: "+Number(c.impressions||0)+" · النقرات: "+Number(c.clicks||0)+" · الزيارات: "+Number(c.visits||0);
-  const desc=document.createElement("p");desc.textContent=c.description||"لا يوجد وصف.";
+  const elapsedDays=start?Math.min(Number(c.duration_days||0),Math.floor(elapsed/86400000)):0;
+  const remainingDays=end?Math.ceil(remaining/86400000):Number(c.duration_days||0);
+  const timing=document.createElement("p");timing.className="muted";
+  timing.textContent="تاريخ الطلب: "+fmt(c.created_at)+" · المدة المطلوبة: "+c.duration_days+" يوم · بداية الترويج: "+fmt(c.started_at)+" · النهاية: "+fmt(c.ends_at)+" · المنقضي: "+elapsedDays+" يوم · المتبقي: "+(end?remainingDays+" يوم":"لم يبدأ");
+  const details=document.createElement("p");details.className="muted";
+  details.textContent="النوع: "+(typeLabels[c.campaign_type]||c.campaign_type)+" · الميزانية: "+Number(c.budget_dzd||0).toLocaleString("ar")+" دج · وسيلة الدفع: "+(c.payment_method==="edahabia"?"البطاقة الذهبية":c.payment_method==="baridimob"?"BaridiMob":c.payment_method||"غير محددة")+" · مرجع الدفع: "+(c.payment_reference||"غير مذكور")+" · الدفع: "+(paymentLabels[c.payment_status]||c.payment_status)+" · الحالة: "+(statusLabels[c.status]||c.status);
+  const audience=document.createElement("p");audience.className="muted";
+  audience.textContent="الجمهور: "+(c.audience_type==="location"?(c.audience_location||"منطقة محددة"):"جميع أعضاء NEXORA")+" · المشاهدات: "+Number(c.impressions||0)+" · النقرات: "+Number(c.clicks||0)+" · الزيارات: "+Number(c.visits||0);
+  const desc=document.createElement("p");desc.textContent=c.description||"لا يوجد وصف مرفق.";
+  card.append(title,owner,timing,details,audience,desc);
+  if(c.creative_url){const link=document.createElement("a");link.href=c.creative_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="فتح مادة الإعلان";card.append(link)}
+  if(c.target_url){const link=document.createElement("a");link.href=c.target_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="فتح رابط الوجهة";card.append(document.createElement("br"),link)}
   const actions=document.createElement("div");actions.className="composer-row";
   if(!c.is_free){
    const activate=document.createElement("button");activate.className="primary";activate.textContent=c.status==="paused"?"استئناف الحملة":"تأكيد الدفع وتشغيل الحملة";activate.disabled=c.status==="completed"||c.status==="rejected";
@@ -2134,10 +2154,24 @@ async function renderNexoraAdAdmin(){
    actions.append(activate,reject);
   }
   const pause=document.createElement("button");pause.className="secondary";pause.textContent="إيقاف الحملة";pause.disabled=c.status!=="active";pause.onclick=()=>updateNexoraAdCampaign(c.id,{status:"paused"});
-  actions.append(pause);card.append(title,owner,timing,details,audienceInfo,desc);
-  if(c.creative_url){const link=document.createElement("a");link.href=c.creative_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="فتح مادة الإعلان";card.append(link)}
-  if(c.target_url){const link=document.createElement("a");link.href=c.target_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="فتح رابط الوجهة";card.append(document.createElement("br"),link)}
-  card.append(actions);list.append(card);
+  actions.append(pause);card.append(actions);
+  return card;
+ };
+ for(const folderInfo of statusFolders){
+  const rows=data.filter(c=>c.status===folderInfo.key);
+  const folder=document.createElement("details");folder.className="card";folder.open=folderInfo.key==="pending_review";
+  const summary=document.createElement("summary");summary.style.cursor="pointer";summary.style.fontWeight="700";summary.textContent=folderInfo.icon+" "+folderInfo.label+" ("+rows.length+")";
+  folder.append(summary);
+  if(!rows.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="هذا المجلد فارغ حالياً.";folder.append(empty)}
+  const types=[...new Set(rows.map(c=>c.campaign_type||"other"))];
+  for(const type of types){
+   const branchRows=rows.filter(c=>(c.campaign_type||"other")===type);
+   const branch=document.createElement("details");branch.className="card";branch.style.marginTop="10px";
+   const branchSummary=document.createElement("summary");branchSummary.style.cursor="pointer";branchSummary.textContent="📂 "+(typeLabels[type]||type)+" ("+branchRows.length+")";branch.append(branchSummary);
+   for(const campaign of branchRows)branch.append(await makeCampaignCard(campaign));
+   folder.append(branch);
+  }
+  folders.append(folder);
  }
 }
 async function renderNexoraOwnerPrivateList(host){
