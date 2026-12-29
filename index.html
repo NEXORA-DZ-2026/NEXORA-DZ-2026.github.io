@@ -5505,15 +5505,32 @@ window.nexoraRefreshHome=async function(){
   const grid=el("nxOwnerGrid");
   folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b)});
  }
+
+ async function ownerCount(table){
+  try{const r=await db.from(table).select("id",{count:"exact",head:true});if(r.error)throw r.error;return {value:Number(r.count||0),error:null}}
+  catch(e){return {value:null,error:e.message||String(e)}}
+ }
+ async function renderOwnerDashboard(panel){
+  if(!owner())return;panel.innerHTML='<h3>📊 مؤشرات NEXORA</h3><p class="nx-owner-note">بيانات تُحمّل مباشرة من قاعدة البيانات. قد تختلف النتائج حسب صلاحيات القراءة وسياسات قاعدة البيانات.</p><div class="nx-owner-grid" id="nxOwnerMetrics"><div class="nx-owner-inner">جارٍ جمع الإحصائيات...</div></div><div class="nx-owner-inner" id="nxOwnerCountries" style="margin-top:12px">جارٍ تحميل توزيع الأعضاء حسب الدولة...</div><button type="button" class="primary" id="nxOwnerRefresh" style="margin-top:12px">↻ تحديث المؤشرات</button>';
+  const grid=el("nxOwnerMetrics"),countries=el("nxOwnerCountries");
+  const definitions=[["الأعضاء","profiles","👥"],["المنشورات","posts","📰"],["الصفحات","nexora_pages","📄"],["طلبات الصداقة","friend_requests","🤝"],["طلبات التوصيل","nexora_delivery_orders","🛵"],["طلبات التاكسي","nexora_taxi_requests","🚕"],["طلبات المتاجر","nexora_marketplace_orders","🏬"],["الحملات الإعلانية","nexora_ad_campaigns","📢"]];
+  const results=await Promise.all(definitions.map(x=>ownerCount(x[1])));
+  if(!owner()||!grid.isConnected)return;grid.innerHTML="";
+  definitions.forEach((d,i)=>{const card=document.createElement("div");card.className="nx-owner-inner";const icon=document.createElement("div");icon.style.fontSize="22px";icon.textContent=d[2];const value=document.createElement("strong");value.style.display="block";value.style.fontSize="23px";value.textContent=results[i].value===null?"—":Number(results[i].value).toLocaleString("ar-DZ");const label=document.createElement("small");label.textContent=d[0];const note=document.createElement("div");note.className="nx-owner-note";note.textContent=results[i].error?"تعذر جلب العدد: "+results[i].error:"عدد السجلات";card.append(icon,value,label,note);grid.append(card)});
+  try{const r=await db.rpc("get_nexora_user_country_stats");if(r.error)throw r.error;const data=r.data||{};countries.innerHTML="";const h=document.createElement("h4");h.textContent="🌍 توزيع المستخدمين حسب الدولة";const total=document.createElement("p");total.textContent="إجمالي المستخدمين: "+Number(data.total||0).toLocaleString("ar-DZ")+" — داخل الجزائر: "+Number(data.algeria||0).toLocaleString("ar-DZ");countries.append(h,total);const rows=Array.isArray(data.countries)?data.countries:[];if(!rows.length){const p=document.createElement("p");p.className="nx-owner-note";p.textContent="لا تتوفر تفاصيل توزيع الدول حالياً.";countries.append(p)}rows.forEach(item=>{const row=document.createElement("div");row.style.cssText="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)";const n=document.createElement("span");n.textContent=item.country||"غير محدد";const v=document.createElement("strong");v.textContent=Number(item.users||0).toLocaleString("ar-DZ");row.append(n,v);countries.append(row)})}
+  catch(e){countries.textContent="تعذر تحميل توزيع الدول: "+(e.message||e)}
+  el("nxOwnerRefresh")?.addEventListener("click",()=>renderOwnerDashboard(panel),{once:true});
+ }
  function openFolder(f){
   if(!owner())return;const hub=el("nxOwnerHub");if(!hub)return;
   hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
   const panel=document.createElement("div");panel.className="nx-owner-inner";const h=document.createElement("h3");h.textContent=f.icon+" "+f.name;panel.append(h);
-  const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);
+  const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);hub.append(back,panel);
+  if(f.id==="dashboard"){renderOwnerDashboard(panel);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
   else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
-  hub.append(back,panel);
  }
+
  const originalShowOther=window.showOther;
  window.showOther=async function(page){if(page==="owner"){showHub();return}return originalShowOther.apply(this,arguments)};
  const drawer=el("sideDrawer");const menu=drawer?.querySelector(".drawer-menu");
