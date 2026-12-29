@@ -1918,6 +1918,23 @@ async function openPostMediaViewer(post){
  const close=document.createElement("button");close.type="button";close.className="post-media-viewer-close";close.textContent="×";close.setAttribute("aria-label","إغلاق عرض الوسائط");
  const media=document.createElement(post.media_type==="video"?"video":"img");media.src=await resolvePostMediaUrl(post.media_url);media.addEventListener("contextmenu",e=>e.preventDefault());media.draggable=false;
  if(media.tagName==="VIDEO"){media.controls=true;media.controlsList="nodownload";media.playsInline=true;media.preload="metadata";media.muted=postViewerMuted;const mute=document.createElement("button");mute.type="button";mute.className="post-media-viewer-mute";mute.textContent=postViewerMuted?"🔇":"🔊";mute.title=postViewerMuted?"تشغيل صوت الفيديو":"كتم صوت الفيديو";mute.style.cssText="position:absolute;z-index:3;top:18px;left:68px;width:44px;height:44px;border-radius:50%;background:#111b;color:white;font-size:20px";mute.onclick=e=>{e.stopPropagation();postViewerMuted=!postViewerMuted;media.muted=postViewerMuted;mute.textContent=postViewerMuted?"🔇":"🔊";mute.title=postViewerMuted?"تشغيل صوت الفيديو":"كتم صوت الفيديو"};viewer.append(mute)}else{media.alt="صورة المنشور";media.draggable=false}
+ const heartStyle=document.createElement("style");heartStyle.textContent="@keyframes nx-photo-heart-pop{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}25%{transform:translate(-50%,-50%) scale(1.2);opacity:1}70%{transform:translate(-50%,-60%) scale(1);opacity:1}100%{transform:translate(-50%,-85%) scale(.8);opacity:0}}";viewer.append(heartStyle);
+ let lastMediaTap=0,lastMediaX=0,lastMediaY=0,mediaHeartBusy=false;
+ const showMediaHeart=async(x,y)=>{
+  if(mediaHeartBusy)return;mediaHeartBusy=true;
+  const heart=document.createElement("div");heart.textContent="❤️";heart.setAttribute("aria-hidden","true");
+  heart.style.cssText="position:absolute;z-index:8;left:"+x+"px;top:"+y+"px;transform:translate(-50%,-50%);font-size:78px;line-height:1;pointer-events:none;filter:drop-shadow(0 4px 10px #0008);animation:nx-photo-heart-pop .85s ease-out forwards";
+  viewer.append(heart);setTimeout(()=>heart.remove(),900);
+  try{const ok=await setPostReaction(post.id,"❤️");if(ok){const fresh=await db.rpc("nexora_post_reaction_counts",{target_post_id:post.id});}}
+  finally{mediaHeartBusy=false}
+ };
+ media.addEventListener("pointerup",e=>{
+  if(e.target!==media)return;
+  const now=Date.now(),rect=viewer.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+  if(now-lastMediaTap<330&&Math.hypot(x-lastMediaX,y-lastMediaY)<72){lastMediaTap=0;showMediaHeart(x,y)}
+  else{lastMediaTap=now;lastMediaX=x;lastMediaY=y}
+ });
+ media.addEventListener("dblclick",e=>{if(e.target===media){const rect=viewer.getBoundingClientRect();showMediaHeart(e.clientX-rect.left,e.clientY-rect.top)}});
  const dismiss=()=>{if(media.tagName==="VIDEO")media.pause();viewer.remove();document.removeEventListener("keydown",onKey)};
  const onKey=e=>{if(e.key==="Escape")dismiss()};
  close.onclick=dismiss;viewer.addEventListener("click",e=>{if(e.target===viewer)dismiss()});
