@@ -2058,10 +2058,10 @@ async function renderNexoraAds(box){
    const safeName=file.name.replace(/[^\p{L}\p{N}._-]+/gu,"_").slice(-100)||"creative";
    creativePath=currentUser.id+"/"+Date.now()+"-"+safeName;
    const {error:uploadError}=await db.storage.from("nexora-ad-creatives").upload(creativePath,file,{contentType:file.type,upsert:false});
-   if(uploadError){btn.disabled=false;msg.textContent="تعذر رفع الملف: "+uploadError.message;return}
+   if(uploadError){await db.storage.from("nexora-ad-payment-proofs").remove([proofPath]);btn.disabled=false;msg.textContent="تعذر رفع الملف: "+uploadError.message;return}
    const publicResult=db.storage.from("nexora-ad-creatives").getPublicUrl(creativePath);
    creativeUrl=publicResult.data?.publicUrl||null;
-   if(!creativeUrl){btn.disabled=false;msg.textContent="تم رفع الملف لكن تعذر إنشاء رابطه.";return}
+   if(!creativeUrl){await db.storage.from("nexora-ad-creatives").remove([creativePath]);await db.storage.from("nexora-ad-payment-proofs").remove([proofPath]);btn.disabled=false;msg.textContent="تم رفع الملف لكن تعذر إنشاء رابطه.";return}
   }
   const payload={user_id:currentUser.id,campaign_type:el("nxAdType").value,title:el("nxAdTitle").value.trim(),description:el("nxAdDescription").value.trim()||null,creative_url:creativeUrl,creative_storage_path:creativePath,payment_proof_storage_path:proofPath,unit_price_dzd:Number(selectedPrice.price_per_day_dzd),target_url:el("nxAdTarget").value.trim()||null,audience_type:aud,audience_location:aud==="location"?loc:null,budget_dzd:budget,duration_days:days,payment_method:el("nxAdPayment").value,payment_reference:el("nxAdReference").value.trim()||null,payment_status:"pending",status:"pending_review"};
   const {error}=await db.from("nexora_ad_campaigns").insert(payload);
