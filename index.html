@@ -3263,7 +3263,6 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    if(nxCourierLocationHeartbeat!==null){clearInterval(nxCourierLocationHeartbeat);nxCourierLocationHeartbeat=null}
    body.innerHTML='<div class="nx-delivery-card"><h3>حساب المندوب موقوف</h3><p class="nx-muted">لا يمكنك استلام طلبات أو متابعة عمليات التوصيل حالياً. يمكنك مراسلة إدارة NEXORA للاستفسار عن حالة حسابك.</p></div>';
    const contact=document.createElement("button");contact.className="primary";contact.textContent="مراسلة إدارة NEXORA";contact.onclick=openDeliveryOwnerChat;body.firstElementChild.append(contact);
-   nxWrapCurrentPanel("حساب المندوب","courier");
    return;
   }
   const {data:assignments,error}=await db.from("nexora_delivery_assignments").select("*").eq("courier_id",c.id).order("assigned_at",{ascending:false});
