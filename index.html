@@ -1049,6 +1049,10 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 .nx-cover.nx-image-view-trigger{cursor:zoom-in}
 .nx-profile-avatar-wrap #profilePhoto.nx-image-view-trigger{cursor:zoom-in}
 
+/* NEXORA post text: four-line preview with tap to expand */
+.nx-post-text-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;overflow:hidden;overflow-wrap:anywhere;cursor:pointer;position:relative}
+.nx-post-text-expanded{display:block;-webkit-line-clamp:unset;line-clamp:unset;overflow:visible;cursor:pointer}
+.nx-post-text[role="button"]:focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:6px}
 </style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#073b31,#087f5b 58%,#2a9d78);color:#fff;box-shadow:0 12px 30px #087f5b22}
@@ -1882,7 +1886,18 @@ async function renderPost(post,list,isDetail=false){
  }
  card.append(head);
  if(post.content){
-  const c=document.createElement("div");c.className="post-content";c.textContent=post.content;card.append(c);
+  const c=document.createElement("div");c.className="post-content nx-post-text";c.textContent=post.content;card.append(c);
+  requestAnimationFrame(()=>{
+   const lineHeight=parseFloat(getComputedStyle(c).lineHeight)||28;
+   if(c.scrollHeight>lineHeight*4+2){
+    c.classList.add("nx-post-text-clamped");
+    c.setAttribute("role","button");c.setAttribute("tabindex","0");
+    c.setAttribute("aria-expanded","false");c.title="اضغط لعرض النص كاملاً";
+    const togglePostText=()=>{const expanded=c.classList.toggle("nx-post-text-expanded");c.classList.toggle("nx-post-text-clamped",!expanded);c.setAttribute("aria-expanded",String(expanded));c.title=expanded?"اضغط لعرض النص المختصر":"اضغط لعرض النص كاملاً"};
+    c.addEventListener("click",togglePostText);
+    c.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();togglePostText()}});
+   }
+  });
   const translateRow=document.createElement("div");translateRow.className="nx-translate-row";translateRow.style.cssText="display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:-5px 0 12px";
   const translateBtn=document.createElement("button");translateBtn.type="button";translateBtn.className="nx-translate-btn";translateBtn.textContent="🌐 ترجمة";translateBtn.style.cssText="border:0;background:transparent;color:var(--blue);font-weight:700;padding:6px 2px;cursor:pointer";
   const language=document.createElement("select");language.className="field";language.setAttribute("aria-label","لغة الترجمة");language.style.cssText="width:auto;min-width:105px;padding:6px 9px;margin:0;font-size:12px";
