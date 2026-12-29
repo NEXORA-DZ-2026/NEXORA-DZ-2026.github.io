@@ -3552,6 +3552,39 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    db.from("nexora_delivery_assignments").select("*")
   ]);
   body.innerHTML="";
+  const {data:aqdiliOwnerCards,error:aqdiliCardsError}=await db.from("nexora_aqdili_owner_cards").select("order_id,customer_id,service_status,owner_received_at,courier_reported_at,delivered_at,updated_at").order("owner_received_at",{ascending:false});
+  const aqdiliVault=document.createElement("div");aqdiliVault.className="nx-delivery-card";
+  const aqdiliVaultTitle=document.createElement("h3");aqdiliVaultTitle.textContent="🔒 الملفات المخفية لزبائن اقضيلي";aqdiliVault.append(aqdiliVaultTitle);
+  const aqdiliVaultHint=document.createElement("p");aqdiliVaultHint.className="nx-muted";aqdiliVaultHint.textContent="هذا الملف يظهر لمالك التطبيق فقط. تُحفظ فيه الطلبات تلقائياً عند تأكيد استلام الإدارة لها، وتتحدث حالة كل طلب مع مراحل المندوب.";aqdiliVault.append(aqdiliVaultHint);
+  if(aqdiliCardsError){const note=document.createElement("p");note.textContent="تعذر تحميل ملفات اقضيلي: "+aqdiliCardsError.message;aqdiliVault.append(note)}
+  else if(!aqdiliOwnerCards?.length){const note=document.createElement("p");note.className="nx-muted";note.textContent="لا توجد طلبات اقضيلي مستلمة من الإدارة بعد.";aqdiliVault.append(note)}
+  else{
+   const groups=new Map();
+   for(const entry of aqdiliOwnerCards){if(!groups.has(entry.customer_id))groups.set(entry.customer_id,[]);groups.get(entry.customer_id).push(entry)}
+   for(const [customerId,entries] of groups){
+    const folder=document.createElement("details");folder.className="nx-delivery-section";
+    const summary=document.createElement("summary");summary.className="nx-delivery-section-summary";
+    const customerDetail=(details||[]).find(d=>d.customer_id===customerId&&entries.some(e=>e.order_id===d.order_id))||{};
+    const customerLabel=[customerDetail.customer_name,customerDetail.customer_surname].filter(Boolean).join(" ").trim()||("زبون اقضيلي — "+customerId.slice(0,8));
+    const folderTitle=document.createElement("span");folderTitle.className="nx-delivery-section-title";folderTitle.textContent=customerLabel+" ("+entries.length+" طلب)";
+    const marker=document.createElement("span");marker.className="nx-delivery-section-mark";marker.textContent="＋";summary.append(folderTitle,marker);folder.append(summary);
+    const content=document.createElement("div");content.className="nx-delivery-section-content";
+    for(const entry of entries){
+     const order=(orders||[]).find(o=>o.id===entry.order_id)||{};
+     const detail=(details||[]).find(d=>d.order_id===entry.order_id)||{};
+     const item=document.createElement("div");item.className="nx-event";
+     const status=entry.service_status==="delivered"?"تم التسليم":entry.service_status==="delivery_reported"?"تم التسليم من المندوب — بانتظار تأكيد الزبون":nxDeliveryStatusLabel(entry.service_status);
+     const heading=document.createElement("strong");heading.textContent=(order.tracking_code||nxDeliveryCode(entry.order_id))+" — "+status;item.append(heading);
+     const description=document.createElement("p");description.textContent=detail.item_description||"طلب شراء وتوصيل";item.append(description);
+     const received=document.createElement("p");received.className="nx-muted";received.textContent="استلمته الإدارة: "+nexoraFormatDate(entry.owner_received_at,{dateStyle:"medium",timeStyle:"short"});item.append(received);
+     if(entry.courier_reported_at){const reported=document.createElement("p");reported.className="nx-muted";reported.textContent="إبلاغ المندوب بالتسليم: "+nexoraFormatDate(entry.courier_reported_at,{dateStyle:"medium",timeStyle:"short"});item.append(reported)}
+     if(entry.delivered_at){const delivered=document.createElement("p");delivered.className="nx-muted";delivered.textContent="تأكيد التسليم النهائي: "+nexoraFormatDate(entry.delivered_at,{dateStyle:"medium",timeStyle:"short"});item.append(delivered)}
+     content.append(item);
+    }
+    folder.append(content);folder.addEventListener("toggle",()=>{marker.textContent=folder.open?"−":"＋"});aqdiliVault.append(folder);
+   }
+  }
+  body.append(aqdiliVault);
   const returnOrders=(orders||[]).filter(o=>["return_requested","return_in_progress"].includes(o.status));
   if(returnOrders.length){
    const returnEvents=await db.from("nexora_delivery_events").select("order_id,created_at,details").in("order_id",returnOrders.map(o=>o.id)).eq("event_type","return_received_at_office");
