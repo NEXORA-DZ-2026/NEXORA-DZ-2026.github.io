@@ -4061,7 +4061,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     payoutCard.append(payoutForm);
    }
    card.append(payoutCard);body.append(card)}
-  body.querySelectorAll("[data-courier-toggle]").forEach(b=>b.onclick=async()=>{const active=b.dataset.active==="1";const {error}=await db.from("nexora_delivery_couriers").update({status:active?"suspended":"active",is_online:false}).eq("id",b.dataset.courierToggle);if(error)alert(error.message);else renderAdminPanel()});
+  body.querySelectorAll("[data-courier-toggle]").forEach(b=>b.onclick=async()=>{const active=b.dataset.active==="1";const {error}=await db.rpc("nexora_staff_set_courier_active",{p_courier_id:b.dataset.courierToggle,p_active:!active});if(error)alert(error.message);else renderAdminPanel()});
   nxWrapCurrentPanel("الإدارة","admin");
  }
  if(nexoraDeliveryRealtimeChannel){try{await db.removeChannel(nexoraDeliveryRealtimeChannel)}catch(e){}nexoraDeliveryRealtimeChannel=null}
