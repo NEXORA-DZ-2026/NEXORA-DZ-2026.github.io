@@ -6209,7 +6209,7 @@ window.nexoraRefreshHome=async function(){
    const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
    ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
    document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="home"));
-   await Promise.allSettled([loadStories(),loadPosts({silent:true})]);
+   await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})]);
    if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
  };
  function getScrollTopFor(target){
@@ -6259,7 +6259,7 @@ window.nexoraRefreshHome=async function(){
    const delta=event.touches[0].clientY-startY;
    if(delta<0){tracking=false;startTarget=null;return}
    // Check the original scroll container, not the moving event target.
-   if(delta>=76&&startTarget&&getScrollTopFor(startTarget).top<=4){
+   if(delta>=42&&startTarget&&getScrollTopFor(startTarget).top<=4){
      tracking=false;
      startTarget=null;
      refreshCurrentPage();
