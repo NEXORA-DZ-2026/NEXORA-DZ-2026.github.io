@@ -1681,7 +1681,7 @@ async function renderNotifications(box){
    const registration=await navigator.serviceWorker.getRegistration("./");
    if(!registration)throw new Error("لم يتم تجهيز خدمة التطبيق. حدّث الصفحة وحاول مجدداً.");
    const messaging=window.firebase.messaging(app);
-   const token=await window.firebase.messaging.getToken(messaging,{vapidKey:"BDgXlNiwczeMFzYndalTUop-nL-T3D_uHzwsgK5kurQpSVlofpZzc6m3d8Yd9OV5OXIWUO67MyDuD0scV3L37dA",serviceWorkerRegistration:registration});
+   const token=await messaging.getToken({vapidKey:"BDgXlNiwczeMFzYndalTUop-nL-T3D_uHzwsgK5kurQpSVlofpZzc6m3d8Yd9OV5OXIWUO67MyDuD0scV3L37dA",serviceWorkerRegistration:registration});
    if(!token)throw new Error("لم يتم إنشاء رمز الإشعارات. أعد المحاولة.");
    const {error:saveError}=await db.from("nexora_fcm_device_tokens").upsert({user_id:currentUser.id,fcm_token:token,platform:"web",updated_at:new Date().toISOString()},{onConflict:"fcm_token"});
    if(saveError)throw saveError;
