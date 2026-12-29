@@ -1701,32 +1701,51 @@ async function renderNexoraNewsItem(item,list,interactionRows=null){
  actions.append(like,comment,share);card.append(actions);list.append(card);
 }
 
+async function renderNexoraExternalVideo(video,list){
+ const card=document.createElement("article");card.className="card post-card nx-external-video";
+ const head=document.createElement("div");head.className="post-head";
+ const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";
+ const info=document.createElement("div");
+ const brand=document.createElement("strong");brand.textContent="NEXORA فيديو";
+ const channel=document.createElement("div");channel.className="muted";channel.textContent=video.channel_name||video.source_name||"محتوى مرئي";
+ const date=document.createElement("div");date.className="muted";date.textContent=video.published_at?nexoraFormatDate(video.published_at,{dateStyle:"medium",timeStyle:"short"}):"";
+ info.append(brand,channel,date);head.append(avatar,info);card.append(head);
+ const title=document.createElement("div");title.className="post-content";title.style.fontWeight="700";title.textContent=video.title||"فيديو";
+ card.append(title);
+ if(video.description){const description=document.createElement("p");description.className="muted";description.style.cssText="margin:4px 0 10px;line-height:1.6";description.textContent=video.description;card.append(description)}
+ const frameWrap=document.createElement("div");frameWrap.style.cssText="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#080d1b;margin-top:8px";
+ const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(video.video_id)+"?rel=0&modestbranding=1";frame.title=video.title||"NEXORA video";frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0";
+ frameWrap.append(frame);card.append(frameWrap);
+ const note=document.createElement("div");note.className="muted";note.style.cssText="font-size:11px;margin-top:7px";note.textContent="يُعرض الفيديو داخل NEXORA من مشغّل القناة الرسمي.";card.append(note);
+ list.append(card);
+}
 async function loadPosts(options={}){
  if(!currentUser)return;
  const cachedList=el("postsList");
  if(!options.force&&cachedList?.children.length&&Date.now()-(window.__nxPostsLoadedAt||0)<25000)return true;
- if(typeof nexoraIsOwner==="function"&&nexoraIsOwner()&&Date.now()-(window.__nxLastNewsSync||0)>20*60*1000){window.__nxLastNewsSync=Date.now();db.functions.invoke("nexora-news-sync",{body:{}}).then(r=>{if(!r.error)setTimeout(()=>loadPosts({silent:true}),900)}).catch(()=>{});}
+ if(typeof nexoraIsOwner==="function"&&nexoraIsOwner()&&Date.now()-(window.__nxLastNewsSync||0)>20*60*1000){window.__nxLastNewsSync=Date.now();db.functions.invoke("nexora-news-sync",{body:{}}).then(r=>{if(!r.error)setTimeout(()=>loadPosts({silent:true}),900)}).catch(()=>{});}if(typeof nexoraIsOwner==="function"&&nexoraIsOwner()&&Date.now()-(window.__nxLastVideoSync||0)>20*60*1000){window.__nxLastVideoSync=Date.now();db.functions.invoke("nexora-video-sync",{body:{}}).then(r=>{if(!r.error)setTimeout(()=>loadPosts({silent:true,force:true}),1200)}).catch(()=>{});}
  const list=el("postsList"),silent=!!options.silent;
  if(!silent)list.innerHTML='<div class="card empty">جارٍ تحميل المنشورات...</div>';
- const [postsResult,newsResult,newsSharesResult,adsResult,googleSettingsResult]=await Promise.all([
+ const [postsResult,newsResult,newsSharesResult,externalVideosResult,adsResult,googleSettingsResult]=await Promise.all([
   db.from("posts").select("*").order("created_at",{ascending:false}).limit(25),
   db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(20),
   db.from("nexora_external_news_interactions").select("id,user_id,created_at,news_id,nexora_external_news(id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name)").eq("kind","share").order("created_at",{ascending:false}).limit(20),
+  db.from("nexora_external_videos").select("id,video_id,title,description,channel_name,source_name,category,published_at").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).limit(20),
   db.rpc("nexora_get_active_ads"),
   db.from("nexora_ad_settings").select("adsense_enabled,adsense_client,adsense_slot").eq("id",true).maybeSingle()
  ]);
  const {data,error}=postsResult;
  if(error){if(!silent)list.innerHTML='<div class="card empty">تعذر تحميل المنشورات: '+escapeHTML(error.message)+'</div>';return false}
- const posts=data||[],news=newsResult.error?[]:(newsResult.data||[]),newsShares=newsSharesResult.error?[]:(newsSharesResult.data||[]),ads=adsResult.error?[]:(adsResult.data||[]),googleSettings=googleSettingsResult.error?null:googleSettingsResult.data;
+ const posts=data||[],news=newsResult.error?[]:(newsResult.data||[]),newsShares=newsSharesResult.error?[]:(newsSharesResult.data||[]),externalVideos=externalVideosResult.error?[]:(externalVideosResult.data||[]),ads=adsResult.error?[]:(adsResult.data||[]),googleSettings=googleSettingsResult.error?null:googleSettingsResult.data;
  const newsIds=[...new Set([...news.map(x=>x.id),...newsShares.map(x=>x.news_id)].filter(Boolean))];
  const interactionsResult=newsIds.length?await db.from("nexora_external_news_interactions").select("news_id,user_id,kind").in("news_id",newsIds).limit(1500):{data:[],error:null};
  const newsInteractions=interactionsResult.error?[]:(interactionsResult.data||[]);
  const sharedNews=newsShares.filter(x=>x.nexora_external_news).map(x=>({...x.nexora_external_news,__nxType:"news",__nxSharedBy:x.user_id,__nxDate:new Date(x.created_at||0).getTime()}));
-  const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})),...sharedNews].sort((x,y)=>y.__nxDate-x.__nxDate);
+  const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})),...sharedNews,...externalVideos.map(x=>({...x,__nxType:"external-video",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
  const fragment=document.createDocumentFragment();
  if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
  for(let i=0;i<items.length;i++){
-  const item=items[i];if(item.__nxType==="news")await renderNexoraNewsItem(item,fragment,newsInteractions);else await renderPost(item,fragment);
+  const item=items[i];if(item.__nxType==="news")await renderNexoraNewsItem(item,fragment,newsInteractions);else if(item.__nxType==="external-video")await renderNexoraExternalVideo(item,fragment);else await renderPost(item,fragment);
   if((i+1)%5===0&&ads.length){const ad=ads[Math.floor(i/5)%ads.length];await renderNexoraSponsoredAd(ad,fragment)}
   if((i+1)%8===0)await renderNexoraAutoGoogleAd(googleSettings,fragment);
  }
@@ -3138,7 +3157,7 @@ async function nexoraCanOpenGeoService(service){
 }
 async function showOther(p){if(p==="taxi"||p==="delivery"){const geo=await nexoraCanOpenGeoService(p);if(!geo.allowed){const box=el("otherContent");el("otherTitle").textContent=p==="taxi"?"سيارة الأجرة":"التوصيل";box.innerHTML='<div class="card"><h3>🌍 هذه الخدمة غير متاحة في بلدك حالياً</h3><p class="muted">'+escapeHTML(geo.message)+'</p><button type="button" class="primary" id="nxGeoRetry">إعادة التحقق</button></div>';el("nxGeoRetry").onclick=()=>showOther(p);return}if(p==="taxi"){renderTaxiHome(el("otherContent"));return}await renderNexoraDelivery(el("otherContent"));return}if(p==="marketplace"){await renderNexoraDelivery(el("otherContent"),"stores",true);return}if(p==="ads"){await renderNexoraAds(el("otherContent"));return}if(p==="pages"){initPagesHome();return}const box=el("otherContent");el("otherTitle").textContent=pageNames[p]||"NEXORA";if(p==="search"){renderNexoraSearch(box,el("searchInput")?.value||"");return}
 if(p==="music"){renderJamendoMusic(box);return}
-if(p==="jobs"){await renderNexoraJobs(box);return}if(p==="videos"){if(box.dataset.nxVideosReady==="1"&&Date.now()-(window.__nxVideosLoadedAt||0)<30000)return;const {data,error}=await db.from("posts").select("*").eq("media_type","video").order("created_at",{ascending:false}).limit(40);if(error){box.textContent="تعذر تحميل الفيديوهات: "+error.message;return}box.innerHTML="";if(!data?.length){box.textContent="لا توجد مقاطع فيديو بعد.";return}for(const post of data){await renderPost(post,box)}box.dataset.nxVideosReady="1";window.__nxVideosLoadedAt=Date.now();return}
+if(p==="jobs"){await renderNexoraJobs(box);return}if(p==="videos"){if(box.dataset.nxVideosReady==="1"&&Date.now()-(window.__nxVideosLoadedAt||0)<30000)return;const [postsResult,externalResult]=await Promise.all([db.from("posts").select("*").eq("media_type","video").order("created_at",{ascending:false}).limit(40),db.from("nexora_external_videos").select("id,video_id,title,description,channel_name,source_name,category,published_at").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).limit(40)]);if(postsResult.error){box.textContent="تعذر تحميل الفيديوهات: "+postsResult.error.message;return}box.innerHTML="";const videoItems=[...(postsResult.data||[]).map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...(externalResult.error?[]:(externalResult.data||[]).map(x=>({...x,__nxType:"external-video",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})))].sort((a,b)=>b.__nxDate-a.__nxDate);if(!videoItems.length){box.textContent="لا توجد مقاطع فيديو بعد.";return}for(const item of videoItems){if(item.__nxType==="external-video")await renderNexoraExternalVideo(item,box);else await renderPost(item,box)}box.dataset.nxVideosReady="1";window.__nxVideosLoadedAt=Date.now();return}
 if(p==="friends"){const {data,error}=await db.from("friend_requests").select("*").eq("receiver_id",currentUser.id).eq("status","pending").order("created_at",{ascending:false});if(error){box.textContent="تعذر تحميل الطلبات: "+error.message;return}box.innerHTML="";if(!data?.length){box.textContent="لا توجد طلبات صداقة حالياً.";return}for(const r of data){const row=document.createElement("div");row.className="card";row.textContent="طلب صداقة من عضو";const accept=document.createElement("button");accept.className="primary";accept.textContent="قبول";accept.onclick=async()=>{const {error}=await db.from("friend_requests").update({status:"accepted"}).eq("id",r.id);if(error)alert(error.message);else showOther("friends")};const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض";reject.onclick=async()=>{const {error}=await db.from("friend_requests").update({status:"rejected"}).eq("id",r.id);if(error)alert(error.message);else showOther("friends")};row.append(accept,reject);box.append(row)}return}
 if(p==="notifications"){await renderNotifications(box);return}
 if(p==="messages"){renderMessagesHome(box);return}
