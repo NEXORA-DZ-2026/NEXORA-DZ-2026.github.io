@@ -39,7 +39,7 @@ self.addEventListener("push", (event) => {
     body: notification.body || "لديك إشعار جديد في NEXORA.",
     icon: "./icon.svg",
     badge: "./icon.svg",
-    data: { url: notification.click_action || payload.fcmOptions?.link || payload.webpush?.fcmOptions?.link || payload.data?.url || "./?page=notifications" },
+    data: { url: notification.click_action || payload.fcmOptions?.link || payload.webpush?.fcmOptions?.link || payload.data?.url || "./?open=notifications" },
     tag: payload.data?.tag || "nexora-notification",
     renotify: false
   };
@@ -48,7 +48,7 @@ self.addEventListener("push", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "./?page=notifications", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "./?open=notifications", self.location.origin).href;
   event.waitUntil((async () => {
     const clientsList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     for (const client of clientsList) {
