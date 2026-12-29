@@ -5414,7 +5414,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     panel=document.createElement("section");panel.id="nxSignupVerificationPanel";
     panel.dir="rtl";
     panel.style.cssText="position:fixed;z-index:10080;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#07122f99;color:#17233f;font-family:Arial,Tahoma,sans-serif";
-    panel.innerHTML='<div style="width:min(470px,100%);box-sizing:border-box;background:#fff;border:1px solid #d9e2f3;border-radius:18px;padding:17px;box-shadow:0 14px 50px #07122f55"><div style="font-size:18px;font-weight:800;margin-bottom:7px">🔐 تأكيد حساب NEXORA</div><p id="nxSignupVerificationStatus" style="font-size:13px;line-height:1.6;color:#52617b;margin:0 0 10px">أرسلنا إليك إشعاراً يتضمن رمزاً رقمياً من 6 أرقام. أدخله لتأكيد حسابك.</p><input id="nxSignupVerificationCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="width:100%;padding:14px;border:1px solid #ccd6e7;border-radius:11px;text-align:center;font-size:24px;letter-spacing:8px;box-sizing:border-box"><div style="display:flex;gap:8px;margin-top:10px"><button id="nxSignupVerifyButton" type="button" style="flex:1;padding:12px;border:0;border-radius:10px;background:linear-gradient(110deg,#08bce9,#8b35ee);color:white;font-weight:700">تأكيد الحساب</button><button id="nxSignupResendButton" type="button" style="padding:12px;border:0;border-radius:10px;background:#eaf0fb;color:#24416e">إعادة الإرسال</button></div><small style="display:block;margin-top:9px;color:#69758b">الرمز صالح لمدة 10 دقائق، ولا تشاركه مع أي شخص.</small><button id="nxSignupOpenNotices" type="button" style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:#eef3fb;color:#24416e">عرض الإشعار داخل NEXORA</button></div>';
+    panel.innerHTML='<div style="width:min(470px,100%);box-sizing:border-box;background:#fff;border:1px solid #d9e2f3;border-radius:18px;padding:17px;box-shadow:0 14px 50px #07122f55"><div style="font-size:18px;font-weight:800;margin-bottom:7px">🔐 تأكيد حساب NEXORA</div><p id="nxSignupVerificationStatus" style="font-size:13px;line-height:1.6;color:#52617b;margin:0 0 10px">جارٍ تجهيز رمز تأكيد حسابك وإرساله إلى جهازك...</p><input id="nxSignupVerificationCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="width:100%;padding:14px;border:1px solid #ccd6e7;border-radius:11px;text-align:center;font-size:24px;letter-spacing:8px;box-sizing:border-box"><div style="display:flex;gap:8px;margin-top:10px"><button id="nxSignupVerifyButton" type="button" style="flex:1;padding:12px;border:0;border-radius:10px;background:linear-gradient(110deg,#08bce9,#8b35ee);color:white;font-weight:700">تأكيد الحساب</button><button id="nxSignupResendButton" type="button" style="padding:12px;border:0;border-radius:10px;background:#eaf0fb;color:#24416e">إعادة الإرسال</button></div><small style="display:block;margin-top:9px;color:#69758b">الرمز صالح لمدة 10 دقائق، ولا تشاركه مع أي شخص.</small><button id="nxSignupOpenNotices" type="button" style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:#eef3fb;color:#24416e">عرض الإشعار داخل NEXORA</button></div>';
     document.body.append(panel);
     panel.querySelector("#nxSignupOpenNotices").onclick=async()=>{
       const status=panel.querySelector("#nxSignupVerificationStatus");
@@ -5456,10 +5456,12 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     const panel=showVerificationPanel();
     const status=panel.querySelector("#nxSignupVerificationStatus");
     try{
-      await invokeVerification("send");
+      const delivery=await invokeVerification("send");
       const refreshed=await window.db.auth.refreshSession();
       if(refreshed?.error)throw refreshed.error;
-      status.textContent="تم إرسال رمز التأكيد. أدخله لإكمال تأكيد حسابك، ويمكنك العثور عليه أيضاً في إشعارات NEXORA.";
+      status.textContent=delivery?.delivery==="push_sent"
+        ?"وصل إشعار NEXORA إلى جهازك ويحتوي على رمز التأكيد. أدخله لإكمال التسجيل."
+        :"تم حفظ رمز التأكيد داخل إشعارات NEXORA. اضغط «عرض الإشعار داخل NEXORA» لإظهار الرمز.";
     }catch(error){
       status.textContent="تعذر إرسال إشعار التأكيد تلقائياً: "+(error?.message||"خطأ غير معروف")+". اضغط «إعادة الإرسال» للمحاولة.";
     }
