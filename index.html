@@ -1690,7 +1690,7 @@ async function renderNotifications(box){
   }catch(err){console.error("NEXORA push setup:",err);alert(err?.message||"تعذر تفعيل الإشعارات.");pushButton.disabled=false;pushButton.textContent="إعادة محاولة تفعيل الإشعارات";}
  };
  pushPanel.append(pushTitle,pushInfo,pushButton);box.append(pushPanel);
- if(!data?.length){box.textContent="لا توجد إشعارات بعد.";return}
+ if(!data?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد إشعارات بعد.";box.append(empty);return}
  const actorIds=[...new Set(data.map(n=>n.actor_id).filter(Boolean))];
  let profilesById={};
  if(actorIds.length){
