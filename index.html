@@ -6053,15 +6053,16 @@ window.nexoraRefreshHome=async function(){
   if(!indicator&&list){indicator=document.createElement("div");indicator.id="nexoraRefreshNotice";indicator.className="card empty";list.parentNode.insertBefore(indicator,list)}
   if(indicator){indicator.textContent="⟳ جارٍ تحديث المنشورات والستوريات...";indicator.classList.remove("hidden")}
   try{
-    const results=await Promise.allSettled([loadStories(),loadPosts({silent:false})]);
-    const storiesOK=results[0].status==="fulfilled"&&!!document.getElementById("storyRow")?.children.length;
+    // Explicit home navigation is always a fresh request, bypassing the short feed cache.
+    const results=await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})]);
+    const storiesOK=results[0].status==="fulfilled"&&results[0].value!==false;
     const postsOK=results[1].status==="fulfilled"&&results[1].value!==false;
     if(indicator)indicator.textContent=storiesOK&&postsOK?"✓ تم تحديث المنشورات والستوريات":(!storiesOK&&!postsOK?"تعذر تحديث المنشورات والستوريات":!storiesOK?"تم تحديث المنشورات لكن تعذر تحميل القصص":"تم تحديث القصص لكن تعذر تحميل المنشورات");
   }catch(error){
     console.error("NEXORA home refresh:",error);
     if(indicator)indicator.textContent="تعذر تحديث المحتوى. تحقق من الاتصال.";
   }finally{
-    if(indicator)setTimeout(()=>indicator.classList.add("hidden"),2500);
+    if(indicator)setTimeout(()=>indicator.classList.add("hidden"),1800);
     if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
   }
 };
