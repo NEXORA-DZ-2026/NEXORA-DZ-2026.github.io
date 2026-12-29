@@ -5897,6 +5897,59 @@ window.nexoraRefreshHome=async function(){
   }
   el("nxOwnerTaxiRefresh").onclick=load;await load();
  }
+
+ async function renderOwnerAdsManager(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>📣 إدارة الترويج والإعلانات</h3><p class="nx-owner-note">مراجعة الحملات والتحقق من الدفع وإدارة الأسعار اليومية. لا تُفعّل حملة مدفوعة قبل التحقق من إثبات الدفع.</p><div id="nxOwnerAdsTabs" style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0"></div><div id="nxOwnerAdsBody" class="nx-owner-inner">جارٍ تحميل الحملات...</div><button type="button" id="nxOwnerAdsRefresh" style="margin-top:10px">↻ تحديث البيانات</button>';
+  const nav=el("nxOwnerAdsTabs"),body=el("nxOwnerAdsBody");let active="campaigns",campaigns=[],pricing=[],errors={};
+  const types={business:"نشاط تجاري",brand:"علامة تجارية",product:"منتج",page:"صفحة",post:"منشور",song:"أغنية",video:"فيديو",account:"حساب",app:"تطبيق",company:"شركة",brand_large:"علامة كبرى"};
+  const states={pending_review:"قيد المراجعة",active:"نشط",rejected:"مرفوض",paused:"متوقف",completed:"مكتمل"};
+  const payments={pending:"بانتظار الدفع",paid:"مدفوع ومؤكد",rejected:"الدفع مرفوض",free:"مجاني"};
+  const mk=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
+  function btn(txt,fn){const b=mk("button",txt,"primary");b.type="button";b.onclick=fn;return b}
+  function sel(options,value){const s=mk("select",undefined,"field");Object.entries(options).forEach(([v,l])=>{const o=mk("option",l);o.value=v;s.append(o)});s.value=value;return s}
+  function info(parent,label,value){parent.append(mk("p",label+": "+String(value??"—"),"nx-owner-note"))}
+  async function load(){
+   if(!owner()){body.textContent="انتهت صلاحية الوصول.";return}
+   body.textContent="جارٍ تحميل البيانات...";
+   const [a,p]=await Promise.all([
+    db.from("nexora_ad_campaigns").select("id,user_id,campaign_type,title,description,creative_url,target_url,budget_dzd,duration_days,payment_method,payment_reference,payment_status,status,started_at,ends_at,created_at,is_free,impressions,clicks,visits,unit_price_dzd,payment_proof_storage_path,payment_confirmed_at").order("created_at",{ascending:false}).limit(300),
+    db.from("nexora_ad_pricing").select("campaign_type,price_per_day_dzd,enabled,updated_at").order("campaign_type")
+   ]);
+   campaigns=a.data||[];pricing=p.data||[];errors={campaigns:a.error,pricing:p.error};paint();
+  }
+  function paint(){
+   if(!owner()||!body.isConnected)return;
+   nav.innerHTML="";[["campaigns","📋 الحملات"],["pricing","💰 الأسعار"]].forEach(([id,label])=>{const b=mk("button",label,active===id?"primary":"secondary");b.type="button";b.onclick=()=>{active=id;paint()};nav.append(b)});
+   body.innerHTML="";
+   if(errors[active]){body.textContent="تعذر تحميل البيانات: "+errors[active].message;return}
+   const rows=active==="campaigns"?campaigns:pricing;body.append(mk("p","عدد السجلات: "+rows.length,"nx-owner-note"));
+   if(!rows.length){body.append(mk("p","لا توجد سجلات حالياً.","nx-owner-note"));return}
+   if(active==="campaigns"){
+    campaigns.forEach(a=>{
+     const card=mk("article",undefined,"nx-owner-inner");card.style.cssText="margin:10px 0;padding:13px";
+     card.append(mk("strong",a.title));
+     info(card,"نوع الحملة",types[a.campaign_type]||a.campaign_type);info(card,"صاحب الحملة",a.user_id);info(card,"الميزانية",Number(a.budget_dzd||0).toLocaleString("ar-DZ")+" دج");info(card,"المدة",a.duration_days+" يوم");info(card,"سعر الوحدة",Number(a.unit_price_dzd||0).toLocaleString("ar-DZ")+" دج/يوم");info(card,"الدفع",payments[a.payment_status]||a.payment_status);info(card,"الحالة",states[a.status]||a.status);info(card,"مرجع الدفع",a.payment_reference);info(card,"ملف إثبات الدفع",a.payment_proof_storage_path);info(card,"المشاهدات / النقرات / الزيارات",a.impressions+" / "+a.clicks+" / "+a.visits);
+     const pay=sel(payments,a.payment_status);
+     const savePay=btn("حفظ حالة الدفع",async()=>{if(!owner())return;savePay.disabled=true;const patch={payment_status:pay.value,updated_at:new Date().toISOString()};if(pay.value==="paid")patch.payment_confirmed_at=new Date().toISOString();const q=await db.from("nexora_ad_campaigns").update(patch).eq("id",a.id).eq("payment_status",a.payment_status).select("id").maybeSingle();savePay.disabled=false;if(q.error||!q.data){alert("تعذر تحديث الدفع: "+(q.error?.message||"لم يتغير أي سجل"));return}await load()});
+     const state=sel(states,a.status);
+     const saveState=btn("حفظ حالة الحملة",async()=>{if(!owner())return;if(state.value==="active"&&!["paid","free"].includes(a.payment_status)){alert("لا يمكن تفعيل الحملة قبل تأكيد الدفع أو اعتمادها مجانية.");return}if(state.value==="active"&&!a.started_at&&(!a.duration_days||a.duration_days<3)){alert("مدة الحملة غير صالحة.");return}saveState.disabled=true;const patch={status:state.value,updated_at:new Date().toISOString()};if(state.value==="active"&&!a.started_at){patch.started_at=new Date().toISOString();patch.ends_at=new Date(Date.now()+Number(a.duration_days)*86400000).toISOString()}const q=await db.from("nexora_ad_campaigns").update(patch).eq("id",a.id).eq("status",a.status).select("id").maybeSingle();saveState.disabled=false;if(q.error||!q.data){alert("تعذر تحديث الحملة: "+(q.error?.message||"لم يتغير أي سجل"));return}await load()});
+     card.append(pay,savePay,state,saveState);body.append(card);
+    });
+   }else{
+    pricing.forEach(p=>{
+     const card=mk("article",undefined,"nx-owner-inner");card.style.cssText="margin:10px 0;padding:13px";
+     card.append(mk("strong",types[p.campaign_type]||p.campaign_type));
+     const price=mk("input");price.type="number";price.min="0";price.step="1";price.className="field";price.value=p.price_per_day_dzd;price.setAttribute("aria-label","السعر اليومي بالدينار");
+     const enabled=mk("input");enabled.type="checkbox";enabled.checked=!!p.enabled;
+     const lab=mk("label"," متاح للطلب");lab.prepend(enabled);
+     const save=btn("حفظ السعر والتوفر",async()=>{if(!owner())return;const value=Number(price.value);if(!Number.isSafeInteger(value)||value<0){alert("أدخل سعراً صحيحاً بالدينار.");return}save.disabled=true;const q=await db.from("nexora_ad_pricing").update({price_per_day_dzd:value,enabled:enabled.checked,updated_at:new Date().toISOString()}).eq("campaign_type",p.campaign_type).select("campaign_type").maybeSingle();save.disabled=false;if(q.error||!q.data){alert("تعذر حفظ السعر: "+(q.error?.message||"لم يتغير أي سجل"));return}await load()});
+     info(card,"السعر الحالي",Number(p.price_per_day_dzd||0).toLocaleString("ar-DZ")+" دج/يوم");card.append(price,lab,save);body.append(card);
+    });
+   }
+  }
+  el("nxOwnerAdsRefresh").onclick=load;await load();
+ }
  async function renderOwnerOperations(panel,f){
   if(!owner())return;
   const config={
@@ -5933,6 +5986,7 @@ window.nexoraRefreshHome=async function(){
   if(f.id==="security"){renderOwnerSecurity(panel);return}
   if(f.id==="delivery"){renderOwnerDeliveryManager(panel);return}
   if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
+  if(f.id==="ads"){renderOwnerAdsManager(panel);return}
   if(["pages","stores","delivery","taxi","ads","content","settings"].includes(f.id)){renderOwnerOperations(panel,f);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
   else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
