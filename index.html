@@ -3307,7 +3307,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const card=document.createElement("div");card.className="nx-delivery-card";
    const isCancelled=a.status==="cancelled"||a.status==="reassigned";
    const isAwaiting=a.status==="assigned"&&o.status==="assigned";
-   const statusText=isCancelled?"تم إلغاء الإسناد":nxDeliveryStatusLabel(o.status);
+   const statusText=isCancelled?"تم إلغاء الإسناد":o.status==="delivery_reported"?"تم التسليم من المندوب — بانتظار تأكيد الزبون":nxDeliveryStatusLabel(o.status);
    card.innerHTML='<div class="nx-row"><strong>كود الطلب: '+nxDeliveryEsc(o.tracking_code||nxDeliveryCode(o.id))+'</strong><span class="nx-status">'+nxDeliveryEsc(statusText)+'</span></div><p>'+nxDeliveryEsc(d.item_description||"طرد")+'</p>';
    const progressBox=document.createElement("div");progressBox.className="nx-event";
    const progressTitle=document.createElement("strong");progressTitle.textContent="مراحل تنفيذ الطلب";progressBox.append(progressTitle);
@@ -3326,8 +3326,9 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    }else{
     const state=document.createElement("p");state.className="nx-muted";state.textContent=statusText;progressBox.append(state);
    }
-   const latestCourierEvent=courierEvents.filter(ev=>ev.order_id===o.id).sort((x,y)=>new Date(y.created_at)-new Date(x.created_at))[0];
-   if(latestCourierEvent){const updated=document.createElement("p");updated.className="nx-muted";updated.textContent="آخر تحديث مسجل منك: "+nxDeliveryStatusLabel(latestCourierEvent.event_type)+" — "+nexoraFormatDate(latestCourierEvent.created_at,{dateStyle:"short",timeStyle:"short"});progressBox.append(updated)}
+   const assignedWhen=document.createElement("p");assignedWhen.className="nx-muted";assignedWhen.textContent="تاريخ ووقت إسناد الطلب إليك: "+nexoraFormatDate(a.assigned_at,{dateStyle:"medium",timeStyle:"short"});progressBox.append(assignedWhen);
+   const orderTimeline=courierEvents.filter(ev=>ev.order_id===o.id).sort((x,y)=>new Date(x.created_at)-new Date(y.created_at));
+   if(orderTimeline.length){const timelineTitle=document.createElement("strong");timelineTitle.textContent="سجل مراحل هذا الطلب بالتاريخ والساعة";timelineTitle.style.display="block";timelineTitle.style.marginTop="8px";progressBox.append(timelineTitle);for(const ev of orderTimeline){const line=document.createElement("p");line.className="nx-muted";line.textContent=nxDeliveryStatusLabel(ev.event_type)+" — "+nexoraFormatDate(ev.created_at,{dateStyle:"medium",timeStyle:"short"});progressBox.append(line)}}
    card.append(progressBox);
    if(isCancelled){
     const note=document.createElement("p");note.className="nx-muted";note.textContent="تم إلغاء هذا الطلب قبل تأكيد استلامه، ولم يعد ضمن طلباتك النشطة.";card.append(note);body.append(card);continue;
