@@ -2098,7 +2098,7 @@ async function renderNexoraAdPricingSettings(host){
  for(const [type,label] of Object.entries(labels)){
   const row=document.createElement("div");row.className="card";
   const heading=document.createElement("strong");heading.textContent=label;
-  const price=document.createElement("input");price.className="field";price.type="number";price.min="0";price.step="1";price.inputMode="numeric";price.placeholder="سعر اليوم بالدينار";
+  const price=document.createElement("input");price.className="field";price.type="number";price.min="100";price.max="20000000";price.step="1";price.inputMode="numeric";price.placeholder="سعر اليوم بالدينار";
   const activeLabel=document.createElement("label");activeLabel.style.display="flex";activeLabel.style.gap="8px";activeLabel.style.alignItems="center";
   const enabled=document.createElement("input");enabled.type="checkbox";
   const activeText=document.createElement("span");activeText.textContent="تفعيل استقبال طلبات هذا النوع";
@@ -2108,7 +2108,7 @@ async function renderNexoraAdPricingSettings(host){
  }
  save.onclick=async()=>{
   const payload=[];
-  for(const c of controls){const amount=Number(c.price.value);if(!Number.isSafeInteger(amount)||amount<0){status.textContent="أدخل أسعاراً صحيحة بالأعداد الصحيحة.";return}if(c.enabled.checked&&amount<=0){status.textContent="لا يمكن تفعيل نوع دون تحديد سعر أكبر من صفر.";return}payload.push({campaign_type:c.campaign_type,price_per_day_dzd:amount,enabled:c.enabled.checked,updated_at:new Date().toISOString()})}
+  for(const c of controls){const amount=Number(c.price.value);if(!Number.isSafeInteger(amount)||amount<0||amount>20000000||(amount>0&&amount<100)){status.textContent="أدخل سعراً صحيحاً بين 100 و20,000,000 دج، أو صفراً لإيقاف النوع.";return}if(c.enabled.checked&&amount<100){status.textContent="لا يمكن تفعيل نوع دون تحديد سعر يومي لا يقل عن 100 دج.";return}payload.push({campaign_type:c.campaign_type,price_per_day_dzd:amount,enabled:c.enabled.checked,updated_at:new Date().toISOString()})}
   save.disabled=true;status.textContent="جارٍ حفظ الأسعار...";
   const {error:saveError}=await db.from("nexora_ad_pricing").upsert(payload,{onConflict:"campaign_type"});
   save.disabled=false;
@@ -2179,7 +2179,7 @@ async function renderNexoraAdAdmin(){
   const timing=document.createElement("p");timing.className="muted";
   timing.textContent="تاريخ الطلب: "+fmt(c.created_at)+" · المدة المطلوبة: "+c.duration_days+" يوم · بداية الترويج: "+fmt(c.started_at)+" · النهاية: "+fmt(c.ends_at)+" · المنقضي: "+elapsedDays+" يوم · المتبقي: "+(end?remainingDays+" يوم":"لم يبدأ");
   const details=document.createElement("p");details.className="muted";
-  details.textContent="النوع: "+(typeLabels[c.campaign_type]||c.campaign_type)+" · الميزانية: "+Number(c.budget_dzd||0).toLocaleString("ar")+" دج · وسيلة الدفع: "+(c.payment_method==="edahabia"?"البطاقة الذهبية":c.payment_method==="baridimob"?"BaridiMob":c.payment_method||"غير محددة")+" · مرجع الدفع: "+(c.payment_reference||"غير مذكور")+" · الدفع: "+(paymentLabels[c.payment_status]||c.payment_status)+" · الحالة: "+(statusLabels[c.status]||c.status);
+  details.textContent="النوع: "+(typeLabels[c.campaign_type]||c.campaign_type)+" · سعر اليوم: "+Number(c.unit_price_dzd||0).toLocaleString("ar")+" دج · الإجمالي: "+Number(c.budget_dzd||0).toLocaleString("ar")+" دج · وسيلة الدفع: "+(c.payment_method==="edahabia"?"البطاقة الذهبية":c.payment_method==="baridimob"?"BaridiMob":c.payment_method||"غير محددة")+" · مرجع الدفع: "+(c.payment_reference||"غير مذكور")+" · الدفع: "+(paymentLabels[c.payment_status]||c.payment_status)+" · الحالة: "+(statusLabels[c.status]||c.status);
   const audience=document.createElement("p");audience.className="muted";
   audience.textContent="الجمهور: "+(c.audience_type==="location"?(c.audience_location||"منطقة محددة"):"جميع أعضاء NEXORA")+" · المشاهدات: "+Number(c.impressions||0)+" · النقرات: "+Number(c.clicks||0)+" · الزيارات: "+Number(c.visits||0);
   const desc=document.createElement("p");desc.textContent=c.description||"لا يوجد وصف مرفق.";
