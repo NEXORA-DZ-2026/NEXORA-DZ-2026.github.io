@@ -63,6 +63,33 @@ jobs:
       - name: Build debug APK and release AAB
         run: gradle --no-daemon :android:app:assembleDebug :android:app:bundleRelease
 
+      - name: Verify Android outputs and record release status
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK"
+          test -s "$AAB"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          {
+            echo "NEXORA Android build verification"
+            echo "Application ID: dz.nexora.app"
+            echo "Version: 1.0.0 (1)"
+            echo "Target SDK: 35"
+            echo "Debug APK: present; APK signature verification passed."
+            if [ -n "${NEXORA_KEYSTORE_PATH:-}" ]; then
+              jarsigner -verify "$AAB" >/dev/null
+              echo "Release AAB: present; release signature verification passed."
+            else
+              echo "Release AAB: present but UNSIGNED."
+              echo "The unsigned AAB is a build artifact only and is not ready for Play Store upload."
+            fi
+          } | tee android-build-report.txt
+          cat android-build-report.txt >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
         with:
@@ -71,4 +98,5 @@ jobs:
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
+            android-build-report.txt
           retention-days: 14
