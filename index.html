@@ -1590,29 +1590,47 @@ async function renderNexoraAutoGoogleAd(settings,list){
  const push=()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){card.remove()}};
  if(script.dataset.nxLoaded==="true")push();else script.addEventListener("load",()=>{script.dataset.nxLoaded="true";push()},{once:true});
 }
+async function renderNexoraNewsItem(item,list){
+ const card=document.createElement("article");card.className="card post-card";
+ const head=document.createElement("div");head.className="post-head";
+ const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";
+ const info=document.createElement("div"),name=document.createElement("strong"),date=document.createElement("div");
+ name.textContent="NEXORA";date.className="muted";date.textContent=item.published_at?nexoraFormatDate(item.published_at,{dateStyle:"medium",timeStyle:"short"}):"";
+ info.append(name,date);head.append(avatar,info);card.append(head);
+ if(item.title){const title=document.createElement("h3");title.textContent=item.title;title.style.cssText="font-size:17px;line-height:1.6;margin:12px 0 6px";card.append(title)}
+ if(item.image_url){const img=document.createElement("img");img.className="post-media";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=item.image_url;img.alt=item.title||"NEXORA";card.append(img)}
+ if(item.summary){const summary=document.createElement("p");summary.className="post-content";summary.textContent=item.summary;card.append(summary)}
+ const source=document.createElement("div");source.className="muted";source.textContent="المصدر: "+(item.source_name||"مصدر إخباري");card.append(source);
+ const link=document.createElement("a");link.href=item.article_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="قراءة المزيد";link.style.cssText="display:inline-block;margin-top:9px;color:var(--blue);font-weight:700;text-decoration:none";card.append(link);
+ list.append(card);
+}
 async function loadPosts(options={}){
  if(!currentUser)return;
  const list=el("postsList"),silent=!!options.silent;
  if(!silent)list.innerHTML='<div class="card empty">جارٍ تحميل المنشورات...</div>';
- const [postsResult,adsResult,googleSettingsResult]=await Promise.all([
+ const [postsResult,newsResult,adsResult,googleSettingsResult]=await Promise.all([
   db.from("posts").select("*").order("created_at",{ascending:false}),
+  db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(40),
   db.rpc("nexora_get_active_ads"),
   db.from("nexora_ad_settings").select("adsense_enabled,adsense_client,adsense_slot").eq("id",true).maybeSingle()
  ]);
  const {data,error}=postsResult;
  if(error){if(!silent)list.innerHTML='<div class="card empty">تعذر تحميل المنشورات: '+escapeHTML(error.message)+'</div>';return false}
- const posts=data||[],ads=adsResult.error?[]:(adsResult.data||[]),googleSettings=googleSettingsResult.error?null:googleSettingsResult.data;
+ const posts=data||[],news=newsResult.error?[]:(newsResult.data||[]),ads=adsResult.error?[]:(adsResult.data||[]),googleSettings=googleSettingsResult.error?null:googleSettingsResult.data;
+ let sourceNames={};
+ if(news.length){const ids=[...new Set(news.map(x=>x.source_id).filter(Boolean))];if(ids.length){const sr=await db.from("nexora_news_sources").select("id,name").in("id",ids);if(!sr.error)(sr.data||[]).forEach(x=>sourceNames[x.id]=x.name)}}
+ const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",source_name:sourceNames[x.source_id]||"NEXORA",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
  const fragment=document.createDocumentFragment();
- if(!posts.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
- for(let i=0;i<posts.length;i++){
-  await renderPost(posts[i],fragment);
+ if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
+ for(let i=0;i<items.length;i++){
+  const item=items[i];if(item.__nxType==="news")await renderNexoraNewsItem(item,fragment);else await renderPost(item,fragment);
   if((i+1)%5===0&&ads.length){const ad=ads[Math.floor(i/5)%ads.length];await renderNexoraSponsoredAd(ad,fragment)}
   if((i+1)%8===0)await renderNexoraAutoGoogleAd(googleSettings,fragment);
  }
- if(ads.length&&posts.length%5!==0){const ad=ads[Math.floor(posts.length/5)%ads.length];await renderNexoraSponsoredAd(ad,fragment)}
- if(!posts.length&&ads.length)await renderNexoraSponsoredAd(ads[0],fragment);
- if(posts.length&&posts.length%8!==0)await renderNexoraAutoGoogleAd(googleSettings,fragment);
- if(!posts.length)await renderNexoraAutoGoogleAd(googleSettings,fragment);
+ if(ads.length&&items.length%5!==0){const ad=ads[Math.floor(items.length/5)%ads.length];await renderNexoraSponsoredAd(ad,fragment)}
+ if(!items.length&&ads.length)await renderNexoraSponsoredAd(ads[0],fragment);
+ if(items.length&&items.length%8!==0)await renderNexoraAutoGoogleAd(googleSettings,fragment);
+ if(!items.length)await renderNexoraAutoGoogleAd(googleSettings,fragment);
  list.replaceChildren(fragment);
  return true;
 }
@@ -6049,6 +6067,7 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
   {id:"taxi",icon:"🚕",name:"إدارة التاكسي",desc:"طلبات الرحلات وتسجيل السائقين",links:[["فتح إدارة التاكسي","taxi"]]},
   {id:"ads",icon:"📢",name:"الترويج والإعلانات",desc:"مراجعة حملات الترويج وإدارتها",links:[["فتح قسم الترويج","ads"]]},
   {id:"content",icon:"📰",name:"المنشورات والمحتوى",desc:"الوصول إلى المحتوى المنشور",links:[["الفيديوهات والمنشورات","videos"]]},
+  {id:"news",icon:"🌐",name:"إدارة موجز NEXORA",desc:"مصادر المحتوى وتحديث المنشورات الإخبارية",links:[]},
   {id:"staff",icon:"🧑‍💼",name:"إدارة الموظفين",desc:"قسم مستقل لتعيين الموظفين وتحديد صلاحياتهم",links:[]},
   {id:"settings",icon:"⚙️",name:"الإعدادات العامة",desc:"إعدادات الحساب والمنصة المتاحة حالياً",links:[["فتح الإعدادات","settings"]]},
   {id:"finance",icon:"💳",name:"المالية والتقارير",desc:"التقارير المالية ولوحات الإيرادات",links:[]},
@@ -6551,6 +6570,29 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
   await load();
  }
 
+ async function renderOwnerNewsManager(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🌐 إدارة موجز NEXORA</h3><p class="nx-owner-note">أضف مصادر RSS مجانية ومسموحاً باستخدامها. تظهر الأخبار في موجز الصفحة الرئيسية بتصميم NEXORA نفسه.</p><div class="nx-owner-inner"><input id="nxNewsSourceName" class="field" placeholder="اسم المصدر"><input id="nxNewsSourceUrl" class="field" type="url" placeholder="رابط RSS (https://...)"><input id="nxNewsSourceCategory" class="field" placeholder="التصنيف، مثال: الجزائر"><button type="button" class="primary" id="nxNewsAddSource">＋ إضافة مصدر</button><button type="button" id="nxNewsSync">↻ جلب الأخبار الآن</button><div id="nxNewsStatus" class="nx-owner-note"></div></div><div class="nx-owner-inner" style="margin-top:12px"><strong>المصادر المسجلة</strong><div id="nxNewsSourcesList" class="nx-owner-note">جارٍ التحميل...</div></div>';
+  const status=el("nxNewsStatus"),list=el("nxNewsSourcesList");
+  async function loadSources(){
+   if(!owner())return;const r=await db.from("nexora_news_sources").select("id,name,feed_url,category,is_active").order("created_at",{ascending:false});
+   list.replaceChildren();if(r.error){list.textContent="تعذر تحميل المصادر: "+r.error.message;return}
+   if(!r.data?.length){list.textContent="لم تتم إضافة مصادر بعد.";return}
+   r.data.forEach(src=>{const row=document.createElement("div");row.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";
+    const title=document.createElement("strong");title.textContent=src.name+" — "+src.category;
+    const url=document.createElement("div");url.className="muted";url.textContent=src.feed_url;
+    const toggle=document.createElement("button");toggle.type="button";toggle.textContent=src.is_active?"إيقاف المصدر":"تفعيل المصدر";toggle.onclick=async()=>{if(!owner())return;const q=await db.from("nexora_news_sources").update({is_active:!src.is_active}).eq("id",src.id);if(q.error){status.textContent=q.error.message;return}await loadSources()};
+    const del=document.createElement("button");del.type="button";del.className="danger";del.textContent="حذف المصدر";del.onclick=async()=>{if(!owner()||!confirm("حذف هذا المصدر؟ الأخبار السابقة تبقى محفوظة."))return;const q=await db.from("nexora_news_sources").delete().eq("id",src.id);if(q.error){status.textContent=q.error.message;return}await loadSources()};
+    row.append(title,url,toggle,del);list.append(row);
+   });
+  }
+  el("nxNewsAddSource").onclick=async()=>{if(!owner())return;const name=el("nxNewsSourceName").value.trim(),feed_url=el("nxNewsSourceUrl").value.trim(),category=el("nxNewsSourceCategory").value.trim()||"عام";if(!name||!feed_url.startsWith("https://")){status.textContent="أدخل اسم المصدر ورابط RSS يبدأ بـ https://";return}
+   const b=el("nxNewsAddSource");b.disabled=true;const r=await db.from("nexora_news_sources").insert({name,feed_url,category});b.disabled=false;if(r.error){status.textContent="تعذرت إضافة المصدر: "+r.error.message;return}
+   el("nxNewsSourceName").value="";el("nxNewsSourceUrl").value="";el("nxNewsSourceCategory").value="";status.textContent="تمت إضافة المصدر.";await loadSources();
+  };
+  el("nxNewsSync").onclick=async()=>{if(!owner())return;const b=el("nxNewsSync");b.disabled=true;status.textContent="جارٍ جلب الأخبار...";try{const r=await db.functions.invoke("nexora-news-sync",{body:{}});if(r.error)throw r.error;status.textContent="اكتمل التحديث: "+Number(r.data?.inserted||0)+" خبر جديد، "+Number(r.data?.updated||0)+" تحديث.";await loadSources();await loadPosts({silent:true})}catch(e){status.textContent="تعذر التحديث: "+(e.message||String(e))}finally{b.disabled=false}};
+  await loadSources();
+ }
  async function renderOwnerSettingsManager(panel){
   if(!owner())return;
   panel.innerHTML='<h3>⚙️ إعدادات التطبيق العامة</h3><p class="nx-owner-note">إعدادات إتاحة خدمات الدليفري والتاكسي خارج الجزائر، وإعدادات الإعلانات الخارجية.</p><div id="nxOwnerSettingsBody" class="nx-owner-inner">جارٍ تحميل الإعدادات...</div><button type="button" id="nxOwnerSettingsRefresh" style="margin-top:10px">↻ تحديث الإعدادات</button>';
@@ -6628,6 +6670,7 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
   if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
   if(f.id==="ads"){renderOwnerAdsManager(panel);return}
   if(f.id==="content"){renderOwnerContentManager(panel);return}
+  if(f.id==="news"){renderOwnerNewsManager(panel);return}
   if(f.id==="settings"){renderOwnerSettingsManager(panel);return}
   if(["pages","stores","delivery","taxi","ads","content","settings"].includes(f.id)){renderOwnerOperations(panel,f);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
