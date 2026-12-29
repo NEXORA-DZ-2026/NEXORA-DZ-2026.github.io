@@ -559,6 +559,9 @@ header .top>.menu-button{display:none!important}
 .nx-bottom-home{min-width:36px;width:36px;height:36px;padding:0;border-radius:50%;background:color-mix(in srgb,var(--blue,#1877f2) 90%,transparent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:0;font-weight:700}
 .nx-bottom-home span:first-child{font-size:19px;line-height:1}
 .nx-bottom-home span:last-child{display:none}
+.nx-bottom-home{position:relative}
+.nx-new-posts-badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border:2px solid var(--card,#fff);border-radius:12px;background:#ef4444;color:#fff;font:700 10px/13px system-ui;display:grid;place-items:center;box-sizing:border-box}
+.nx-new-posts-badge[hidden]{display:none}
 .nx-bottom-controls button:active{transform:scale(.94)}
 .nx-bottom-controls.is-hidden{opacity:0;transform:translateY(12px);pointer-events:none}
 .nx-bottom-controls.is-hidden button{pointer-events:none}
@@ -1207,7 +1210,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 <header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><img src="./brand.svg" alt="NEXORA — كل ما تحتاجه في مكان واحد" class="nx-brand-lockup"></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
 </div>
 <div class="nav-bar" aria-label="شريط التنقل الرئيسي"><nav class="nav"><button data-page="taxi" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة">🚕</button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل" title="التوصيل">🛵</button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف" title="الوظائف">💼</button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات" title="المحادثات">📱</button><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات" title="الفيديوهات">🎥</button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="طلبات الصداقة" title="طلبات الصداقة">👥</button><button data-page="notifications" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات">🔔</button></nav></div></header>
-<div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraNavigate('home')" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
+<div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraNavigate('home')" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span><span id="nexoraNewPostsBadge" class="nx-new-posts-badge" hidden>0</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
 <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
 <aside id="sideDrawer" class="drawer"><div class="drawer-head"><div class="brand">NEX<span>ORA</span></div><button class="drawer-close" onclick="closeDrawer()">×</button></div>
 <div class="drawer-user"><div class="avatar" id="drawerAvatar">N</div><div><strong id="drawerName">حسابي</strong><div class="muted">تواصل • شارك • اكتشف</div></div></div>
@@ -1707,6 +1710,8 @@ async function loadPosts(options={}){
  if(!items.length)await renderNexoraAutoGoogleAd(googleSettings,fragment);
  list.replaceChildren(fragment);
  window.__nxPostsLoadedAt=Date.now();
+ window.__nxFeedBaseline=window.__nxPostsLoadedAt;
+ if(typeof window.nexoraClearNewPosts==="function")window.nexoraClearNewPosts();
  return true;
 }
 async function openPostEditModal(post){
@@ -5836,6 +5841,35 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.refreshNexoraNavBadges()});
   setTimeout(()=>window.refreshNexoraNavBadges(),1500);
   setInterval(()=>window.refreshNexoraNavBadges(),30000);
+})();
+</script>
+<script>
+/* Tiny unread-content counter attached to the Home icon. */
+(function(){
+ let pending=0,checking=false;
+ function paint(){
+  const badge=document.getElementById("nexoraNewPostsBadge");
+  if(!badge)return;
+  badge.hidden=pending<1;
+  badge.textContent=pending>9?"9+":String(pending);
+ }
+ window.nexoraClearNewPosts=function(){pending=0;paint()};
+ async function check(){
+  if(checking||!currentUser||document.hidden||!navigator.onLine||!window.__nxFeedBaseline)return;
+  checking=true;
+  try{
+   const since=new Date(window.__nxFeedBaseline).toISOString();
+   const [p,n]=await Promise.all([
+    db.from("posts").select("id",{count:"exact",head:true}).gt("created_at",since),
+    db.from("nexora_external_news").select("id",{count:"exact",head:true}).eq("is_published",true).gt("published_at",since)
+   ]);
+   if(!p.error&&!n.error){pending=(p.count||0)+(n.count||0);paint()}
+  }catch(e){console.debug("NEXORA unread counter:",e)}
+  finally{checking=false}
+ }
+ setInterval(check,60000);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+ window.addEventListener("online",check);
 })();
 </script>
 <script>
