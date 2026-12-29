@@ -2821,62 +2821,130 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   parent.append(box);
  }
  async function renderMarketplaceStores(){
-  body.innerHTML='<section class="nx-delivery-card"><h3>🏪 متاجر NEXORA</h3><p class="nx-muted">تصفح المتاجر والمنتجات والأسعار. رقم هاتف صاحب المتجر لا يظهر للزوار.</p><input id="nxMarketplaceSearch" class="field" placeholder="ابحث عن متجر أو منتج"></section><div id="nxMarketplaceList"></div>';
-  const list=el("nxMarketplaceList"),search=el("nxMarketplaceSearch");
-  const [sr,pr]=await Promise.all([db.rpc("nexora_marketplace_public_stores"),db.from("nexora_marketplace_products").select("id,merchant_id,title,description,price,category,image_url,stock_quantity,is_available,created_at").eq("is_available",true).order("created_at",{ascending:false}).limit(300)]);
-  if(sr.error||pr.error){list.textContent="تعذر تحميل المتاجر: "+(sr.error||pr.error).message;return}
-  const stores=sr.data||[],products=pr.data||[];
-  async function render(){
-   list.innerHTML="";const term=search.value.trim().toLowerCase();
-   const filtered=stores.filter(st=>[st.store_name,st.shop_address,st.trade_type,st.business_type].join(" ").toLowerCase().includes(term)||products.some(p=>p.merchant_id===st.id&&[p.title,p.description,p.category].join(" ").toLowerCase().includes(term)));
-   if(!filtered.length){list.innerHTML='<div class="nx-delivery-card nx-muted">لا توجد متاجر أو منتجات مطابقة حالياً.</div>';return}
-   for(const st of filtered){
-    const card=document.createElement("section");card.className="nx-delivery-card nx-store-card";
-    const coverThemes={
-     store:{icon:"🏬",label:"محل تجاري",bg:"linear-gradient(120deg,#173b66,#367fbd,#8cc8e8)"},
-     ecommerce:{icon:"🛍️",label:"تجارة إلكترونية",bg:"linear-gradient(120deg,#43206f,#8a4fc4,#d2a3f2)"},
-     cafe:{icon:"☕",label:"مقهى",bg:"linear-gradient(120deg,#59351f,#a96b3d,#e7bd83)"},
-     restaurant:{icon:"🍽️",label:"مطعم",bg:"linear-gradient(120deg,#762c26,#cf6043,#f2b36c)"},
-     grocery:{icon:"🥬",label:"مواد غذائية",bg:"linear-gradient(120deg,#14583d,#3c9a68,#a9d77a)"},
-     electronics:{icon:"💻",label:"إلكترونيات",bg:"linear-gradient(120deg,#172d50,#3769a6,#8bb8e9)"},
-     other:{icon:"🏪",label:"نشاط تجاري",bg:"linear-gradient(120deg,#374151,#64748b,#cbd5e1)"}
-    };
-    const theme=coverThemes[st.business_type]||coverThemes.other;
-    const cover=document.createElement("div");cover.className="nx-store-cover";
-    cover.style.cssText="height:142px;margin:-16px -16px 14px;border-radius:14px 14px 10px 10px;display:flex;align-items:center;justify-content:space-between;padding:18px 22px;overflow:hidden;position:relative;background:"+theme.bg+";color:#fff;box-shadow:inset 0 -35px 55px #0002";
-    const coverText=document.createElement("div");coverText.style.cssText="position:relative;z-index:1;min-width:0";
-    const coverTag=document.createElement("span");coverTag.textContent=theme.label;coverTag.style.cssText="display:inline-block;padding:5px 10px;border-radius:20px;background:#ffffff30;border:1px solid #ffffff55;font-size:12px;margin-bottom:9px";
-    const coverName=document.createElement("div");coverName.textContent=st.store_name||"متجر NEXORA";coverName.style.cssText="font-size:21px;font-weight:800;text-shadow:0 2px 8px #0005;max-width:220px;overflow:hidden;text-overflow:ellipsis";
-    const coverIcon=document.createElement("div");coverIcon.textContent=theme.icon;coverIcon.style.cssText="font-size:64px;line-height:1;filter:drop-shadow(0 5px 8px #0004);position:relative;z-index:1";
-    const decor=document.createElement("div");decor.style.cssText="position:absolute;width:190px;height:190px;border:1px solid #ffffff35;border-radius:50%;left:-55px;top:-85px;box-shadow:0 0 0 22px #ffffff0c,0 0 0 46px #ffffff0a";
-    coverText.append(coverTag,coverName);cover.append(decor,coverText,coverIcon);
-    const heading=document.createElement("h3");heading.textContent="🏪 "+st.store_name;const info=document.createElement("p");info.className="nx-muted";info.textContent=[st.trade_type,st.shop_address].filter(Boolean).join(" • ");const desc=document.createElement("p");desc.textContent=st.store_description||"";card.append(cover,heading,info,desc);
-    const items=products.filter(p=>p.merchant_id===st.id&&(!term||[p.title,p.description,p.category,st.store_name].join(" ").toLowerCase().includes(term)));
-    if(!items.length){const empty=document.createElement("p");empty.className="nx-muted";empty.textContent="لا توجد منتجات منشورة حالياً.";card.append(empty)}
-    for(const p of items){
-     const product=document.createElement("article");product.className="nx-event";
-     if(p.image_url){const img=document.createElement("img");img.src=p.image_url;img.alt=p.title;img.loading="lazy";img.style.cssText="width:100%;max-height:240px;object-fit:contain;border-radius:10px";product.append(img)}
-     const title=document.createElement("strong");title.textContent=p.title;const price=document.createElement("p");price.textContent=nexoraFormatNumber(p.price)+" دج";const detail=document.createElement("p");detail.textContent=p.description||"";const stock=document.createElement("p");stock.className="nx-muted";stock.textContent="التصنيف: "+(p.category||"عام")+" • المتوفر: "+p.stock_quantity;
-     const orderBtn=document.createElement("button");orderBtn.className="primary";orderBtn.textContent="اطلب هذا المنتج";orderBtn.disabled=p.stock_quantity<1;orderBtn.onclick=()=>openOrderForm(p,product);
-     const react=document.createElement("button");react.className="secondary";const count=await db.from("nexora_marketplace_product_reactions").select("id",{count:"exact",head:true}).eq("product_id",p.id);react.textContent="👍 تفاعل ("+(count.count||0)+")";
-     react.onclick=async()=>{react.disabled=true;const {data:mine}=await db.from("nexora_marketplace_product_reactions").select("id").eq("product_id",p.id).eq("user_id",currentUser.id).maybeSingle();const result=mine?await db.from("nexora_marketplace_product_reactions").delete().eq("id",mine.id):await db.from("nexora_marketplace_product_reactions").insert({product_id:p.id,user_id:currentUser.id,emoji:"👍"});react.disabled=false;if(result.error)alert("تعذر تسجيل التفاعل: "+result.error.message);else{const n=await db.from("nexora_marketplace_product_reactions").select("id",{count:"exact",head:true}).eq("product_id",p.id);react.textContent="👍 تفاعل ("+(n.count||0)+")"}};
-     const comments=document.createElement("div");comments.className="nx-event";const commentTitle=document.createElement("strong");commentTitle.textContent="التعليقات";comments.append(commentTitle);
+  body.innerHTML='<section class="nx-market-hero"><div class="nx-market-hero-copy"><span class="nx-market-eyebrow">NEXORA MARKETPLACE</span><h3>سوقك… أقرب إليك</h3><p>اكتشف متاجر متنوعة، قارن المنتجات والأسعار، واطلب ما تحتاجه بسهولة.</p><div class="nx-market-trust"><span>✓ متاجر معتمدة</span><span>✓ طلبات آمنة</span><span>✓ تتبع التوصيل</span></div></div><div class="nx-market-hero-art" aria-hidden="true">🛍️</div></section><section class="nx-market-tools"><div class="nx-market-search-wrap"><span aria-hidden="true">⌕</span><input id="nxMarketplaceSearch" class="field" type="search" placeholder="ابحث عن منتج أو متجر أو تصنيف..." autocomplete="off"></div><div class="nx-market-filter-row"><div id="nxMarketplaceCategories" class="nx-market-chips" aria-label="تصنيفات المنتجات"></div><select id="nxMarketplaceSort" class="field nx-market-sort" aria-label="ترتيب المنتجات"><option value="newest">الأحدث</option><option value="price_asc">السعر: من الأقل</option><option value="price_desc">السعر: من الأعلى</option><option value="name">الاسم: أ إلى ي</option></select></div><div class="nx-market-summary" id="nxMarketplaceSummary"></div></section><section class="nx-market-stores-section"><div class="nx-market-section-heading"><div><span class="nx-market-kicker">اكتشف</span><h3>متاجر مميزة</h3></div><button type="button" class="nx-market-clear" id="nxMarketplaceClear">عرض الكل</button></div><div id="nxMarketplaceStores" class="nx-market-store-grid"></div></section><section class="nx-market-products-section"><div class="nx-market-section-heading"><div><span class="nx-market-kicker">تسوق الآن</span><h3 id="nxMarketplaceProductsHeading">منتجات المتاجر</h3></div><span class="nx-market-result-count" id="nxMarketplaceResultCount"></span></div><div id="nxMarketplaceProducts" class="nx-market-product-grid"></div></section>';
+  const list=el("nxMarketplaceProducts"),search=el("nxMarketplaceSearch"),sort=el("nxMarketplaceSort"),categoryBox=el("nxMarketplaceCategories"),storesBox=el("nxMarketplaceStores"),summary=el("nxMarketplaceSummary"),resultCount=el("nxMarketplaceResultCount"),heading=el("nxMarketplaceProductsHeading");
+  const [sr,pr]=await Promise.all([
+   db.rpc("nexora_marketplace_public_stores"),
+   db.from("nexora_marketplace_products").select("id,merchant_id,title,description,price,category,image_url,stock_quantity,is_available,created_at").eq("is_available",true).order("created_at",{ascending:false}).limit(300)
+  ]);
+  if(sr.error||pr.error){list.textContent="تعذر تحميل السوق: "+(sr.error||pr.error).message;return}
+  const stores=sr.data||[],products=pr.data||[],storeById=new Map(stores.map(st=>[st.id,st]));
+  let selectedCategory="الكل",selectedStore=null;
+  const categoryNames=[...new Set(products.map(p=>(p.category||"عام").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"ar"));
+  function button(label,className,action){const b=document.createElement("button");b.type="button";b.className=className;b.textContent=label;b.onclick=action;return b}
+  function makeCategoryChips(){
+   categoryBox.innerHTML="";
+   ["الكل",...categoryNames].forEach(name=>categoryBox.append(button(name,"nx-market-chip"+(selectedCategory===name?" active":""),()=>{selectedCategory=name;render()})));
+  }
+  function renderStores(term){
+   storesBox.innerHTML="";
+   const matching=stores.filter(st=>{
+    const ps=products.filter(p=>p.merchant_id===st.id);
+    return !term||[st.store_name,st.shop_address,st.shop_wilaya,st.trade_type,st.business_type,st.store_category,...ps.flatMap(p=>[p.title,p.description,p.category])].join(" ").toLowerCase().includes(term);
+   });
+   if(!matching.length){const empty=document.createElement("div");empty.className="nx-market-empty";empty.textContent="لا توجد متاجر مطابقة لبحثك.";storesBox.append(empty);return}
+   matching.slice(0,12).forEach(st=>{
+    const tile=document.createElement("article");tile.className="nx-market-store-tile"+(selectedStore===st.id?" selected":"");
+    const avatar=document.createElement("div");avatar.className="nx-market-store-avatar";
+    if(st.store_avatar_url){const img=document.createElement("img");img.src=st.store_avatar_url;img.alt=st.store_name||"صورة المتجر";img.loading="lazy";img.onerror=()=>{img.remove();avatar.textContent="🏪"};avatar.append(img)}else avatar.textContent=({cafe:"☕",restaurant:"🍽️",grocery:"🥬",electronics:"💻",ecommerce:"🛍️",store:"🏬"})[st.business_type]||"🏪";
+    const info=document.createElement("div");info.className="nx-market-store-info";
+    const name=document.createElement("strong");name.textContent=st.store_name||"متجر NEXORA";
+    const meta=document.createElement("span");meta.textContent=[st.store_category||st.trade_type,st.shop_wilaya||st.shop_address].filter(Boolean).join(" • ");
+    const count=document.createElement("small");count.textContent=products.filter(p=>p.merchant_id===st.id).length+" منتج";
+    info.append(name,meta,count);
+    tile.append(avatar,info);
+    tile.append(button(selectedStore===st.id?"إلغاء التصفية":"تصفح المتجر","nx-market-store-open",()=>{selectedStore=selectedStore===st.id?null:st.id;render()}));
+    storesBox.append(tile);
+   });
+  }
+  function render(){
+   const term=search.value.trim().toLowerCase();
+   let filtered=products.filter(p=>{
+    const st=storeById.get(p.merchant_id);
+    const searchMatch=!term||[p.title,p.description,p.category,st?.store_name,st?.trade_type,st?.shop_wilaya].join(" ").toLowerCase().includes(term);
+    return searchMatch&&(selectedCategory==="الكل"||(p.category||"عام").trim()===selectedCategory)&&(!selectedStore||p.merchant_id===selectedStore);
+   });
+   if(sort.value==="price_asc")filtered.sort((a,b)=>Number(a.price)-Number(b.price));
+   else if(sort.value==="price_desc")filtered.sort((a,b)=>Number(b.price)-Number(a.price));
+   else if(sort.value==="name")filtered.sort((a,b)=>a.title.localeCompare(b.title,"ar"));
+   else filtered.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+   const selectedStoreName=selectedStore?storeById.get(selectedStore)?.store_name:null;
+   heading.textContent=selectedStoreName?"منتجات "+selectedStoreName:"منتجات المتاجر";
+   resultCount.textContent=filtered.length+" منتج";
+   summary.textContent="لدينا "+stores.length+" متجر نشط و"+products.length+" منتج منشور"+(selectedStoreName?" • تعرض منتجات "+selectedStoreName:"");
+   resultCount.setAttribute("aria-live","polite");
+   renderStores(term);
+   list.innerHTML="";
+   if(!filtered.length){const empty=document.createElement("div");empty.className="nx-market-empty";empty.innerHTML="<strong>لم نعثر على منتجات بهذه المواصفات</strong><span>جرّب كلمة بحث أخرى أو اختر تصنيفاً مختلفاً.</span>";list.append(empty);return}
+   filtered.forEach(p=>{
+    const st=storeById.get(p.merchant_id);if(!st)return;
+    const card=document.createElement("article");card.className="nx-market-product-card";
+    const media=document.createElement("div");media.className="nx-market-product-media";
+    if(p.image_url){const img=document.createElement("img");img.src=p.image_url;img.alt=p.title;img.loading="lazy";img.onerror=()=>{img.remove();media.textContent="🛍️"};media.append(img)}else media.textContent="🛍️";
+    const stock=document.createElement("span");stock.className="nx-market-stock"+(p.stock_quantity>0?" available":" unavailable");stock.textContent=p.stock_quantity>0?(p.stock_quantity<=3?"كمية محدودة":"متوفر"):"نفد المخزون";media.append(stock);
+    const details=document.createElement("div");details.className="nx-market-product-details";
+    const storeName=button(st.store_name||"متجر NEXORA","nx-market-product-store",()=>{selectedStore=st.id;render()});
+    const name=document.createElement("h4");name.textContent=p.title;
+    const desc=document.createElement("p");desc.className="nx-market-product-description";desc.textContent=p.description||"";
+    const category=document.createElement("span");category.className="nx-market-product-category";category.textContent=p.category||"عام";
+    const footer=document.createElement("div");footer.className="nx-market-product-footer";
+    const price=document.createElement("strong");price.className="nx-market-price";price.textContent=nexoraFormatNumber(p.price)+" دج";
+    const order=button("اطلب الآن","nx-market-order-button",()=>openOrderForm(p,card));order.disabled=p.stock_quantity<1;
+    footer.append(price,order);details.append(storeName,name,desc,category,footer);
+    const social=document.createElement("div");social.className="nx-market-social";
+    const react=button("👍 تفاعل","nx-market-social-button",async()=>{
+     if(!currentUser){alert("يرجى تسجيل الدخول أولاً.");return}
+     react.disabled=true;
+     const {data:mine}=await db.from("nexora_marketplace_product_reactions").select("id").eq("product_id",p.id).eq("user_id",currentUser.id).maybeSingle();
+     const result=mine?await db.from("nexora_marketplace_product_reactions").delete().eq("id",mine.id):await db.from("nexora_marketplace_product_reactions").insert({product_id:p.id,user_id:currentUser.id,emoji:"👍"});
+     react.disabled=false;if(result.error){alert("تعذر تسجيل التفاعل: "+result.error.message);return}
+     react.classList.toggle("active",!mine);react.textContent=mine?"👍 تفاعل":"👍 أعجبني";
+    });
+    const comments=button("عرض التعليقات","nx-market-social-button",async()=>{
+     let panel=card.querySelector(".nx-market-comments");
+     if(panel){panel.remove();comments.textContent="عرض التعليقات";return}
+     panel=document.createElement("div");panel.className="nx-market-comments";panel.textContent="جارٍ تحميل التعليقات...";
+     card.append(panel);comments.textContent="إخفاء التعليقات";
      const cr=await db.from("nexora_marketplace_product_comments").select("id,body,created_at").eq("product_id",p.id).order("created_at",{ascending:true}).limit(30);
-     if(cr.error){const err=document.createElement("p");err.className="nx-muted";err.textContent="تعذر تحميل التعليقات.";comments.append(err)}else for(const cm of cr.data||[]){const line=document.createElement("p");line.className="nx-muted";line.textContent=cm.body;comments.append(line)}
-     const ci=document.createElement("input");ci.className="field";ci.maxLength=1000;ci.placeholder="اكتب تعليقاً";const cs=document.createElement("button");cs.className="secondary";cs.textContent="إرسال تعليق";cs.onclick=async()=>{const value=ci.value.trim();if(!value)return;cs.disabled=true;const {error}=await db.from("nexora_marketplace_product_comments").insert({product_id:p.id,user_id:currentUser.id,body:value});cs.disabled=false;if(error)alert("تعذر إضافة التعليق: "+error.message);else{ci.value="";await renderMarketplaceStores()}};
-     comments.append(ci,cs);product.append(title,price,detail,stock,orderBtn,react,comments);card.append(product);
-    }
-    list.append(card);
-   }
+     panel.innerHTML="";
+     if(cr.error){panel.textContent="تعذر تحميل التعليقات.";return}
+     if(!cr.data?.length){const empty=document.createElement("p");empty.className="nx-muted";empty.textContent="لا توجد تعليقات بعد.";panel.append(empty)}
+     for(const cm of cr.data||[]){const line=document.createElement("p");line.className="nx-market-comment";line.textContent=cm.body;panel.append(line)}
+     const input=document.createElement("input");input.className="field";input.maxLength=1000;input.placeholder="اكتب تعليقاً مفيداً...";
+     const send=button("إرسال","nx-market-comment-send",async()=>{const value=input.value.trim();if(!value)return;send.disabled=true;const {error}=await db.from("nexora_marketplace_product_comments").insert({product_id:p.id,user_id:currentUser.id,body:value});if(error){alert("تعذر إضافة التعليق: "+error.message);send.disabled=false}else{input.value="";comments.click()}});
+     panel.append(input,send);
+    });
+    social.append(react,comments);details.append(social);
+    card.append(media,details);list.append(card);
+   });
   }
   function openOrderForm(p,parent){
    if(!currentUser){alert("يرجى تسجيل الدخول أولاً.");return}
    let form=parent.querySelector(".nx-marketplace-order-form");if(form){form.remove();return}
    form=document.createElement("form");form.className="nx-marketplace-order-form nx-delivery-card";
-   form.innerHTML='<h4>طلب '+nxDeliveryEsc(p.title)+'</h4><input class="field" id="nxMarketCustomerName" required maxlength="120" placeholder="اسمك الكامل"><input class="field" id="nxMarketCustomerPhone" required maxlength="40" placeholder="رقم هاتفك"><input class="field" id="nxMarketWilaya" required placeholder="الولاية"><input class="field" id="nxMarketMunicipality" required placeholder="البلدية"><textarea class="field" id="nxMarketAddress" required placeholder="عنوان التوصيل بالتفصيل"></textarea><input class="field" id="nxMarketQuantity" type="number" min="1" max="1000" value="1" required><textarea class="field" id="nxMarketNotes" placeholder="ملاحظات (اختياري)"></textarea><p class="nx-muted"><label for="nxMarketPaymentMethod">طريقة الدفع</label><select class="field" id="nxMarketPaymentMethod"><option value="cash_on_delivery">نقداً عند الاستلام</option><option value="baridimob">بريدي موب</option></select><p class="nx-muted">سعر المنتج: '+nexoraFormatNumber(p.price)+' دج. خارج الولاية يُعتمد بريدي موب تلقائياً.</p><button class="primary" type="submit">تأكيد الطلب</button><p class="message"></p>';
-   parent.append(form);form.onsubmit=async e=>{e.preventDefault();const btn=form.querySelector("button[type=submit]"),msg=form.querySelector(".message");btn.disabled=true;const {error}=await db.rpc("nexora_marketplace_submit_order",{p_product_id:p.id,p_quantity:Number(form.querySelector("#nxMarketQuantity").value),p_customer_name:form.querySelector("#nxMarketCustomerName").value.trim(),p_customer_phone:form.querySelector("#nxMarketCustomerPhone").value.trim(),p_recipient_wilaya:form.querySelector("#nxMarketWilaya").value.trim(),p_recipient_municipality:form.querySelector("#nxMarketMunicipality").value.trim(),p_recipient_address:form.querySelector("#nxMarketAddress").value.trim(),p_notes:form.querySelector("#nxMarketNotes").value.trim()||null,p_payment_method:form.querySelector("#nxMarketPaymentMethod").value});if(error){msg.textContent="تعذر إرسال الطلب: "+error.message;btn.disabled=false}else{msg.textContent="تم حفظ طلبك لدى إدارة NEXORA. ستتم مراجعته قبل إرساله إلى المتجر.";btn.textContent="تم استلام الطلب"}};
+   form.innerHTML='<h4>إتمام طلب '+nxDeliveryEsc(p.title)+'</h4><div class="nx-market-order-product"><strong>'+nxDeliveryEsc(p.title)+'</strong><span>'+nexoraFormatNumber(p.price)+' دج للوحدة</span></div><div class="nx-delivery-grid">'+
+    nxDeliveryInput("الاسم واللقب","nxMarketCustomerName",true)+nxDeliveryInput("رقم الهاتف","nxMarketCustomerPhone",true,"tel")+
+    nxDeliveryInput("الولاية","nxMarketWilaya",true)+nxDeliveryInput("البلدية","nxMarketMunicipality",true)+
+    '<label class="wide">عنوان التوصيل بالتفصيل<textarea class="field" id="nxMarketAddress" required maxlength="500" placeholder="الحي، الشارع، رقم المنزل..."></textarea></label>'+
+    '<label>الكمية<input class="field" id="nxMarketQuantity" type="number" min="1" max="'+Math.max(1,p.stock_quantity)+'" value="1" required></label>'+
+    '<label>طريقة الدفع<select class="field" id="nxMarketPaymentMethod"><option value="cash_on_delivery">نقداً عند الاستلام</option><option value="baridimob">بريدي موب</option></select></label></div>'+
+    '<label>ملاحظات إضافية<textarea class="field" id="nxMarketNotes" maxlength="1000" placeholder="معلومات تساعد المتجر أو المندوب (اختياري)"></textarea></label>'+
+    '<p class="nx-market-order-total" id="nxMarketOrderTotal">قيمة المنتجات: '+nexoraFormatNumber(p.price)+' دج</p><p class="nx-muted">رسوم التوصيل تُحدد بصورة منفصلة. خارج الولاية يُعتمد بريدي موب تلقائياً وفق قواعد الطلب.</p><button class="primary" type="submit">تأكيد وإرسال الطلب</button><p class="message"></p>';
+   parent.append(form);
+   const qty=form.querySelector("#nxMarketQuantity"),total=form.querySelector("#nxMarketOrderTotal");
+   qty.addEventListener("input",()=>{const n=Math.max(1,Math.min(Number(qty.value)||1,p.stock_quantity));total.textContent="قيمة المنتجات: "+nexoraFormatNumber(n*p.price)+" دج";});
+   form.onsubmit=async e=>{
+    e.preventDefault();const btn=form.querySelector("button[type=submit]"),msg=form.querySelector(".message"),quantity=Number(qty.value);
+    if(!Number.isInteger(quantity)||quantity<1||quantity>p.stock_quantity){msg.textContent="الكمية المطلوبة غير متوفرة في المخزون.";return}
+    btn.disabled=true;
+    const {error}=await db.rpc("nexora_marketplace_submit_order",{p_product_id:p.id,p_quantity:quantity,p_customer_name:form.querySelector("#nxMarketCustomerName").value.trim(),p_customer_phone:form.querySelector("#nxMarketCustomerPhone").value.trim(),p_recipient_wilaya:form.querySelector("#nxMarketWilaya").value.trim(),p_recipient_municipality:form.querySelector("#nxMarketMunicipality").value.trim(),p_recipient_address:form.querySelector("#nxMarketAddress").value.trim(),p_notes:form.querySelector("#nxMarketNotes").value.trim()||null,p_payment_method:form.querySelector("#nxMarketPaymentMethod").value});
+    if(error){msg.textContent="تعذر إرسال الطلب: "+error.message;btn.disabled=false}
+    else{msg.textContent="تم استلام طلبك بنجاح. ستراجعه إدارة NEXORA ثم يُرسل إلى المتجر.";btn.textContent="تم إرسال الطلب";form.querySelectorAll("input,textarea,select").forEach(el=>el.disabled=true)}
+   };
   }
-  search.addEventListener("input",render);await render();
+  search.addEventListener("input",render);sort.addEventListener("change",render);
+  el("nxMarketplaceClear").onclick=()=>{selectedCategory="الكل";selectedStore=null;search.value="";sort.value="newest";render()};
+  makeCategoryChips();render();
  }
  async function renderMerchantMarketplaceTools(){
   const wrap=document.createElement("section");wrap.className="nx-delivery-card";wrap.innerHTML='<h3>🏪 إدارة متجري ومنتجاتي</h3><p class="nx-muted">هذه الصفحة خاصة بصاحب المتجر. رقم الهاتف لا يظهر للزوار.</p>';
@@ -3529,7 +3597,10 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
  function nxPrintDeliveryOrder(o,d,showTrackingCode=true){
   const code=o.tracking_code||nxDeliveryCode(o.id),sender=[d.customer_name||d.pickup_contact||"",d.sender_surname||""].filter(Boolean).join(" "),receiver=[d.recipient_name||"",d.recipient_surname||""].filter(Boolean).join(" "),esc=nxDeliveryEsc;
   const popup=window.open("","_blank","width=760,height=720");if(!popup){alert("اسمح بفتح النوافذ المنبثقة لطباعة الطلب.");return}
-  popup.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+(showTrackingCode?"طلب "+esc(code):"طلب NEXORA")+'</title><style>body{font-family:Arial,Tahoma;padding:24px;color:#111}h1{color:#087f5b}.code{font-size:25px;font-weight:bold}section{border:1px solid #ccc;border-radius:12px;padding:16px;margin:14px 0}.muted{color:#555}@media print{button{display:none}}\n</style><h1>NEXORA Delivery</h1><div class="code">'+(showTrackingCode?"كود التتبع: "+esc(code):"كود التتبع يصلك بعد تأكيد استلام الإدارة")+'</div><section><h3>بيانات الطلب</h3><p>نوع الطلب: '+esc(o.service_type)+'</p><p>اسم صاحب الطلب / المرسل: '+esc(sender||"غير محدد")+'</p><p>اسم المستلم: '+esc(receiver||"غير محدد")+'</p><p>هاتف المستلم: '+esc(d.recipient_phone||"—")+'</p><p>وصف الطرد: '+esc(d.item_description||"—")+'</p><p>عنوان الاستلام: '+esc(d.pickup_address||"—")+'</p><p>عنوان التسليم: '+esc(d.delivery_address||"—")+'</p><p>رسوم الخدمة: '+esc(o.service_fee==null?"غير محددة":nexoraFormatNumber(o.service_fee-(o.discount_amount||0))+" دج")+'</p><p>طريقة الدفع: '+"نقداً عند الاستلام"+'</p><p>الحالة: '+esc(nxDeliveryStatusLabel(o.status))+'</p></section><p class="muted">تاريخ الطباعة: '+esc(new Date().toLocaleString("ar-DZ"))+'</p><button onclick="window.print()">طباعة</button><script>window.onload=()=>window.print()<\/script></html>');
+  popup.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>'+(showTrackingCode?"طلب "+esc(code):"طلب NEXORA")+'</title><style>body{font-family:Arial,Tahoma;padding:24px;color:#111}h1{color:#087f5b}.code{font-size:25px;font-weight:bold}section{border:1px solid #ccc;border-radius:12px;padding:16px;margin:14px 0}.muted{color:#555}@media print{button{display:none}}\n
+/* NEXORA Marketplace premium storefront */
+.nx-market-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;position:relative;overflow:hidden;padding:24px 26px;margin:0 0 14px;border-radius:22px;background:radial-gradient(circle at 8% 15%,#ffffff24,transparent 32%),linear-gradient(125deg,#063b34,#087f5b 58%,#22a17a);color:#fff;box-shadow:0 12px 32px #087f5b22}.nx-market-hero-copy{position:relative;z-index:1;max-width:620px}.nx-market-eyebrow,.nx-market-kicker{font-size:10px;font-weight:900;letter-spacing:1.5px;opacity:.8}.nx-market-hero h3{font-size:clamp(22px,4vw,34px);margin:8px 0}.nx-market-hero p{margin:0;max-width:520px;line-height:1.8;color:#e4fff5;font-size:13px}.nx-market-hero-art{font-size:clamp(64px,12vw,112px);filter:drop-shadow(0 12px 14px #001b1744);transform:rotate(-9deg)}.nx-market-trust{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}.nx-market-trust span{font-size:11px;padding:6px 9px;border-radius:20px;background:#ffffff19;border:1px solid #ffffff30}.nx-market-tools{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:18px}.nx-market-search-wrap{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:13px;padding:0 12px;background:var(--bg)}.nx-market-search-wrap>span{font-size:25px;color:var(--muted)}.nx-market-search-wrap input{border:0!important;background:transparent!important;box-shadow:none!important;min-width:0}.nx-market-filter-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}.nx-market-chips{display:flex;gap:7px;overflow:auto;scrollbar-width:thin;padding:2px 0;min-width:0}.nx-market-chip{flex:0 0 auto;border:1px solid var(--line);border-radius:30px;background:var(--bg);color:var(--text);padding:8px 13px;font-size:12px;font-weight:700}.nx-market-chip.active{background:#087f5b;color:#fff;border-color:#087f5b}.nx-market-sort{max-width:155px;margin:0;flex:0 0 155px}.nx-market-summary{font-size:11px;color:var(--muted);margin-top:10px}.nx-market-section-heading{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:18px 2px 11px}.nx-market-section-heading h3{font-size:19px;margin:3px 0 0}.nx-market-kicker{color:#087f5b}.nx-market-clear{border:0;background:transparent;color:#087f5b;font-weight:800;font-size:12px}.nx-market-result-count{font-size:12px;color:var(--muted)}.nx-market-store-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px}.nx-market-store-tile{display:flex;align-items:center;gap:10px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:15px;background:var(--card);transition:border-color .18s,transform .18s}.nx-market-store-tile.selected{border-color:#087f5b;box-shadow:0 0 0 2px #087f5b19}.nx-market-store-avatar{width:52px;height:52px;flex:0 0 52px;border-radius:14px;background:linear-gradient(135deg,#d9f4e8,#a6ddc4);display:grid;place-items:center;font-size:26px;overflow:hidden}.nx-market-store-avatar img{width:100%;height:100%;object-fit:cover}.nx-market-store-info{display:grid;gap:3px;min-width:0;flex:1}.nx-market-store-info strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx-market-store-info span,.nx-market-store-info small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nx-market-store-open{border:0;background:transparent;color:#087f5b;font-size:10px;font-weight:800;padding:5px}.nx-market-product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.nx-market-product-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:17px;background:var(--card);box-shadow:0 4px 16px #102c4308;transition:transform .18s,box-shadow .18s}.nx-market-product-media{height:190px;position:relative;display:grid;place-items:center;overflow:hidden;background:linear-gradient(135deg,#edf7f2,#e4eee9);color:#087f5b;font-size:46px}.nx-market-product-media img{width:100%;height:100%;object-fit:cover;transition:transform .3s}.nx-market-product-card:hover .nx-market-product-media img{transform:scale(1.04)}.nx-market-stock{position:absolute;top:10px;right:10px;border-radius:20px;padding:5px 8px;font-size:10px;font-weight:800;background:#fff;color:#087f5b;box-shadow:0 2px 8px #0001}.nx-market-stock.unavailable{color:#b42318}.nx-market-product-details{padding:12px}.nx-market-product-store{padding:0;border:0;background:transparent;color:#087f5b;font-size:10px;font-weight:800}.nx-market-product-details h4{font-size:14px;margin:6px 0;line-height:1.5;min-height:40px}.nx-market-product-description{font-size:11px;color:var(--muted);line-height:1.6;margin:0 0 8px;min-height:34px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.nx-market-product-category{display:inline-block;border-radius:20px;background:var(--bg);padding:4px 8px;font-size:10px;color:var(--muted)}.nx-market-product-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}.nx-market-price{color:#087f5b;font-size:16px;white-space:nowrap}.nx-market-order-button{border:0;border-radius:10px;background:#087f5b;color:white;padding:9px 11px;font-size:11px;font-weight:800}.nx-market-order-button:disabled{opacity:.45}.nx-market-social{display:flex;gap:7px;margin-top:9px;padding-top:8px;border-top:1px solid var(--line)}.nx-market-social-button{border:0;background:transparent;color:var(--muted);font-size:11px;padding:5px}.nx-market-social-button.active{color:#087f5b}.nx-market-comments{display:grid;gap:7px;padding:10px;margin-top:8px;border-radius:12px;background:var(--bg)}.nx-market-comment{font-size:11px;padding:7px 0;margin:0;border-bottom:1px solid var(--line)}.nx-market-comment-send{border:0;border-radius:9px;background:#087f5b;color:#fff;padding:8px}.nx-market-empty{grid-column:1/-1;display:grid;gap:7px;text-align:center;padding:26px 16px;border:1px dashed var(--line);border-radius:16px;color:var(--muted);background:var(--card)}.nx-market-empty strong{color:var(--text)}.nx-market-order-total{padding:10px;border-radius:10px;background:#e8f6ef;color:#087f5b;font-weight:900}.nx-market-order-product{display:flex;justify-content:space-between;gap:10px;padding:10px;background:var(--bg);border-radius:10px;margin-bottom:10px;font-size:13px}@media(max-width:760px){.nx-market-product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-market-product-media{height:160px}.nx-market-filter-row{align-items:flex-start;flex-direction:column}.nx-market-sort{max-width:none;width:100%;flex-basis:auto}.nx-market-hero{padding:19px}.nx-market-hero-art{font-size:65px}}@media(max-width:420px){.nx-market-product-grid{gap:8px}.nx-market-product-media{height:130px}.nx-market-product-details{padding:9px}.nx-market-product-footer{align-items:flex-start;flex-direction:column}.nx-market-order-button{width:100%}.nx-market-price{font-size:14px}.nx-market-store-grid{grid-template-columns:1fr}}
+</style><h1>NEXORA Delivery</h1><div class="code">'+(showTrackingCode?"كود التتبع: "+esc(code):"كود التتبع يصلك بعد تأكيد استلام الإدارة")+'</div><section><h3>بيانات الطلب</h3><p>نوع الطلب: '+esc(o.service_type)+'</p><p>اسم صاحب الطلب / المرسل: '+esc(sender||"غير محدد")+'</p><p>اسم المستلم: '+esc(receiver||"غير محدد")+'</p><p>هاتف المستلم: '+esc(d.recipient_phone||"—")+'</p><p>وصف الطرد: '+esc(d.item_description||"—")+'</p><p>عنوان الاستلام: '+esc(d.pickup_address||"—")+'</p><p>عنوان التسليم: '+esc(d.delivery_address||"—")+'</p><p>رسوم الخدمة: '+esc(o.service_fee==null?"غير محددة":nexoraFormatNumber(o.service_fee-(o.discount_amount||0))+" دج")+'</p><p>طريقة الدفع: '+"نقداً عند الاستلام"+'</p><p>الحالة: '+esc(nxDeliveryStatusLabel(o.status))+'</p></section><p class="muted">تاريخ الطباعة: '+esc(new Date().toLocaleString("ar-DZ"))+'</p><button onclick="window.print()">طباعة</button><script>window.onload=()=>window.print()<\/script></html>');
   popup.document.close();
  }
  async function renderLiveCourierMap(target){
