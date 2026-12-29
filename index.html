@@ -1976,6 +1976,7 @@ async function openVideoReelViewer(post){
  const related=document.createElement("div");related.className="nx-video-related";related.style.cssText="position:relative;z-index:5;flex:1 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;gap:8px;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#080a10;scrollbar-width:thin;box-sizing:border-box";
  const relatedTitle=document.createElement("strong");relatedTitle.textContent="فيديوهات أخرى";relatedTitle.style.cssText="display:block;flex:0 0 auto;font-size:14px;text-align:right;padding:0 2px 4px;color:#fff";
  related.append(relatedTitle);
+ related.addEventListener("scroll",()=>{const atFirstVideo=related.scrollTop<=relatedTitle.offsetHeight+8;if(atFirstVideo){related.querySelectorAll(".nx-related-video-slide video").forEach(v=>v.pause());if(video.paused)video.play().catch(()=>{})}else if(!video.paused){video.pause()}},{passive:true});
  viewer.style.cssText+=";flex-direction:column;align-items:stretch;justify-content:flex-start";
  video.style.cssText+=";display:block;flex:0 0 58vh;width:100%;height:58vh;max-height:58vh;object-fit:contain";
  actions.style.bottom="calc(42vh + 10px)";
