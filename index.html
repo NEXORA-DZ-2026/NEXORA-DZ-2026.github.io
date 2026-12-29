@@ -1663,6 +1663,8 @@ async function renderNotifications(box){
  const pushTitle=document.createElement("strong");pushTitle.textContent="إشعارات NEXORA على هاتفك";
  const pushInfo=document.createElement("p");pushInfo.className="muted";pushInfo.textContent="فعّل الإشعارات لتصلك تنبيهات NEXORA حتى عندما لا تكون الصفحة مفتوحة. يمكنك إيقافها من إعدادات المتصفح.";
  const pushButton=document.createElement("button");pushButton.type="button";pushButton.className="primary";pushButton.textContent="تفعيل إشعارات الهاتف";
+ const testPushButton=document.createElement("button");testPushButton.type="button";testPushButton.className="secondary";testPushButton.textContent="إرسال إشعار تجريبي";testPushButton.style.display="none";
+ testPushButton.onclick=async()=>{testPushButton.disabled=true;testPushButton.textContent="جارٍ إرسال الإشعار...";try{const {data,error}=await db.functions.invoke("nexora-push-self-test");if(error)throw error;if(!data?.ok)throw new Error(data?.error||"لم يتم إرسال الإشعار التجريبي.");testPushButton.textContent="تم إرسال الإشعار التجريبي";pushInfo.textContent="أرسلنا إشعاراً تجريبياً إلى هذا الجهاز. تحقق من ظهور التنبيه."}catch(err){console.error("NEXORA push test:",err);alert(err?.message||"تعذر إرسال الإشعار التجريبي.");testPushButton.textContent="إعادة اختبار الإشعارات"}finally{testPushButton.disabled=false}};
  pushButton.onclick=async()=>{
   pushButton.disabled=true;pushButton.textContent="جارٍ تفعيل الإشعارات...";
   try{
@@ -1681,15 +1683,17 @@ async function renderNotifications(box){
    const registration=await navigator.serviceWorker.getRegistration("./");
    if(!registration)throw new Error("لم يتم تجهيز خدمة التطبيق. حدّث الصفحة وحاول مجدداً.");
    const messaging=window.firebase.messaging(app);
+   if(!window.__nxFcmForegroundHandler){messaging.onMessage((payload)=>{const n=payload.notification||payload.data||{};if(Notification.permission==="granted"){try{new Notification(n.title||"NEXORA",{body:n.body||"لديك إشعار جديد في NEXORA",icon:"./icon.svg"})}catch(e){console.warn("NEXORA foreground notification:",e)}}});window.__nxFcmForegroundHandler=true;}
    const token=await messaging.getToken({vapidKey:"BDgXlNiwczeMFzYndalTUop-nL-T3D_uHzwsgK5kurQpSVlofpZzc6m3d8Yd9OV5OXIWUO67MyDuD0scV3L37dA",serviceWorkerRegistration:registration});
    if(!token)throw new Error("لم يتم إنشاء رمز الإشعارات. أعد المحاولة.");
    const {error:saveError}=await db.from("nexora_fcm_device_tokens").upsert({user_id:currentUser.id,fcm_token:token,platform:"web",updated_at:new Date().toISOString()},{onConflict:"fcm_token"});
    if(saveError)throw saveError;
+   testPushButton.style.display="block";
    pushButton.textContent="الإشعارات مفعّلة على هذا الجهاز";
    pushInfo.textContent="هذا الجهاز مسجل لاستقبال إشعارات NEXORA. لإيقافها استخدم إعدادات إشعارات المتصفح.";
   }catch(err){console.error("NEXORA push setup:",err);alert(err?.message||"تعذر تفعيل الإشعارات.");pushButton.disabled=false;pushButton.textContent="إعادة محاولة تفعيل الإشعارات";}
  };
- pushPanel.append(pushTitle,pushInfo,pushButton);box.append(pushPanel);
+ pushPanel.append(pushTitle,pushInfo,pushButton,testPushButton);box.append(pushPanel);
  if(!data?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد إشعارات بعد.";box.append(empty);return}
  const actorIds=[...new Set(data.map(n=>n.actor_id).filter(Boolean))];
  let profilesById={};
