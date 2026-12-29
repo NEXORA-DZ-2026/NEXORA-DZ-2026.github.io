@@ -2892,9 +2892,10 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  }
  async function renderMerchantApplication(){
   body.innerHTML='<div class="nx-delivery-card"><h3>طلب الانضمام كتاجر</h3><p class="nx-muted">يراجع فريق NEXORA طلبك قبل تفعيل حساب التاجر.</p></div>';
+  const addSupportButton=()=>{const button=document.createElement("button");button.className="primary";button.textContent="مراسلة إدارة NEXORA";button.onclick=openDeliveryOwnerChat;body.append(button)};
   if(merchant?.status==="active"){await renderMerchantPanel();return}
-  if(merchant?.status==="pending"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>طلبك قيد المراجعة</strong><p class="nx-muted">سنفعّل لوحة التاجر بعد موافقة إدارة NEXORA.</p></div>');return}
-  if(merchant?.status==="suspended"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>عضوية التاجر موقوفة</strong><p class="nx-muted">يرجى مراسلة إدارة NEXORA للاستفسار.</p></div>');return}
+  if(merchant?.status==="pending"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>طلبك قيد المراجعة</strong><p class="nx-muted">سنفعّل لوحة التاجر بعد موافقة إدارة NEXORA. يمكنك مراسلة الإدارة للاستفسار.</p></div>');addSupportButton();return}
+  if(merchant?.status==="suspended"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>عضوية التاجر موقوفة</strong><p class="nx-muted">يمكنك مراسلة إدارة NEXORA للاستفسار عن حالة العضوية.</p></div>');addSupportButton();return}
   const form=document.createElement("form");form.className="nx-delivery-card";
   form.innerHTML='<h3>بيانات التاجر أو صاحب المشروع</h3><p class="nx-muted">هذه العضوية مخصصة لأصحاب المحلات والمشاريع الراغبين في استخدام خدمات NEXORA لتوصيل طلباتهم.</p><div class="nx-delivery-grid">'+
    nxDeliveryInput("الاسم واللقب","nxMerchantName",true)+nxDeliveryInput("رقم الهاتف","nxMerchantPhone",true,"tel")+
