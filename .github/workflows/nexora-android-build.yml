@@ -29,6 +29,9 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -55,7 +58,7 @@ jobs:
           fi
 
       - name: Build debug APK and release AAB
-        run: gradle :android:app:assembleDebug :android:app:bundleRelease
+        run: gradle --no-daemon :android:app:assembleDebug :android:app:bundleRelease
 
       - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
