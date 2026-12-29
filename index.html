@@ -3106,7 +3106,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(isPurchase&&el("nxSpecificPurchasePlace").checked&&!el("nxPurchasePlaceName").value.trim()&&!el("nxPurchasePlaceAddress").value.trim())throw new Error("أدخل اسم المحل أو عنوان المكان المحدد.");
     const parcelFile=el("nxParcelPhoto").files?.[0];
     if(parcelFile&&(!["image/jpeg","image/png","image/webp"].includes(parcelFile.type)||parcelFile.size>5*1024*1024))throw new Error("الصورة يجب أن تكون JPG أو PNG أو WEBP وألا تتجاوز 5MB");
-    const {data:order,error}=await db.from("nexora_delivery_orders").insert({customer_id:currentUser.id,service_type:service,status:"new",payment_method:el("nxPaymentMethod").value}).select("id,tracking_code").single();
+    const {data:order,error}=await db.from("nexora_delivery_orders").insert({customer_id:currentUser.id,service_type:service,status:"new",payment_method:el("nxPaymentMethod").value}).select("id").single();
     if(error)throw error;
     const senderName=el("nxSenderName").value.trim(),senderSurname=el("nxSenderSurname").value.trim();
     const recipientName=isPurchase?"":el("nxRecipientName").value.trim(),recipientSurname=isPurchase?"":el("nxRecipientSurname").value.trim();
