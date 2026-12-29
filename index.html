@@ -2452,7 +2452,7 @@ async function nxJobsApply(job){
  alert("تم إرسال ترشحك. لا يرى صاحب العمل اسمك أو رقم هاتفك.");
 }
 
-const nxDeliveryStatus={new:"طلب جديد",under_review:"قيد المراجعة",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"وصل إلى الموقع المتفق عليه — بانتظار تأكيد الاستلام",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة إلى المقر",returned:"تم استلام الطرد في المقر",rejected:"مرفوض",cancelled:"ملغي"};
+const nxDeliveryStatus={new:"طلب جديد",under_review:"قيد المراجعة",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"تم التسليم",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة إلى المقر",returned:"تم استلام الطرد في المقر",rejected:"مرفوض",cancelled:"ملغي"};
 const nxDeliveryEsc=v=>escapeHTML(v??"");
 function nxDeliveryCode(id){return "NX-"+String(id||"").replace(/-/g,"").slice(0,8).toUpperCase()}
 function nxDeliveryStatusLabel(s){return nxDeliveryStatus[s]||s||"غير محدد"}
@@ -3331,12 +3331,12 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const earningsLabel=document.createElement("p");earningsLabel.className="nx-muted";earningsLabel.textContent="إجمالي مستحقاتك عن هذه الطلبات";earningsMetric.append(earningsLabel);
     const earningsValue=document.createElement("strong");earningsValue.style.fontSize="1.5rem";earningsValue.textContent=nexoraFormatNumber(summary.total_earnings??0)+" دج";earningsMetric.append(earningsValue);
     metrics.append(ordersMetric,earningsMetric);historySection.append(metrics);
-    const historyNote=document.createElement("p");historyNote.className="nx-muted";historyNote.textContent="تظهر هذه البطاقة فقط خلال فترة التصريح الذي يمنحه لك مالك NEXORA عند تسوية المستحقات، ويمكنه إخفاؤها في أي وقت.";historySection.append(historyNote);
+    const historyNote=document.createElement("p");historyNote.className="nx-muted";historyNote.textContent="تظهر هذه البطاقة فقط خلال فترة التصريح الذي يمنحه لك مالك NEXORA. تعرض المستحقات الإجمالية، والمبالغ التي وصلتك عبر بريدي موب، والمتبقي لك."historySection.append(historyNote);
     body.append(historySection);
    }
   }
   if(!visibleAssignments.length){body.insertAdjacentHTML("beforeend",'<div class="nx-empty">لا توجد طلبات معينة لك حالياً.</div>');return}
-  const activeCount=visibleAssignments.filter(a=>!["returned","delivered"].includes(a.status)).length;
+  const activeCount=visibleAssignments.filter(a=>!["returned","delivered","delivery_reported"].includes(a.status)).length;
   const count=document.createElement("div");count.className="nx-delivery-card";count.innerHTML="<strong>الطلبات التي لم تُغلق بعد: "+activeCount+"</strong><p class=\"nx-muted\">كل طلب له كود مستقل وعنوان تسليم وحالة خاصة به.</p>";body.append(count);
   for(const a of visibleAssignments){
    const o=(orders||[]).find(x=>x.id===a.order_id)||{},d=(details||[]).find(x=>x.order_id===a.order_id)||{};
