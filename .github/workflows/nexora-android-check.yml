@@ -43,11 +43,30 @@ jobs:
           for (const key of ["name", "short_name", "start_url", "scope", "display", "icons"]) {
             if (!(key in manifest)) throw new Error(`Manifest is missing required field: ${key}`);
           }
-          if (!Array.isArray(manifest.icons) || manifest.icons.length === 0) throw new Error("Manifest has no icons");
+          if (!Array.isArray(manifest.icons) || manifest.icons.length < 1) throw new Error("Manifest has no icons");
           for (const icon of manifest.icons) {
             const iconResponse = await fetch(new URL(icon.src, base));
             if (!iconResponse.ok) throw new Error(`Icon unavailable: ${icon.src} (HTTP ${iconResponse.status})`);
           }
-          console.log("Homepage, manifest, and declared icons are reachable.");
+          const [workerResponse, robotsResponse, sitemapResponse] = await Promise.all([
+            fetch(new URL("sw.js", base)),
+            fetch(new URL("robots.txt", base)),
+            fetch(new URL("sitemap.xml", base))
+          ]);
+          if (!workerResponse.ok) throw new Error(`Service worker returned HTTP ${workerResponse.status}`);
+          const worker = await workerResponse.text();
+          for (const eventName of ["install", "activate", "fetch", "push", "notificationclick"]) {
+            if (!worker.includes(`addEventListener("${eventName}"`)) throw new Error(`Service worker is missing ${eventName} handling`);
+          }
+          if (!robotsResponse.ok) throw new Error(`robots.txt returned HTTP ${robotsResponse.status}`);
+          const robots = await robotsResponse.text();
+          if (!robots.includes("Sitemap: https://nexora-dz-2026.github.io/sitemap.xml")) throw new Error("robots.txt does not declare the sitemap");
+          if (!sitemapResponse.ok) throw new Error(`sitemap.xml returned HTTP ${sitemapResponse.status}`);
+          const sitemap = await sitemapResponse.text();
+          if (!sitemap.includes("<loc>https://nexora-dz-2026.github.io/</loc>")) throw new Error("Sitemap is missing the canonical homepage");
+          for (const tag of ['rel="canonical"', 'property="og:title"', 'property="og:description"', 'type="application/ld+json"']) {
+            if (!html.includes(tag)) throw new Error(`Homepage is missing SEO metadata: ${tag}`);
+          }
+          console.log("Homepage, manifest, icons, service worker, search discovery files, and SEO metadata are reachable.");
           console.log(`App: ${manifest.name}; display: ${manifest.display}`);
           NODE
