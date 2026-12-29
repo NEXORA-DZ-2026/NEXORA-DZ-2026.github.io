@@ -1703,8 +1703,7 @@ async function renderNexoraNewsItem(item,list,interactionRows=null){
  actions.append(like,comment,share);card.append(actions);list.append(card);
 }
 async function renderNexoraExternalVideo(video,list){
- const card=document.createElement("article");card.className="card post-card nx-external-video";
- card.style.cssText="padding:12px 12px 10px;overflow:hidden";
+ const card=document.createElement("article");card.className="card post-card nx-external-video";card.style.cssText="padding:12px 12px 10px;overflow:hidden";
  const head=document.createElement("div");head.className="post-head";head.style.cssText="display:flex;align-items:center;gap:10px;margin-bottom:10px";
  const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";avatar.style.flexShrink="0";
  const info=document.createElement("div");info.style.cssText="min-width:0;flex:1";
@@ -1718,9 +1717,38 @@ async function renderNexoraExternalVideo(video,list){
  poster.style.cssText="display:block;width:100%;height:100%;object-fit:cover;background:#050914";
  if(video.thumbnail_url)previewButton.append(poster);
  const play=document.createElement("span");play.textContent="▶";play.style.cssText="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:66px;height:66px;border-radius:50%;display:grid;place-items:center;padding-left:5px;background:#000d;border:2px solid #ffffffcc;color:#fff;font-size:27px;box-shadow:0 3px 18px #0009";
- previewButton.append(play);
- previewButton.onclick=()=>openNexoraReelsViewer([{...video,__nxType:"external-video"}],0);
- card.append(head,caption,previewButton);list.append(card);
+ previewButton.append(play);previewButton.onclick=()=>openNexoraReelsViewer([{...video,__nxType:"external-video"}],0);
+ const actions=document.createElement("div");actions.className="post-actions";
+ const like=document.createElement("button");like.type="button";
+ const comment=document.createElement("button");comment.type="button";
+ const share=document.createElement("button");share.type="button";
+ const commentsPanel=document.createElement("div");commentsPanel.className="nx-video-comments hidden";commentsPanel.style.cssText="margin-top:10px;padding:10px;border-radius:12px;background:var(--bg)";
+ const commentsList=document.createElement("div");commentsList.style.cssText="max-height:220px;overflow:auto";
+ const commentForm=document.createElement("div");commentForm.style.cssText="display:flex;gap:7px;margin-top:8px";
+ const commentInput=document.createElement("input");commentInput.className="field";commentInput.placeholder="اكتب تعليقاً...";commentInput.maxLength=1000;commentInput.style.flex="1";
+ const sendComment=document.createElement("button");sendComment.type="button";sendComment.className="primary";sendComment.textContent="إرسال";
+ commentForm.append(commentInput,sendComment);commentsPanel.append(commentsList,commentForm);
+ let interactionRows=[];let busy=false;
+ const loadInteractions=async()=>{
+  const q=await db.from("nexora_external_video_interactions").select("id,user_id,kind,content,created_at").eq("video_id",video.id).order("created_at",{ascending:true}).limit(300);
+  if(q.error)throw q.error;interactionRows=q.data||[];
+  const likes=interactionRows.filter(x=>x.kind==="like"),comments=interactionRows.filter(x=>x.kind==="comment"),shares=interactionRows.filter(x=>x.kind==="share");
+  const mine=likes.some(x=>x.user_id===currentUser.id);
+  like.textContent=(mine?"♥ إعجاب":"♡ إعجاب")+(likes.length?" "+likes.length:"");like.classList.toggle("liked",mine);
+  comment.textContent="💬 تعليق"+(comments.length?" "+comments.length:"");
+  share.textContent="↗ مشاركة"+(shares.length?" "+shares.length:"");
+  commentsList.replaceChildren();
+  comments.forEach(row=>{const item=document.createElement("div");item.className="comment";item.textContent=row.content||"";commentsList.append(item)});
+ };
+ const reportError=error=>alert("تعذر تنفيذ العملية: "+(error?.message||"تحقق من الاتصال"));
+ like.onclick=async()=>{if(busy)return;busy=true;like.disabled=true;try{const mine=interactionRows.find(x=>x.kind==="like"&&x.user_id===currentUser.id);const result=mine?await db.from("nexora_external_video_interactions").delete().eq("id",mine.id).eq("user_id",currentUser.id):await db.from("nexora_external_video_interactions").insert({video_id:video.id,user_id:currentUser.id,kind:"like"});if(result.error)throw result.error;await loadInteractions()}catch(e){reportError(e)}finally{busy=false;like.disabled=false}};
+ comment.onclick=()=>{commentsPanel.classList.toggle("hidden");if(!commentsPanel.classList.contains("hidden"))commentInput.focus()};
+ sendComment.onclick=async()=>{const content=commentInput.value.trim();if(!content)return;if(busy)return;busy=true;sendComment.disabled=true;try{const result=await db.from("nexora_external_video_interactions").insert({video_id:video.id,user_id:currentUser.id,kind:"comment",content});if(result.error)throw result.error;commentInput.value="";await loadInteractions()}catch(e){reportError(e)}finally{busy=false;sendComment.disabled=false}};
+ commentInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendComment.click()}});
+ share.onclick=async()=>{if(busy)return;busy=true;share.disabled=true;try{const url=video.watch_url||("https://www.youtube.com/watch?v="+encodeURIComponent(video.video_id));if(navigator.share){await navigator.share({title:video.title||"NEXORA",url})}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert("تم نسخ رابط الفيديو للمشاركة.")}else{prompt("انسخ رابط الفيديو للمشاركة:",url)}const result=await db.from("nexora_external_video_interactions").insert({video_id:video.id,user_id:currentUser.id,kind:"share"});if(result.error)throw result.error;await loadInteractions()}catch(e){if(e?.name!=="AbortError")reportError(e)}finally{busy=false;share.disabled=false}};
+ actions.append(like,comment,share);
+ card.append(head,caption,previewButton,actions,commentsPanel);list.append(card);
+ try{await loadInteractions()}catch(e){like.disabled=true;comment.disabled=true;share.disabled=true;console.error("NEXORA external video interactions:",e)}
 }
 async function loadPosts(options={}){
  if(!currentUser)return;
