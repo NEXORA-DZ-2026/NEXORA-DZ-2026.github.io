@@ -3057,6 +3057,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    }
    section.append(card);
   }
+  await renderMerchantAdminSection(section,()=>changeTab("marketplaceAdmin"));
   body.append(section);
  }
  function nxDeliveryCover(kind,title,description,route){
@@ -3267,11 +3268,11 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  async function changeTab(next){
   tab=next;box.querySelectorAll("[data-nx-tab]").forEach(b=>b.classList.toggle("active",b.dataset.nxTab===next));
   const back=el("nxDeliveryBack");if(back)back.hidden=next==="home";
-  if(next==="home"){await renderDeliveryHome();return}
+  if(next==="home"){if(standaloneStores){renderStandaloneStoresHome();return}await renderDeliveryHome();return}
   if(next==="membership"){await renderDeliveryMembership();return}
   if(next==="courierWork"){await renderCourierWorkHome();return}
   if(next==="stores"){await renderMarketplaceStores();return}
-  if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxWrapCurrentPanel("إدارة طلبات المتاجر","merchant");return}
+  if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxWrapCurrentPanel("إدارة المتاجر والطلبات","merchant");return}
   if(next==="services"){await renderDeliveryServices();return}
   if(next==="aqdili"){await renderAqdiliHome();return}
   if(next==="aqdiliNew"){requestedDeliveryService="purchase";await renderNewOrder("purchase");nxWrapCurrentPanel("اقضيلي","shop");return}
@@ -3279,7 +3280,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="new"){await renderNewOrder(requestedDeliveryService);nxWrapCurrentPanel("إنشاء طلب توصيل","send");return}
   if(next==="customer"){await renderCustomerOrders();nxWrapCurrentPanel("طلباتي وتتبعها","receive");return}
   if(next==="join"){await renderCourierApplication();nxWrapCurrentPanel("طلب عضوية مندوب","courier");return}
-  if(next==="merchant"){await renderMerchantPanel();nxWrapCurrentPanel("حساب التاجر","merchant");return}
+  if(next==="merchant"){if(merchant?.status==="active"){await renderMerchantPanel();nxWrapCurrentPanel("حساب التاجر","merchant")}else{await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية المتجر","merchant")}return}
   if(next==="merchantApply"){await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية تاجر","merchant");return}
   if(next==="courier"){await renderCourierPanel();nxWrapCurrentPanel("حساب المندوب","courier");return}
   if(next==="staff"){await renderStaffPanel();nxWrapCurrentPanel("الموظفون","staff");return}
@@ -3287,7 +3288,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  }
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
  const nxBackButton=el("nxDeliveryBack");if(nxBackButton)nxBackButton.onclick=()=>changeTab("home");
- if(standaloneStores)await changeTab("stores");
+ if(standaloneStores)renderStandaloneStoresHome();
  async function renderDeliveryNotifications(target,isOwner){
   const section=document.createElement("div");section.className="nx-delivery-card nx-delivery-notifications";
   const title=document.createElement("h3");title.textContent="🔔 إشعارات Delivery";section.append(title);
@@ -3368,7 +3369,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    nxDeliveryInput("موقع المحل أو رابط المتجر الإلكتروني","nxMerchantLocation",false)+
    '</div><div class="nx-membership-terms"><h4>شروط طلب العضوية</h4><ul><li>أن تكون تاجراً أو صاحب مشروع أو نشاط تجاري قائم.</li><li>تقديم معلومات صحيحة ووسيلة اتصال فعالة.</li><li>الالتزام بقواعد NEXORA واحترام الزبائن والمندوبين.</li><li>تجهيز الطلبات وتغليفها بشكل مناسب وآمن قبل الاستلام.</li><li>عدم طلب نقل مواد ممنوعة أو مخالفة للقوانين.</li><li>الالتزام برسوم وأسعار التوصيل التي يتم إبلاغك بها قبل تفعيل العضوية.</li><li>تفعيل العضوية مشروط بمراجعة الطلب وموافقة إدارة NEXORA.</li></ul></div><label class="nx-membership-consent"><input id="nxMerchantTermsAccepted" type="checkbox" required><span>أؤكد أنني تاجر أو صاحب مشروع، وأن البيانات المقدمة صحيحة، وأوافق على شروط العضوية أعلاه.</span></label><button class="primary" type="submit">إرسال طلب العضوية للمراجعة</button><p class="message" id="nxMerchantApplyMessage"></p>';
   body.append(form);
-  form.onsubmit=async e=>{e.preventDefault();const msg=el("nxMerchantApplyMessage");const btn=form.querySelector("button[type=submit]");btn.disabled=true;const {error}=await db.rpc("nexora_merchant_apply",{p_full_name:el("nxMerchantName").value.trim(),p_phone:el("nxMerchantPhone").value.trim(),p_shop_address:el("nxMerchantAddress").value.trim(),p_store_name:el("nxMerchantStoreName").value.trim(),p_trade_type:el("nxMerchantTrade").value.trim(),p_business_type:el("nxMerchantType").value,p_shop_location:el("nxMerchantLocation").value.trim()||null,p_shop_wilaya:el("nxMerchantWilaya").value.trim()});if(error){msg.textContent="تعذر إرسال الطلب: "+error.message;btn.disabled=false}else{msg.textContent="تم إرسال طلبك بنجاح، وهو الآن قيد المراجعة.";await renderNexoraDelivery(box)}};
+  form.onsubmit=async e=>{e.preventDefault();const msg=el("nxMerchantApplyMessage");const btn=form.querySelector("button[type=submit]");btn.disabled=true;const {error}=await db.rpc("nexora_merchant_apply",{p_full_name:el("nxMerchantName").value.trim(),p_phone:el("nxMerchantPhone").value.trim(),p_shop_address:el("nxMerchantAddress").value.trim(),p_store_name:el("nxMerchantStoreName").value.trim(),p_trade_type:el("nxMerchantTrade").value.trim(),p_business_type:el("nxMerchantType").value,p_shop_location:el("nxMerchantLocation").value.trim()||null,p_shop_wilaya:el("nxMerchantWilaya").value.trim()});if(error){msg.textContent="تعذر إرسال الطلب: "+error.message;btn.disabled=false}else{msg.textContent="تم إرسال طلبك بنجاح، وهو الآن قيد المراجعة.";if(standaloneStores){body.innerHTML="";const done=document.createElement("div");done.className="nx-delivery-card";const h=document.createElement("h3");h.textContent="✓ تم استلام طلب عضوية متجرك";const p=document.createElement("p");p.className="nx-muted";p.textContent="سيظهر طلبك في حالة قيد المراجعة. يمكنك العودة إلى مجلدات المتاجر في أي وقت.";const b=document.createElement("button");b.className="primary";b.textContent="العودة إلى المتاجر";b.onclick=renderStandaloneStoresHome;done.append(h,p,b);body.append(done)}else await renderNexoraDelivery(box)}};
  }
  async function renderMerchantPanel(){
   body.innerHTML='<div class="nx-delivery-card"><h3>لوحة التاجر</h3><p class="nx-muted">كل تاجر يرى طروده وطلبات متجره فقط. يحدد المرسل أو المستلم من يتحمل رسوم التوصيل.</p></div>';
@@ -3418,14 +3419,14 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   if(error){alert("تعذر تغيير حالة التاجر: "+error.message);button.disabled=false;return}
   await onDone();
  }
- async function renderMerchantAdminSection(target){
+ async function renderMerchantAdminSection(target,onRefresh=null){
   const {data:merchants,error}=await db.rpc("nexora_marketplace_admin_stores");
   const section=document.createElement("div");section.className="nx-delivery-card";const title=document.createElement("h3");title.textContent="التجار وطلبات العضوية";section.append(title);
   if(error){const note=document.createElement("p");note.textContent="تعذر تحميل التجار: "+error.message;section.append(note);target.append(section);return}
   if(!merchants?.length){const note=document.createElement("p");note.className="nx-muted";note.textContent="لا توجد طلبات تجار حالياً.";section.append(note)}
   for(const m of merchants||[]){const card=document.createElement("div");card.className="nx-event";const name=document.createElement("strong");name.textContent=(m.store_name||"متجر")+" — "+m.full_name+" ("+(({store:"محل تجاري",ecommerce:"تجارة إلكترونية",cafe:"مقهى",restaurant:"مطعم",grocery:"مواد غذائية",electronics:"إلكترونيات",other:"نشاط آخر"})[m.business_type]||"نشاط تجاري")+")";const info=document.createElement("p");info.textContent=(m.phone?"الهاتف: "+m.phone+" • ":"")+"نوع التجارة: "+m.trade_type+" • "+m.shop_address;const status=document.createElement("p");status.className="nx-muted";status.textContent=m.status==="pending"?"قيد المراجعة":m.status==="active"?"عضوية نشطة":m.status==="rejected"?"مرفوض":"موقوف";card.append(name,info,status);if(m.shop_location){const loc=document.createElement("p");loc.textContent="الموقع: "+m.shop_location;card.append(loc)}
-   if(m.status==="pending"){const actions=document.createElement("div");actions.className="nx-actions";for(const [decision,label] of [["approved","قبول التاجر"],["rejected","رفض الطلب"]]){const button=document.createElement("button");button.textContent=label;button.onclick=async()=>{button.disabled=true;const {error}=await db.rpc("nexora_review_delivery_merchant",{p_merchant_id:m.id,p_decision:decision});if(error){alert(error.message);button.disabled=false}else{if(owner)renderAdminPanel();else renderStaffPanel()}};actions.append(button)}card.append(actions)}
-   if(m.status==="active"||m.status==="suspended"){const toggle=document.createElement("button");toggle.className=m.status==="active"?"danger":"primary";toggle.textContent=m.status==="active"?"إيقاف عضوية التاجر":"إعادة تفعيل العضوية";toggle.onclick=()=>nxChangeMerchantStatus(m,toggle,()=>owner?renderAdminPanel():renderStaffPanel());card.append(toggle)}
+   if(m.status==="pending"){const actions=document.createElement("div");actions.className="nx-actions";for(const [decision,label] of [["approved","قبول التاجر"],["rejected","رفض الطلب"]]){const button=document.createElement("button");button.textContent=label;button.onclick=async()=>{button.disabled=true;const {error}=await db.rpc("nexora_review_delivery_merchant",{p_merchant_id:m.id,p_decision:decision});if(error){alert(error.message);button.disabled=false}else{if(onRefresh)await onRefresh();else if(owner)renderAdminPanel();else renderStaffPanel()}};actions.append(button)}card.append(actions)}
+   if(m.status==="active"||m.status==="suspended"){const toggle=document.createElement("button");toggle.className=m.status==="active"?"danger":"primary";toggle.textContent=m.status==="active"?"إيقاف عضوية التاجر":"إعادة تفعيل العضوية";toggle.onclick=()=>nxChangeMerchantStatus(m,toggle,async()=>{if(onRefresh)await onRefresh();else if(owner)renderAdminPanel();else renderStaffPanel()});card.append(toggle)}
    section.append(card)
   }
   target.append(section);
