@@ -1285,13 +1285,13 @@ async function renderPost(post,list,isDetail=false){
  const [reactionCounts,comments,myLike]=await Promise.all([db.rpc("nexora_post_reaction_counts",{target_post_id:post.id}),db.from("comments").select("id",{count:"exact",head:true}).eq("post_id",post.id),db.from("likes").select("id,emoji").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle()]);
  if(reactionCounts.error){const e=document.createElement("div");e.className="muted";e.textContent="تعذر تحميل إحصائيات التفاعلات: "+reactionCounts.error.message;card.append(e)}
  const reactionBar=document.createElement("div");reactionBar.className="post-reaction-bar";
- const emojis=["👍","😘","❤️","😂","👌","😉","😭"];
- function drawReactionCounts(){reactionBar.innerHTML="";const counts={};(reactionCounts.data||[]).forEach(x=>{const em=x.emoji||"👍";counts[em]=Number(x.reaction_count)||0});emojis.forEach(emoji=>{if(!counts[emoji])return;const b=document.createElement("span");b.className="post-reaction-count"+(myLike.data?.emoji===emoji?" selected":"");b.textContent=emoji+" "+counts[emoji];reactionBar.append(b)})}
- async function refreshReactionUI(){const [countsResult,myLikeResult]=await Promise.all([db.rpc("nexora_post_reaction_counts",{target_post_id:post.id}),db.from("likes").select("id,emoji").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle()]);if(countsResult.error||myLikeResult.error){alert("تعذر تحديث التفاعلات: "+(countsResult.error||myLikeResult.error).message);return false}reactionCounts.data=countsResult.data||[];myLike.data=myLikeResult.data||null;likeBtn.textContent=(myLike.data?.emoji||"👍")+" إعجاب";likeBtn.classList.toggle("liked",!!myLike.data);drawReactionCounts();return true}
+ const emojis=["😘","🥰","❤","😍","💪","🫶","🤲","🤣"];
+ function drawReactionCounts(){reactionBar.innerHTML="";const counts={};(reactionCounts.data||[]).forEach(x=>{const em=x.emoji||"😘";counts[em]=Number(x.reaction_count)||0});emojis.forEach(emoji=>{if(!counts[emoji])return;const b=document.createElement("span");b.className="post-reaction-count"+(myLike.data?.emoji===emoji?" selected":"");b.textContent=emoji+" "+counts[emoji];reactionBar.append(b)})}
+ async function refreshReactionUI(){const [countsResult,myLikeResult]=await Promise.all([db.rpc("nexora_post_reaction_counts",{target_post_id:post.id}),db.from("likes").select("id,emoji").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle()]);if(countsResult.error||myLikeResult.error){alert("تعذر تحديث التفاعلات: "+(countsResult.error||myLikeResult.error).message);return false}reactionCounts.data=countsResult.data||[];myLike.data=myLikeResult.data||null;likeBtn.textContent=(myLike.data?.emoji||"😘")+" إعجاب";likeBtn.classList.toggle("liked",!!myLike.data);drawReactionCounts();return true}
  drawReactionCounts();
  const actions=document.createElement("div");actions.className="post-actions";
  const likeBtn=document.createElement("button");likeBtn.type="button";likeBtn.className=myLike.data?"liked":"";
- likeBtn.textContent=(myLike.data?.emoji||"👍")+" إعجاب";
+ likeBtn.textContent=(myLike.data?.emoji||"😘")+" إعجاب";
  const picker=document.createElement("div");picker.className="post-reaction-picker hidden";
  let longPressTimer=null,longPressed=false;
  emojis.forEach(emoji=>{const b=document.createElement("button");b.type="button";b.textContent=emoji;b.title="تفاعل "+emoji;b.onclick=async()=>{picker.classList.add("hidden");const result=await setPostReaction(post.id,emoji);if(result){nexoraPlaySound("emoji");await refreshReactionUI()}};picker.append(b)});
@@ -1299,7 +1299,7 @@ async function renderPost(post,list,isDetail=false){
  const clearLongPress=()=>{if(longPressTimer){clearTimeout(longPressTimer);longPressTimer=null}};
  likeBtn.addEventListener("pointerdown",()=>{longPressed=false;longPressTimer=setTimeout(()=>{longPressed=true;picker.classList.remove("hidden")},450)});
  ["pointerup","pointerleave","pointercancel"].forEach(ev=>likeBtn.addEventListener(ev,clearLongPress));
- likeBtn.onclick=async()=>{if(longPressed){longPressed=false;return}picker.classList.add("hidden");const result=await setPostReaction(post.id,myLike.data?.emoji||"👍");if(result){nexoraPlaySound("emoji");await refreshReactionUI()}};
+ likeBtn.onclick=async()=>{if(longPressed){longPressed=false;return}picker.classList.add("hidden");const result=await setPostReaction(post.id,myLike.data?.emoji||"😘");if(result){nexoraPlaySound("emoji");await refreshReactionUI()}};
  document.addEventListener("pointerdown",e=>{if(!reactionControl.contains(e.target))picker.classList.add("hidden")});
  reactionControl.append(likeBtn,picker);
  const shareBtn=document.createElement("button");shareBtn.type="button";shareBtn.textContent="↗ مشاركة";shareBtn.onclick=()=>openReshareDialog(post);
