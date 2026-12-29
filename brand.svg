@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300" role="img" aria-labelledby="title desc">
+<title id="title">NEXORA</title><desc id="desc">شعار NEXORA بحرف N متدرج وحلقة مدارية مضيئة</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#050b22"/><stop offset="1" stop-color="#101c42"/></linearGradient>
+ <linearGradient id="ng" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#11d9ff"/><stop offset=".48" stop-color="#326dff"/><stop offset="1" stop-color="#d22cff"/></linearGradient>
+ <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#e52cff"/><stop offset=".5" stop-color="#246dff"/><stop offset="1" stop-color="#10e4ff"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g transform="translate(20 8)">
+ <path d="M65 210V54h40l82 102V54h43v156h-39l-83-103v103z" fill="url(#ng)" filter="url(#glow)"/>
+ <path d="M38 174C65 18 267 7 275 98c6 70-115 122-208 113 105 10 230-34 260-116" fill="none" stroke="url(#orbit)" stroke-width="12" stroke-linecap="round" filter="url(#glow)"/>
+ <circle cx="273" cy="95" r="8" fill="#fff"/>
+</g>
+<text x="345" y="133" fill="#fff" font-family="Arial,sans-serif" font-size="86" font-weight="900" letter-spacing="4">NEXORA</text>
+<path d="M350 160H835" stroke="url(#orbit)" stroke-width="5" stroke-linecap="round"/>
+<text x="835" y="218" fill="#e9f2ff" font-family="Arial,Tahoma,sans-serif" font-size="32" font-weight="700" text-anchor="end">كل ما تحتاجه في مكان واحد</text>
+</svg>
