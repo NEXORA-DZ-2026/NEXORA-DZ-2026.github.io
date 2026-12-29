@@ -1259,6 +1259,76 @@ async function loadPosts(options={}){
  list.replaceChildren(fragment);
  return true;
 }
+async function openPostEditModal(post){
+ if(!currentUser||post.user_id!==currentUser.id){alert("يمكنك تعديل منشوراتك فقط.");return}
+ const overlay=document.createElement("div");overlay.className="modal";overlay.style.zIndex="120";
+ const panel=document.createElement("div");panel.className="modal-card";panel.style.cssText="width:min(620px,100%);max-height:92dvh;padding:16px";
+ const title=document.createElement("div");title.textContent="✏️ تعديل المنشور";title.style.cssText="font-size:19px;font-weight:800;margin-bottom:14px";
+ const textarea=document.createElement("textarea");textarea.className="field";textarea.rows=4;textarea.value=post.content||"";textarea.placeholder="اكتب نص المنشور...";textarea.style.cssText+=";resize:vertical;min-height:100px";
+ const mediaTitle=document.createElement("div");mediaTitle.textContent="الوسائط الحالية";mediaTitle.style.cssText="font-weight:700;margin:12px 0 7px";
+ const mediaArea=document.createElement("div");mediaArea.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px";
+ const refs=Array.isArray(post.media_urls)&&post.media_urls.length?post.media_urls.slice():(post.media_url?[post.media_url]:[]);
+ let kept=refs.map((ref,index)=>({ref,index}));
+ const newFiles=[];
+ const fileInput=document.createElement("input");fileInput.type="file";fileInput.accept="image/*";fileInput.multiple=true;fileInput.hidden=true;
+ const addButton=document.createElement("button");addButton.type="button";addButton.className="secondary";addButton.textContent=refs.length?"＋ إضافة أو استبدال صورة":"＋ إضافة صورة";addButton.style.cssText="margin:10px 0";
+ const hint=document.createElement("div");hint.className="muted";hint.textContent="يمكنك حذف الصور الحالية أو إضافة صور جديدة. الحد الأقصى لكل صورة 50 ميغابايت.";
+ const status=document.createElement("div");status.className="message";status.style.textAlign="right";
+ const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;margin-top:14px";
+ const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="حفظ التعديلات";save.style.flex="1";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="إلغاء";
+ const close=()=>{newFiles.forEach(x=>{if(x.preview)URL.revokeObjectURL(x.preview)});overlay.remove()};
+ function renderMedia(){
+  mediaArea.replaceChildren();
+  if(post.media_type==="video"&&post.media_url){
+   const note=document.createElement("div");note.className="muted";note.textContent="الفيديو الحالي محفوظ كما هو. يمكنك تعديل نص المنشور دون تغيير الفيديو.";note.style.gridColumn="1/-1";mediaArea.append(note);
+   const video=document.createElement("video");video.controls=true;video.playsInline=true;video.style.cssText="width:100%;max-height:230px;grid-column:1/-1;background:#111;border-radius:10px";video.src=resolvePostMediaUrl(post.media_url).then? "" : ""; 
+   resolvePostMediaUrl(post.media_url).then(url=>{if(overlay.isConnected)video.src=url}).catch(()=>{});
+   mediaArea.append(video);addButton.disabled=true;addButton.title="تعديل الفيديو غير متاح هنا";return;
+  }
+  addButton.disabled=false;
+  kept.forEach((item,index)=>{
+   const wrap=document.createElement("div");wrap.style.cssText="position:relative;min-width:0";
+   const img=document.createElement("img");img.alt="صورة المنشور";img.style.cssText="width:100%;height:150px;object-fit:cover;border-radius:9px;background:var(--bg)";
+   resolvePostMediaUrl(item.ref).then(url=>{if(wrap.isConnected)img.src=url}).catch(()=>{img.alt="تعذر تحميل معاينة الصورة"});
+   const remove=document.createElement("button");remove.type="button";remove.textContent="× حذف";remove.className="danger";remove.style.cssText="position:absolute;top:6px;left:6px;padding:6px 9px";
+   remove.onclick=()=>{kept.splice(index,1);renderMedia()};
+   wrap.append(img,remove);mediaArea.append(wrap);
+  });
+  newFiles.forEach((item,index)=>{
+   const wrap=document.createElement("div");wrap.style.cssText="position:relative;min-width:0";
+   const img=document.createElement("img");img.src=item.preview;img.alt="معاينة الصورة الجديدة";img.style.cssText="width:100%;height:150px;object-fit:cover;border-radius:9px";
+   const remove=document.createElement("button");remove.type="button";remove.textContent="× إزالة";remove.className="danger";remove.style.cssText="position:absolute;top:6px;left:6px;padding:6px 9px";
+   remove.onclick=()=>{const [gone]=newFiles.splice(index,1);if(gone?.preview)URL.revokeObjectURL(gone.preview);renderMedia()};
+   wrap.append(img,remove);mediaArea.append(wrap);
+  });
+  if(!mediaArea.children.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد صورة مرفقة حالياً.";empty.style.gridColumn="1/-1";mediaArea.append(empty)}
+ }
+ fileInput.onchange=()=>{for(const file of Array.from(fileInput.files||[])){if(!file.type.startsWith("image/"))continue;if(file.size>50*1024*1024){alert("الحد الأقصى لحجم الصورة 50 ميغابايت.");continue}newFiles.push({file,preview:URL.createObjectURL(file)})}fileInput.value="";renderMedia()};
+ addButton.onclick=()=>fileInput.click();
+ actions.append(save,cancel);panel.append(title,textarea,mediaTitle,mediaArea,addButton,fileInput,hint,status,actions);overlay.append(panel);document.body.append(overlay);
+ overlay.addEventListener("click",event=>{if(event.target===overlay)close()});cancel.onclick=close;
+ renderMedia();
+ save.onclick=async()=>{
+  const content=textarea.value.trim();
+  const imageRefs=post.media_type==="video"?refs:kept.map(x=>x.ref);
+  if(post.media_type!=="video"&&!content&&!imageRefs.length&&!newFiles.length){status.textContent="لا يمكن حفظ منشور فارغ. أضف نصاً أو صورة.";return}
+  if(post.media_type==="video"&&!content){status.textContent="لا يمكن حذف النص وترك المنشور فارغاً.";return}
+  save.disabled=true;cancel.disabled=true;addButton.disabled=true;status.textContent="جارٍ حفظ التعديلات...";
+  try{
+   const uploaded=[];
+   if(post.media_type!=="video")for(const item of newFiles)uploaded.push(await uploadPostMediaFile(item.file));
+   const finalRefs=post.media_type==="video"?refs:imageRefs.concat(uploaded);
+   const update={content};
+   if(post.media_type!=="video"){update.media_url=finalRefs[0]||null;update.media_urls=finalRefs;update.media_type=finalRefs.length?"image":"text"}
+   const {error}=await db.from("posts").update(update).eq("id",post.id).eq("user_id",currentUser.id);
+   if(error)throw error;
+   post.content=content;
+   if(post.media_type!=="video"){post.media_urls=finalRefs;post.media_url=finalRefs[0]||null;post.media_type=finalRefs.length?"image":"text"}
+   close();await loadPosts();
+  }catch(error){console.error("NEXORA edit post:",error);status.textContent="تعذر حفظ التعديلات: "+(error?.message||"خطأ غير معروف");save.disabled=false;cancel.disabled=false;addButton.disabled=post.media_type==="video"}
+ };
+}
 async function renderPost(post,list,isDetail=false){
  await migrateLegacyPostMediaIfOwner(post);
  const card=document.createElement("article");card.className="card post-card";
@@ -1276,7 +1346,7 @@ async function renderPost(post,list,isDetail=false){
   const copy=document.createElement("button");copy.textContent="📋 نسخ";copy.onclick=async()=>{menu.classList.add("hidden");const textToCopy=String(post.content||"").trim();if(!textToCopy){alert("لا يوجد نص في هذا المنشور لنسخه.");return}try{await navigator.clipboard.writeText(textToCopy);alert("تم نسخ نص المنشور.");}catch(_){const field=document.createElement("textarea");field.value=textToCopy;field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();try{document.execCommand("copy");alert("تم نسخ نص المنشور.");}catch(e){prompt("انسخ نص المنشور:",textToCopy)}field.remove()}};
   menu.append(copy);
   if(post.user_id===currentUser.id){
-   const edit=document.createElement("button");edit.textContent="✏️ تعديل المنشور";edit.onclick=async()=>{menu.classList.add("hidden");const next=prompt("عدّل نص المنشور:",post.content||"");if(next===null)return;const {error}=await db.from("posts").update({content:next.trim()}).eq("id",post.id).eq("user_id",currentUser.id);if(error){alert("تعذر تعديل المنشور: "+error.message);return}post.content=next.trim();await loadPosts()};
+   const edit=document.createElement("button");edit.textContent="✏️ تعديل المنشور";edit.onclick=()=>{menu.classList.add("hidden");openPostEditModal(post)};
    const visibility=document.createElement("button");visibility.textContent="👁 من يمكنه رؤية المنشور؟";visibility.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"visibility")};
    const download=document.createElement("button");download.textContent="⬇ من يمكنه حفظ الصورة أو الفيديو؟";download.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"download_permission")};
    const sharing=document.createElement("button");sharing.textContent="↗ من يمكنه مشاركة منشوري؟";sharing.onclick=()=>{menu.classList.add("hidden");openPostPermissionEditor(post,"share_permission")};
