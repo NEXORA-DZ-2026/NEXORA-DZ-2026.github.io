@@ -1600,7 +1600,7 @@ async function renderNexoraNewsItem(item,list){
  if(item.title){const title=document.createElement("h3");title.textContent=item.title;title.style.cssText="font-size:17px;line-height:1.6;margin:12px 0 6px";card.append(title)}
  if(item.image_url){const img=document.createElement("img");img.className="post-media";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=item.image_url;img.alt=item.title||"NEXORA";card.append(img)}
  if(item.summary){const summary=document.createElement("p");summary.className="post-content";summary.textContent=item.summary;card.append(summary)}
- if(item.source_name){const attribution=document.createElement("div");attribution.className="muted";attribution.textContent="المصدر: "+item.source_name;card.append(attribution)}
+ 
   const link=document.createElement("a");link.href=item.article_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="التفاصيل";link.setAttribute("aria-label","عرض تفاصيل الخبر على موقع الناشر");link.style.cssText="display:inline-block;margin:8px 11px 12px;color:var(--blue);font-weight:700;text-decoration:none";card.append(link);
  list.append(card);
 }
