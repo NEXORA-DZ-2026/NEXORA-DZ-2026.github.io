@@ -1,4 +1,4 @@
-const CACHE_NAME = "nexora-v112";
+const CACHE_NAME = "nexora-v113";
 
 const APP_FILES = [
   "./",
@@ -26,6 +26,40 @@ self.addEventListener("activate", (event) => {
       )
     ).then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch (_) {
+    try { payload = { notification: { body: event.data ? event.data.text() : "" } }; } catch (_) {}
+  }
+  const notification = payload.notification || payload.data || {};
+  const title = notification.title || "NEXORA";
+  const options = {
+    body: notification.body || "لديك إشعار جديد في NEXORA.",
+    icon: "./icon.svg",
+    badge: "./icon.svg",
+    data: { url: notification.click_action || payload.fcmOptions?.link || payload.webpush?.fcmOptions?.link || payload.data?.url || "./?page=notifications" },
+    tag: payload.data?.tag || "nexora-notification",
+    renotify: false
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "./?page=notifications", self.location.origin).href;
+  event.waitUntil((async () => {
+    const clientsList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const client of clientsList) {
+      if (client.url.startsWith(self.location.origin) && "focus" in client) {
+        await client.focus();
+        if ("navigate" in client) await client.navigate(target);
+        return;
+      }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow(target);
+  })());
 });
 
 self.addEventListener("fetch", (event) => {
