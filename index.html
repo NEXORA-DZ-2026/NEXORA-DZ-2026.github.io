@@ -5622,6 +5622,85 @@ window.nexoraRefreshHome=async function(){
   panel.innerHTML='<h3>🛡️ الأمان وسجل الإدارة</h3><div class="nx-owner-inner"><strong>حماية الوصول</strong><p class="nx-owner-note">تم التحقق من جلسة المالك داخل التطبيق قبل فتح هذه الصفحة. كما أن الوصول إلى بيانات الأقسام يعتمد على سياسات RLS في قاعدة البيانات، وليس على إخفاء الأزرار فقط.</p><p class="nx-owner-note">حساب المالك الحالي: '+(currentUser?.id||"غير متاح")+'</p></div><div class="nx-owner-inner" style="margin-top:10px"><strong>سجل العمليات الإدارية</strong><p class="nx-owner-note">لم يتم العثور على جدول سجل تدقيق إداري مخصص في قاعدة البيانات الحالية. لذلك لن نعرض سجلاً وهمياً. إنشاء سجل دائم يتطلب إضافة جدول وسياسات RLS وآلية تسجيل موثوقة قبل تفعيل هذه الميزة.</p></div><div class="nx-owner-inner" style="margin-top:10px"><strong>تنبيه أمني</strong><p class="nx-owner-note">لا تستخدم مفاتيح service_role داخل التطبيق أو المتصفح. ولا تمنح موظفاً صلاحيات إلا بالقدر اللازم لعمله.</p></div>';
  }
 
+
+ async function renderOwnerPages(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>📄 إدارة الصفحات</h3><p class="nx-owner-note">إدارة مركزية للصفحات العامة والخاصة، مع تعديل بياناتها وحالة ظهورها وإدارة مسؤولي كل صفحة. الحماية مفروضة أيضاً من قاعدة البيانات.</p><input id="nxOwnerPagesSearch" class="field" placeholder="ابحث باسم الصفحة أو اسم المستخدم أو التصنيف"><div id="nxOwnerPagesCount" class="nx-owner-note"></div><div id="nxOwnerPagesList" class="nx-owner-note">جارٍ تحميل الصفحات...</div><button type="button" id="nxOwnerPagesRefresh">↻ تحديث الصفحات</button>';
+  const list=el("nxOwnerPagesList"),search=el("nxOwnerPagesSearch"),count=el("nxOwnerPagesCount");
+  let pages=[];
+  async function load(){
+   if(!owner())return;list.textContent="جارٍ تحميل جميع الصفحات...";
+   const r=await db.from("nexora_pages").select("id,name,username,description,category,owner_id,is_public,created_at,updated_at").order("created_at",{ascending:false}).limit(500);
+   if(r.error){list.textContent="تعذر تحميل الصفحات: "+r.error.message;count.textContent="";return}
+   pages=r.data||[];paint();
+  }
+  function paint(){
+   if(!owner()||!list.isConnected)return;
+   const term=(search.value||"").trim().toLocaleLowerCase();
+   const filtered=pages.filter(p=>[p.name,p.username,p.category,p.description,p.owner_id].some(v=>String(v||"").toLocaleLowerCase().includes(term)));
+   count.textContent="الصفحات المعروضة: "+filtered.length+" من "+pages.length+" — حد التحميل 500 صفحة.";
+   list.innerHTML="";
+   if(!filtered.length){list.textContent="لا توجد صفحات مطابقة.";return}
+   filtered.forEach(p=>{
+    const card=document.createElement("section");card.className="nx-owner-inner";card.style.margin="10px 0";
+    const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap";
+    const title=document.createElement("strong");title.textContent=p.name+" · @"+p.username;
+    const status=document.createElement("span");status.className="nx-owner-note";status.textContent=p.is_public?"عامة":"خاصة";
+    head.append(title,status);card.append(head);
+    const ownerLine=document.createElement("p");ownerLine.className="nx-owner-note";ownerLine.textContent="مالك الصفحة: "+p.owner_id+" · تاريخ الإنشاء: "+(p.created_at?new Date(p.created_at).toLocaleDateString("ar-DZ"):"—");card.append(ownerLine);
+    const name=document.createElement("input");name.className="field";name.value=p.name||"";name.placeholder="اسم الصفحة";
+    const category=document.createElement("input");category.className="field";category.value=p.category||"";category.placeholder="التصنيف";
+    const description=document.createElement("textarea");description.className="field";description.rows=3;description.value=p.description||"";description.placeholder="وصف الصفحة";
+    const publicLabel=document.createElement("label");publicLabel.style.cssText="display:flex;gap:8px;align-items:center;margin:8px 0";
+    const publicToggle=document.createElement("input");publicToggle.type="checkbox";publicToggle.checked=!!p.is_public;
+    const publicText=document.createElement("span");publicText.textContent="السماح بظهور الصفحة للعامة";publicLabel.append(publicToggle,publicText);
+    const actions=document.createElement("div");actions.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px";
+    const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="حفظ التعديلات";
+    save.onclick=async()=>{if(!owner())return;const n=name.value.trim(),c=category.value.trim()||"عام",d=description.value.trim();if(n.length<2){alert("اسم الصفحة يجب أن يتكون من حرفين على الأقل.");return}save.disabled=true;const u=await db.from("nexora_pages").update({name:n,category:c,description:d,is_public:publicToggle.checked,updated_at:new Date().toISOString()}).eq("id",p.id).select("id").maybeSingle();save.disabled=false;if(u.error){alert("تعذر حفظ الصفحة: "+u.error.message);return}if(!u.data){alert("لم تتغير الصفحة. تحقق من صلاحية المالك.");return}await load()};
+    const del=document.createElement("button");del.type="button";del.textContent="حذف الصفحة";del.className="danger";
+    del.onclick=async()=>{if(!owner()||!confirm("حذف الصفحة نهائياً؟ قد تتأثر المنشورات المرتبطة بها."))return;del.disabled=true;const d=await db.from("nexora_pages").delete().eq("id",p.id).select("id").maybeSingle();del.disabled=false;if(d.error){alert("تعذر حذف الصفحة: "+d.error.message);return}if(!d.data){alert("لم يتم حذف الصفحة.");return}await load()};
+    actions.append(save,del);card.append(name,category,description,publicLabel,actions);
+    const adminToggle=document.createElement("button");adminToggle.type="button";adminToggle.className="secondary";adminToggle.textContent="إدارة مسؤولي الصفحة";
+    const adminBox=document.createElement("div");adminBox.className="nx-owner-inner";adminBox.style.marginTop="10px";adminBox.hidden=true;
+    adminToggle.onclick=async()=>{adminBox.hidden=!adminBox.hidden;if(!adminBox.hidden&&!adminBox.dataset.loaded){await loadAdmins(p,adminBox);adminBox.dataset.loaded="1"}};
+    card.append(adminToggle,adminBox);list.append(card);
+   });
+  }
+  async function loadAdmins(page,box){
+   box.textContent="جارٍ تحميل المسؤولين...";
+   const [a,profiles]=await Promise.all([
+    db.from("nexora_page_admins").select("id,user_id,can_publish,can_delete_posts,can_reply_comments,can_edit_page").eq("page_id",page.id),
+    db.from("profiles").select("id,display_name,username").order("created_at",{ascending:false}).limit(500)
+   ]);
+   if(a.error){box.textContent="تعذر تحميل المسؤولين: "+a.error.message;return}
+   if(profiles.error){box.textContent="تعذر تحميل قائمة الأعضاء: "+profiles.error.message;return}
+   box.innerHTML="";
+   const h=document.createElement("strong");h.textContent="مسؤولو الصفحة وصلاحياتهم";box.append(h);
+   const existing=a.data||[],members=profiles.data||[];
+   if(!existing.length){const empty=document.createElement("p");empty.className="nx-owner-note";empty.textContent="لا يوجد مسؤولون إضافيون لهذه الصفحة.";box.append(empty)}
+   existing.forEach(x=>{
+    const row=document.createElement("div");row.style.cssText="padding:9px 0;border-bottom:1px solid var(--line)";
+    const m=members.find(z=>z.id===x.user_id);const label=document.createElement("div");label.textContent=(m?.display_name||m?.username||"عضو")+" · "+x.user_id;
+    const flags=[["can_publish","نشر"],["can_delete_posts","حذف المنشورات"],["can_reply_comments","الرد على التعليقات"],["can_edit_page","تعديل الصفحة"]];
+    const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0";
+    const inputs={};flags.forEach(([key,text])=>{const l=document.createElement("label");l.style.cssText="display:flex;gap:5px;align-items:center;font-size:12px";const c=document.createElement("input");c.type="checkbox";c.checked=!!x[key];inputs[key]=c;const t=document.createElement("span");t.textContent=text;l.append(c,t);grid.append(l)});
+    const rowActions=document.createElement("div");rowActions.style.cssText="display:flex;gap:8px;flex-wrap:wrap";
+    const save=document.createElement("button");save.type="button";save.textContent="حفظ الصلاحيات";save.onclick=async()=>{const patch={};flags.forEach(([key])=>patch[key]=inputs[key].checked);save.disabled=true;const r=await db.from("nexora_page_admins").update(patch).eq("id",x.id).select("id").maybeSingle();save.disabled=false;if(r.error){alert("تعذر تحديث الصلاحيات: "+r.error.message);return}if(!r.data){alert("لم يتم تحديث سجل المسؤول.");return}await loadAdmins(page,box)};
+    const remove=document.createElement("button");remove.type="button";remove.textContent="إزالة المسؤول";remove.onclick=async()=>{if(!confirm("إزالة هذا المسؤول من الصفحة؟"))return;const r=await db.from("nexora_page_admins").delete().eq("id",x.id).select("id").maybeSingle();if(r.error){alert("تعذر إزالة المسؤول: "+r.error.message);return}await loadAdmins(page,box)};
+    rowActions.append(save,remove);row.append(label,grid,rowActions);box.append(row);
+   });
+   const addTitle=document.createElement("h4");addTitle.textContent="إضافة مسؤول جديد";box.append(addTitle);
+   const select=document.createElement("select");select.className="field";const blank=document.createElement("option");blank.value="";blank.textContent="اختر عضواً";select.append(blank);
+   members.filter(m=>m.id!==page.owner_id&&!existing.some(x=>x.user_id===m.id)).forEach(m=>{const o=document.createElement("option");o.value=m.id;o.textContent=(m.display_name||m.username||"عضو")+" · @"+(m.username||"—");select.append(o)});
+   const addFlags=[["can_publish","السماح بالنشر"],["can_delete_posts","السماح بحذف المنشورات"],["can_reply_comments","السماح بالرد"],["can_edit_page","السماح بتعديل الصفحة"]];
+   const addInputs={};const addGrid=document.createElement("div");addGrid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0";
+   addFlags.forEach(([key,text])=>{const l=document.createElement("label");l.style.cssText="display:flex;gap:5px;align-items:center;font-size:12px";const c=document.createElement("input");c.type="checkbox";addInputs[key]=c;const t=document.createElement("span");t.textContent=text;l.append(c,t);addGrid.append(l)});
+   const add=document.createElement("button");add.type="button";add.className="primary";add.textContent="إضافة المسؤول";add.onclick=async()=>{if(!owner()||!select.value){alert("اختر عضواً أولاً.");return}const payload={page_id:page.id,user_id:select.value};addFlags.forEach(([key])=>payload[key]=addInputs[key].checked);add.disabled=true;const r=await db.from("nexora_page_admins").insert(payload).select("id").maybeSingle();add.disabled=false;if(r.error){alert("تعذرت إضافة المسؤول: "+r.error.message);return}await loadAdmins(page,box)};
+   box.append(select,addGrid,add);
+  }
+  search.addEventListener("input",paint);el("nxOwnerPagesRefresh").onclick=load;await load();
+ }
+
  async function renderOwnerOperations(panel,f){
   if(!owner())return;
   const config={
@@ -5650,6 +5729,7 @@ window.nexoraRefreshHome=async function(){
   hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
   const panel=document.createElement("div");panel.className="nx-owner-inner";const h=document.createElement("h3");h.textContent=f.icon+" "+f.name;panel.append(h);
   const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);hub.append(back,panel);
+  if(f.id==="pages"){renderOwnerPages(panel);return}
   if(f.id==="dashboard"){renderOwnerDashboard(panel);return}
   if(f.id==="members"){renderOwnerMembers(panel);return}
   if(f.id==="staff"){renderOwnerStaff(panel);return}
