@@ -5412,7 +5412,16 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     panel.style.cssText="position:fixed;z-index:10080;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:#07122f99;color:#17233f;font-family:Arial,Tahoma,sans-serif";
     panel.innerHTML='<div style="width:min(470px,100%);box-sizing:border-box;background:#fff;border:1px solid #d9e2f3;border-radius:18px;padding:17px;box-shadow:0 14px 50px #07122f55"><div style="font-size:18px;font-weight:800;margin-bottom:7px">🔐 تأكيد حساب NEXORA</div><p id="nxSignupVerificationStatus" style="font-size:13px;line-height:1.6;color:#52617b;margin:0 0 10px">أرسلنا إليك إشعاراً يتضمن رمزاً رقمياً من 6 أرقام. أدخله لتأكيد حسابك.</p><input id="nxSignupVerificationCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="width:100%;padding:14px;border:1px solid #ccd6e7;border-radius:11px;text-align:center;font-size:24px;letter-spacing:8px;box-sizing:border-box"><div style="display:flex;gap:8px;margin-top:10px"><button id="nxSignupVerifyButton" type="button" style="flex:1;padding:12px;border:0;border-radius:10px;background:linear-gradient(110deg,#08bce9,#8b35ee);color:white;font-weight:700">تأكيد الحساب</button><button id="nxSignupResendButton" type="button" style="padding:12px;border:0;border-radius:10px;background:#eaf0fb;color:#24416e">إعادة الإرسال</button></div><small style="display:block;margin-top:9px;color:#69758b">الرمز صالح لمدة 10 دقائق، ولا تشاركه مع أي شخص.</small><button id="nxSignupOpenNotices" type="button" style="width:100%;margin-top:10px;padding:10px;border:0;border-radius:10px;background:#eef3fb;color:#24416e">عرض الإشعار داخل NEXORA</button></div>';
     document.body.append(panel);
-    panel.querySelector("#nxSignupOpenNotices").onclick=()=>{panel.remove();if(typeof window.showPage==="function")window.showPage("notifications")};
+    panel.querySelector("#nxSignupOpenNotices").onclick=async()=>{
+      const status=panel.querySelector("#nxSignupVerificationStatus");
+      status.textContent="جارٍ جلب إشعار التأكيد...";
+      try{
+        const {data,error}=await window.db.from("notifications").select("content").eq("user_id",window.__nxVerificationUserId).eq("type","account_verification_code").order("created_at",{ascending:false}).limit(1).maybeSingle();
+        if(error)throw error;
+        const match=String(data?.content||"").match(/\d{6}/);
+        status.textContent=match?"رمز التأكيد الخاص بك هو: "+match[0]+" — أدخله أعلاه.":"لم نعثر على إشعار بعد. اضغط إعادة الإرسال.";
+      }catch(error){status.textContent=error?.message||"تعذر تحميل إشعار التأكيد."}
+    };
     panel.querySelector("#nxSignupVerifyButton").onclick=async()=>{
       const button=panel.querySelector("#nxSignupVerifyButton"),status=panel.querySelector("#nxSignupVerificationStatus");
       const code=panel.querySelector("#nxSignupVerificationCode").value.trim();
@@ -5422,6 +5431,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
         const result=await invokeVerification("verify",code);
         if(!result?.verified)throw new Error("لم يتم اعتماد التأكيد.");
         status.textContent="تم تأكيد حسابك بنجاح. جارٍ تحديث الجلسة...";
+        await window.db.auth.refreshSession();
         setTimeout(()=>location.reload(),700);
       }catch(error){status.textContent=error?.message||"الرمز غير صحيح أو انتهت صلاحيته."}
       finally{button.disabled=false}
@@ -5438,6 +5448,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
 
   window.nexoraSendSignupVerification=async function(user){
     if(!user?.id)return;
+    window.__nxVerificationUserId=user.id;
     const panel=showVerificationPanel();
     const status=panel.querySelector("#nxSignupVerificationStatus");
     try{
