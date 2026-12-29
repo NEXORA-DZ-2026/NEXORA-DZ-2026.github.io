@@ -3268,7 +3268,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   ]);
   if(ordersError||eventsError){body.textContent="تعذر تحميل الطلبات: "+(ordersError||eventsError).message;return}
   const acceptedOrderIds=(orders||[]).filter(o=>o.status!=="assigned").map(o=>o.id);
-  const {data:details,error:detailsError}=acceptedOrderIds.length?await db.from("nexora_delivery_order_details").select("*").in("order_id",acceptedOrderIds):{data:[],error:null};
+  const {data:details,error:detailsError}=acceptedOrderIds.length?await db.rpc("nexora_courier_get_assigned_order_details",{p_order_ids:acceptedOrderIds}):{data:[],error:null};
   if(detailsError){body.textContent="تعذر تحميل تفاصيل الطلبات المقبولة: "+detailsError.message;return}
   const courierEvents=deliveryEvents||[];
   const courierCoords=courierLocation&&Number.isFinite(Number(courierLocation.latitude))&&Number.isFinite(Number(courierLocation.longitude))?{lat:Number(courierLocation.latitude),lng:Number(courierLocation.longitude)}:null;
