@@ -1987,7 +1987,7 @@ async function renderNexoraAds(box){
 async function loadNexoraAdLists(){
  const mine=el("nxMyAds");if(!mine)return;
  mine.textContent="جارٍ تحميل حملاتك...";
- const {data,error}=await db.from("nexora_ad_campaigns").select("id,campaign_type,title,budget_dzd,duration_days,payment_method,payment_reference,payment_status,status,created_at,started_at,ends_at,audience_type,audience_location,impressions,clicks,visits").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+ const {data,error}=await db.from("nexora_ad_campaigns").select("id,campaign_type,title,budget_dzd,duration_days,payment_method,payment_reference,payment_status,status,created_at,started_at,ends_at,audience_type,audience_location").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
  if(error){mine.textContent="تعذر تحميل حملاتك: "+error.message;if(nexoraIsOwner())await renderNexoraAdAdmin();return}
  mine.innerHTML="";
  if(!data?.length){mine.textContent="لم ترسل أي طلب ترويج بعد."}
@@ -1996,8 +1996,7 @@ async function loadNexoraAdLists(){
   const card=document.createElement("div");card.className="card";
   const title=document.createElement("strong");title.textContent=campaign.title;
   const info=document.createElement("p");info.className="muted";info.textContent="الميزانية: "+Number(campaign.budget_dzd).toLocaleString("ar")+" دج · المدة: "+campaign.duration_days+" يوم · الجمهور: "+(campaign.audience_type==="location"?(campaign.audience_location||"منطقة محددة"):"جميع الأعضاء")+" · الدفع: "+(campaign.payment_status==="paid"?"مؤكد":campaign.payment_status==="rejected"?"مرفوض":"بانتظار التأكيد")+" · الحالة: "+(labels[campaign.status]||campaign.status);
-  const stats=document.createElement("p");stats.className="muted";stats.textContent="المشاهدات: "+Number(campaign.impressions||0).toLocaleString("ar")+" · النقرات: "+Number(campaign.clicks||0).toLocaleString("ar")+" · الزيارات: "+Number(campaign.visits||0).toLocaleString("ar");
-  card.append(title,info,stats);
+  card.append(title,info);
   if(campaign.started_at){const timing=document.createElement("p");timing.className="muted";timing.textContent="بدأت: "+nexoraFormatDate(new Date(campaign.started_at),{dateStyle:"medium",timeStyle:"short"})+(campaign.ends_at?" · تنتهي: "+nexoraFormatDate(new Date(campaign.ends_at),{dateStyle:"medium",timeStyle:"short"}):"");card.append(timing)}
   mine.append(card);
  }
