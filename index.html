@@ -3502,6 +3502,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   ];
   const checks={};
   for(const [key,label,value] of fields){const wrap=document.createElement("label");wrap.style.display="block";wrap.style.margin="10px 0";const input=document.createElement("input");input.type="checkbox";input.checked=value;checks[key]=input;wrap.append(input,document.createTextNode(" "+label));card.append(wrap)}
+  if(owner){
   const geoTitle=document.createElement("h3");geoTitle.textContent="🌍 إتاحة الخدمات خارج الجزائر";geoTitle.style.marginTop="22px";card.append(geoTitle);
   const geoHint=document.createElement("p");geoHint.className="nx-muted";geoHint.textContent="الخدمتان مغلقتان خارج الجزائر افتراضياً. يمكنك فتح كل خدمة بشكل مستقل من هنا.";card.append(geoHint);
   const geoResult=await db.rpc("nexora_geo_access_settings");
@@ -3513,6 +3514,8 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   if(geoResult.error){const err=document.createElement("p");err.className="message";err.textContent="تعذر تحميل إعدادات الإتاحة الدولية: "+geoResult.error.message;card.append(err);Object.values(geoChecks).forEach(x=>x.disabled=true)}
   const geoSave=document.createElement("button");geoSave.className="secondary";geoSave.textContent="حفظ إعدادات الإتاحة خارج الجزائر";const geoMessage=document.createElement("p");geoMessage.className="message";card.append(geoSave,geoMessage);
   geoSave.onclick=async()=>{geoSave.disabled=true;const {error}=await db.rpc("nexora_update_geo_access_settings",{p_allow_delivery_outside_algeria:geoChecks.allow_delivery_outside_algeria.checked,p_allow_taxi_outside_algeria:geoChecks.allow_taxi_outside_algeria.checked});geoMessage.textContent=error?"تعذر حفظ الإعدادات: "+error.message:"تم حفظ الإعدادات الدولية.";geoSave.disabled=false};
+  }
+
   const noticeLabel=document.createElement("label");noticeLabel.textContent="إشعار يظهر للزبائن (اختياري)";const notice=document.createElement("textarea");notice.className="field";notice.rows=2;notice.maxLength=400;notice.value=settings.public_notice||"";noticeLabel.append(notice);card.append(noticeLabel);
   const save=document.createElement("button");save.className="primary";save.textContent="حفظ إعدادات الخدمات";const message=document.createElement("p");message.className="message";card.append(save,message);
   save.onclick=async()=>{save.disabled=true;const {error}=await db.rpc("nexora_delivery_update_settings",{p_accepting_orders:checks.accepting_orders.checked,p_allow_parcel:checks.allow_parcel.checked,p_allow_purchase:checks.allow_purchase.checked,p_allow_transport:checks.allow_transport.checked,p_public_notice:notice.value.trim()||null});if(error){message.textContent="تعذر حفظ الإعدادات: "+error.message;save.disabled=false}else{message.textContent="تم حفظ الإعدادات. ستُطبّق القيود على الطلبات الجديدة مباشرة.";save.disabled=false}};
