@@ -3471,7 +3471,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
 
   const accessCard=document.createElement("div");accessCard.className="nx-delivery-card";
   const accessTitle=document.createElement("h3");accessTitle.textContent="صلاحيات حسابك";accessCard.append(accessTitle);
-  const permissionLabels={can_view_orders:"مشاهدة الطلبات",can_manage_orders:"إدارة الطلبات",can_view_customer_data:"مشاهدة بيانات الزبائن",can_manage_couriers:"إدارة المندوبين",can_assign_couriers:"تعيين المندوبين",can_manage_prices:"إدارة الأسعار",can_view_reports:"التقارير والإحصائيات",can_manage_settings:"إعدادات التوصيل",can_manage_staff:"إدارة الموظفين",can_manage_complaints:"إدارة الشكاوى",can_reply_to_customers:"مراسلة الزبائن",can_view_courier_history:"سجل توصيلات المندوبين",can_confirm_cash:"تأكيد استلام المبالغ النقدية",can_manage_merchants:"إدارة التجار",can_view_courier_locations:"مشاهدة مواقع المندوبين",can_receive_payment_notifications:"إشعارات الدفع التفصيلية",can_manage_jobs:"الإشراف على طلبات العمل والبحث عن عمل"};
+  const permissionLabels={can_view_orders:"مشاهدة الطلبات",can_manage_orders:"إدارة الطلبات",can_view_customer_data:"مشاهدة بيانات الزبائن",can_manage_couriers:"إدارة المندوبين",can_assign_couriers:"تعيين المندوبين",can_manage_prices:"إدارة الأسعار",can_view_reports:"التقارير والإحصائيات",can_manage_settings:"إعدادات التوصيل",can_manage_staff:"إدارة الموظفين",can_manage_complaints:"إدارة الشكاوى",can_reply_to_customers:"مراسلة الزبائن",can_view_courier_history:"سجل توصيلات المندوبين",can_confirm_cash:"تأكيد استلام المبالغ النقدية",can_manage_merchants:"إدارة التجار",can_view_courier_locations:"مشاهدة مواقع المندوبين",can_receive_payment_notifications:"إشعارات الدفع التفصيلية",can_verify_baridimob:"التحقق من دفعات بريدي موب",can_manage_jobs:"الإشراف على طلبات العمل والبحث عن عمل"};
   const granted=Object.keys(permissionLabels).filter(k=>has(k));
   const accessText=document.createElement("p");accessText.className="nx-muted";accessText.textContent=granted.length?granted.map(k=>permissionLabels[k]).join(" • "):"لم تُمنح لهذا الحساب صلاحيات إضافية بعد.";accessCard.append(accessText);body.append(accessCard);
 
@@ -3493,7 +3493,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   }
 
   if(has("can_view_orders")||has("can_manage_orders")){
-   const {data:orders,error}=await db.from("nexora_delivery_orders").select("id,service_type,status,tracking_code,created_at,customer_id,service_fee,courier_earning,discount_amount,cash_collection_status,cash_collected_at").order("created_at",{ascending:false}).limit(100);
+   const {data:orders,error}=await db.from("nexora_delivery_orders").select("id,service_type,status,tracking_code,created_at,customer_id,service_fee,courier_earning,discount_amount,cash_collection_status,cash_collected_at,payment_method,payment_status,payment_reference").order("created_at",{ascending:false}).limit(100);
    const section=document.createElement("div");section.className="nx-delivery-card";const title=document.createElement("h3");title.textContent="طلبات التوصيل";section.append(title);
    if(error){const note=document.createElement("p");note.textContent="تعذر تحميل الطلبات: "+error.message;section.append(note)}
    else{
@@ -3502,6 +3502,17 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(!orders?.length){const empty=document.createElement("p");empty.className="nx-muted";empty.textContent="لا توجد طلبات حالياً.";section.append(empty)}
     for(const o of orders||[]){const d=details.find(x=>x.order_id===o.id)||{};const card=document.createElement("div");card.className="nx-event";
      const head=document.createElement("strong");head.textContent=(o.tracking_code||nxDeliveryCode(o.id))+" — "+nxDeliveryStatusLabel(o.status);card.append(head);
+     if(has("can_verify_baridimob")&&o.payment_method==="baridimob"){
+      const paymentInfo=document.createElement("p");paymentInfo.className="nx-muted";paymentInfo.textContent="الدفع عبر بريدي موب — "+(o.payment_status==="paid"?"تم تأكيد الدفع":o.payment_status==="pending_verification"?"بانتظار التحقق":o.payment_status==="rejected"?"تم رفض المرجع":"بانتظار الدفع");card.append(paymentInfo);
+      if(o.payment_status==="pending_verification"){
+       const reference=document.createElement("p");reference.className="nx-muted";reference.textContent="مرجع التحويل: "+(o.payment_reference||"غير متوفر");card.append(reference);
+       const approve=document.createElement("button");approve.className="primary";approve.textContent="تأكيد استلام دفع بريدي موب";
+       approve.onclick=async()=>{if(!confirm("هل تحققت فعلياً من وصول مبلغ بريدي موب؟"))return;approve.disabled=true;const {error}=await db.rpc("nexora_verify_baridimob_payment",{p_order_id:o.id,p_approved:true});if(error){alert("تعذر تأكيد الدفع: "+error.message);approve.disabled=false}else renderStaffPanel()};
+       const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض مرجع الدفع";
+       reject.onclick=async()=>{if(!confirm("هل تريد رفض مرجع الدفع؟"))return;reject.disabled=true;const {error}=await db.rpc("nexora_verify_baridimob_payment",{p_order_id:o.id,p_approved:false});if(error){alert("تعذر رفض الدفع: "+error.message);reject.disabled=false}else renderStaffPanel()};
+       card.append(approve,reject);
+      }
+     }
      const desc=document.createElement("p");desc.textContent=(o.service_type==="purchase"?"شراء وتوصيل":o.service_type==="transport"?"نقل غرض":"إرسال طرد")+" • "+nexoraFormatDate(o.created_at,{dateStyle:"medium",timeStyle:"short"});card.append(desc);
      if(has("can_view_customer_data")){const customer=document.createElement("p");customer.className="nx-muted";customer.textContent="الزبون: "+(d.customer_name||"—")+" • "+(d.customer_phone||"—");card.append(customer);const address=document.createElement("p");address.textContent="الاستلام: "+(d.purchase_place_name||d.pickup_address||"—")+" • التسليم: "+(d.delivery_address||"—");card.append(address);const item=document.createElement("p");item.textContent=d.item_description||"";card.append(item)}
      if(has("can_manage_prices")){
@@ -3660,7 +3671,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   else{const r=reportRows?.[0]||{};const summary=document.createElement("p");summary.textContent="إجمالي الطلبات: "+(r.total_orders??0)+" • تم تسليمها: "+(r.delivered_orders??0)+" • متوسط التقييم: "+(r.rating_count?Number(r.average_rating||0).toFixed(1)+"/5":"لا توجد تقييمات بعد")+" • عدد التقييمات: "+(r.rating_count??0);reportCard.append(summary)}
   const onlineCount=(couriers||[]).filter(c=>c.status==="active"&&c.is_online).length;const onlineLabel=document.createElement("p");onlineLabel.className="nx-muted";onlineLabel.textContent="المندوبون النشطون: "+(couriers||[]).filter(c=>c.status==="active").length+" • المتصلون الآن: "+onlineCount+" • طلبات انضمام قيد المراجعة: "+(apps||[]).filter(a=>a.status==="pending").length;reportCard.append(onlineLabel);body.append(reportCard);
   await renderMarketplaceOwnerPanel();
-  const permissionNames=[["can_view_orders","مشاهدة الطلبات"],["can_manage_orders","إدارة الطلبات"],["can_view_customer_data","مشاهدة بيانات الزبائن"],["can_manage_couriers","إدارة المندوبين"],["can_assign_couriers","تعيين المندوبين"],["can_manage_prices","إدارة الأسعار"],["can_view_reports","مشاهدة التقارير"],["can_manage_settings","إدارة الإعدادات"],["can_manage_staff","إدارة الموظفين"],["can_manage_complaints","إدارة الشكاوى"],["can_reply_to_customers","مراسلة الزبائن"],["can_view_courier_history","مشاهدة سجل التوصيلات"],["can_confirm_cash","تأكيد استلام المبالغ النقدية"],["can_manage_merchants","إدارة التجار"],["can_view_courier_locations","مشاهدة مواقع المندوبين"],["can_receive_payment_notifications","إشعارات الدفع التفصيلية"],["can_manage_jobs","الإشراف على طلبات العمل والبحث عن عمل"]];
+  const permissionNames=[["can_view_orders","مشاهدة الطلبات"],["can_manage_orders","إدارة الطلبات"],["can_view_customer_data","مشاهدة بيانات الزبائن"],["can_manage_couriers","إدارة المندوبين"],["can_assign_couriers","تعيين المندوبين"],["can_manage_prices","إدارة الأسعار"],["can_view_reports","مشاهدة التقارير"],["can_manage_settings","إدارة الإعدادات"],["can_manage_staff","إدارة الموظفين"],["can_manage_complaints","إدارة الشكاوى"],["can_reply_to_customers","مراسلة الزبائن"],["can_view_courier_history","مشاهدة سجل التوصيلات"],["can_confirm_cash","تأكيد استلام المبالغ النقدية"],["can_manage_merchants","إدارة التجار"],["can_view_courier_locations","مشاهدة مواقع المندوبين"],["can_receive_payment_notifications","إشعارات الدفع التفصيلية"],["can_verify_baridimob","التحقق من دفعات بريدي موب"],["can_manage_jobs","الإشراف على طلبات العمل والبحث عن عمل"]];
   let staffRows=[];
   const {data:loadedStaffRows,error:staffRowsError}=await db.from("nexora_delivery_staff").select("*").order("created_at",{ascending:false});
   staffRows=loadedStaffRows||[];
