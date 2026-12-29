@@ -2170,8 +2170,8 @@ async function renderJamendoMusic(box,onSelect=null){
  const categoryBack=document.createElement("button");categoryBack.type="button";categoryBack.className="secondary";categoryBack.textContent="← رجوع إلى أغلفة المكتبة";
  const categoryTitle=document.createElement("strong");categoryTitle.textContent="الأغاني";
  categoryHead.append(categoryBack,categoryTitle);
- const categories=[["for-you","لك"],["songs","🎵 الأغاني"],["videos","🎬 الفيديوهات"],["new","جديد تلقائياً"],["trending","رائج"],["old","قديم"],["algerian","جزائري"],["arabic","عربي"],["global","عالمي"],["quran","القرآن الكريم"],["duaa","الأدعية"]];
- let active="for-you", localTracks=[], jamendoTracks=[],categoryOpened=false;
+ const categories=[["trending","🔥 رائج الآن"],["for-you","لك"],["songs","🎵 الأغاني"],["videos","🎬 الفيديوهات"],["new","جديد تلقائياً"],["old","قديم"],["algerian","جزائري"],["arabic","عربي"],["global","عالمي"],["quran","القرآن الكريم"],["duaa","الأدعية"]];
+ let active="trending", localTracks=[], jamendoTracks=[],categoryOpened=false;
  const status=document.createElement("div");status.className="nx-music-status";
  const results=document.createElement("div");results.className="nx-music-results";
  const admin=document.createElement("section");admin.className="nx-music-admin";
