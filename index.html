@@ -4827,11 +4827,11 @@ window.nexoraRefreshHome=async function(){
  search.addEventListener("click",async()=>{
   const code=codeInput.value.trim().toUpperCase();
   result.replaceChildren();
-  if(!(/^(NX-[A-F0-9]{24}|NXP-[A-F0-9]{10}|NXM-[A-F0-9]{10})$/.test(code))){addLine(result,"تحقق من كود التتبع: NX- مع 24 حرفاً أو رقماً، أو NXP-/NXM- مع 10 أحرف أو أرقام.","muted");return}
+  if(!(/^(NX-[A-F0-9]{24}|NXP-[A-F0-9]{24}|NXM-[A-F0-9]{24})$/.test(code))){addLine(result,"تحقق من كود التتبع: NX- مع 24 حرفاً أو رقماً، أو NXP-/NXM- مع 24 حرفاً أو رقماً.","muted");return}
   if(!window.db?.rpc){addLine(result,"خدمة التتبع غير جاهزة. أعد تحميل الصفحة وحاول مجدداً.","muted");return}
   search.disabled=true;search.textContent="جارٍ البحث...";
   try{
-   const merchantCode=/^(NXP|NXM)-[A-F0-9]{10}$/.test(code);
+   const merchantCode=/^(NXP|NXM)-[A-F0-9]{24}$/.test(code);
    const {data,error}=await window.db.rpc(merchantCode?"nexora_public_track_merchant_parcel":"nexora_public_track_purchase",{p_tracking_code:code});
    if(error)throw error;
    const record=merchantCode?(Array.isArray(data)?data[0]:data):data;
