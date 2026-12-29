@@ -2867,7 +2867,7 @@ async function nxJobsApply(job){
  alert("تم إرسال ترشحك. لا يرى صاحب العمل اسمك أو رقم هاتفك.");
 }
 
-const nxDeliveryStatus={new:"طلب جديد",under_review:"قيد المراجعة",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"تم التسليم",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة إلى المقر",returned:"تم استلام الطرد في المقر",rejected:"مرفوض",cancelled:"ملغي"};
+const nxDeliveryStatus={new:"طلب جديد",under_review:"قيد المراجعة",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",purchased:"تم شراء الغرض",in_transit:"الطرد في الطريق",delivery_reported:"أبلغ المندوب عن التسليم — بانتظار تأكيد الزبون",delivered:"تم تأكيد التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة إلى المقر",returned:"تم استلام الطرد في المقر",rejected:"مرفوض",cancelled:"ملغي"};
 const nxDeliveryEsc=v=>escapeHTML(v??"");
 function nxDeliveryCode(id){return "ORD-"+String(id||"").replace(/-/g,"").slice(0,8).toUpperCase()}
 function nxDeliveryStatusLabel(s){return nxDeliveryStatus[s]||s||"غير محدد"}
@@ -3927,7 +3927,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const card=document.createElement("div");card.className="nx-delivery-card";
    const isCancelled=a.status==="cancelled"||a.status==="reassigned";
    const isAwaiting=a.status==="assigned"&&o.status==="assigned";
-   const statusText=isCancelled?"تم إلغاء الإسناد":o.status==="delivery_reported"?"تم التسليم":nxDeliveryStatusLabel(o.status);
+   const statusText=isCancelled?"تم إلغاء الإسناد":nxDeliveryStatusLabel(o.status);
    card.innerHTML='<div class="nx-row"><strong>كود الطلب: '+nxDeliveryEsc(o.tracking_code||nxDeliveryCode(o.id))+'</strong><span class="nx-status">'+nxDeliveryEsc(statusText)+'</span></div>';
    if(isAwaiting){
     const actions=document.createElement("div");actions.className="nx-actions";
