@@ -1628,7 +1628,7 @@ async function renderJamendoMusic(box,onSelect=null){
  const status=document.createElement("div");status.className="nx-music-status";
  const results=document.createElement("div");results.className="nx-music-results";
  const admin=document.createElement("section");admin.className="nx-music-admin";
- const note=document.createElement("div");note.className="nx-music-note";note.textContent="تُحدّث الأغاني الجديدة تلقائياً من Jamendo عند فتح المكتبة. فيديوهات YouTube تُعرض من مصدرها الرسمي دون تنزيل الصوت. القرآن والأدعية يضيفهما المالك أو الموظف المفوّض إلى المكتبة.";
+ const note=document.createElement("div");note.className="nx-music-note";note.textContent="تُحدّث الأغاني الجديدة والرائجة تلقائياً عند فتح المكتبة. قائمة «رائج» مرتبة حسب شعبية Jamendo خلال الأسبوع مع أغنية واحدة لكل فنان؛ وهي لا تدّعي قياس ترندات TikTok أو YouTube. التشغيل والحفظ يخضعان لترخيص كل مقطع. فيديوهات YouTube تُعرض من مصدرها الرسمي دون تنزيل الصوت. القرآن والأدعية يضيفهما المالك أو الموظف المفوّض إلى المكتبة.";
  head.append(intro,search);categoryPanel.append(categoryHead,status,results);wrap.append(head,tabs,categoryPanel,note);box.append(wrap);
  categoryBack.onclick=()=>{categoryOpened=false;categoryPanel.classList.add("hidden");tabs.classList.remove("hidden");search.value="";};
  const NEXORA_MUSIC_OWNER_ID="3ec455f7-810c-42db-a51c-534393ba2856";
@@ -1658,7 +1658,9 @@ async function renderJamendoMusic(box,onSelect=null){
   localTracks=data||[];
  }
  async function searchJamendo(query){
-  const params=new URLSearchParams({client_id:clientId,format:"json",limit:"24",audioformat:"mp32",imagesize:"200",order:active==="new"?"releasedate_desc":"popularity_total"});
+  const chartOrder=active==="new"?"releasedate_desc":active==="trending"?"popularity_week":"popularity_week";
+   const params=new URLSearchParams({client_id:clientId,format:"json",limit:"30",audioformat:"mp32",imagesize:"200",order:chartOrder,include:"licenses,musicinfo,stats"});
+   if(active==="trending")params.set("groupby","artist_id");
   if(query)params.set("search",query);
   const response=await fetch("https://api.jamendo.com/v3.0/tracks/?"+params.toString());
   if(!response.ok)throw new Error("HTTP "+response.status);
@@ -1687,7 +1689,7 @@ async function renderJamendoMusic(box,onSelect=null){
    const tracks=await searchJamendo(q);
    const relevant=(active==="quran"||active==="duaa")?[]:active==="algerian"?tracks.filter(t=>/alger|rai|chaabi/i.test((t.name||"")+" "+(t.artist_name||"")+" "+(t.tags||""))):active==="arabic"?tracks.filter(t=>/arab|oriental|middle east/i.test((t.name||"")+" "+(t.artist_name||"")+" "+(t.tags||""))):tracks;
    relevant.forEach(t=>results.append(trackCard(t,false)));
-   status.textContent=(local.length+relevant.length)+" مقطعاً متاحاً"+(local.length?" من مكتبة NEXORA وJamendo.":" من Jamendo.");
+   status.textContent=(local.length+relevant.length)+" مقطعاً متاحاً"+(active==="trending"?" · ترتيب الرائج هذا الأسبوع من Jamendo.":active==="new"?" · أحدث الإصدارات من Jamendo.":(local.length?" من مكتبة NEXORA وJamendo.":" من Jamendo."));
    if(!local.length&&!relevant.length)status.textContent="لم نعثر على مقاطع. جرّب بحثاً آخر.";
   }catch(e){status.textContent=local.length?"تعذر تحميل Jamendo؛ تظهر مقاطع NEXORA فقط.":"تعذر تحميل المكتبة: "+e.message}
  }
