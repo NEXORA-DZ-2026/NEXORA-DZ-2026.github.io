@@ -2000,7 +2000,7 @@ async function openVideoReelViewer(post){
  related.addEventListener("scroll",()=>{const slides=[...related.querySelectorAll(".nx-related-video-slide")];const active=slides.findIndex(s=>s.getBoundingClientRect().top>=-window.innerHeight*.45&&s.getBoundingClientRect().top<window.innerHeight*.45);slides.forEach((s,i)=>{const v=s.querySelector("video");if(!v)return;if(i===active){v.play().catch(()=>{})}else v.pause()});if(active>=0){const id=slides[active].dataset.postId;if(id&&id!==lastActiveSlideId&&slidePosts.has(id)){lastActiveSlideId=id;activePost=slidePosts.get(id);caption.textContent=(activePost.user_id===currentUser.id?safeName():"عضو في NEXORA")+(activePost.content?"\\n"+activePost.content:"");refreshSaved()}}},{passive:true});
  viewer.style.cssText+=";flex-direction:column;align-items:stretch;justify-content:flex-start";
  actions.style.bottom="calc(100px + env(safe-area-inset-bottom))";caption.style.bottom="calc(82px + env(safe-area-inset-bottom))";commentInput.style.bottom="calc(12px + env(safe-area-inset-bottom))";
- viewer.append(related,top,actions,caption,commentInput);document.body.append(viewer);document.addEventListener("keydown",onKey);
+ viewer.append(related,top,actions,caption,commentInput);document.body.append(viewer);refreshSaved();document.addEventListener("keydown",onKey);
  try{
   const {data:more,error:moreError}=await db.from("posts").select("id,user_id,content,media_url,media_type,created_at").eq("media_type","video").neq("id",post.id).order("created_at",{ascending:false}).limit(12);
   if(!moreError&&more?.length){
