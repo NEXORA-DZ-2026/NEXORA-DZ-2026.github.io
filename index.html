@@ -1625,7 +1625,7 @@ async function openNexoraExternalNewsComments(item){
  await refresh();
 }
 async function renderNexoraNewsItem(item,list){
- const card=document.createElement("article");card.className="card post-card";
+ const card=document.createElement("article");card.className="card post-card";card.dataset.externalNewsId=item.id;
  const head=document.createElement("div");head.className="post-head";
  const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";
  const info=document.createElement("div"),name=document.createElement("strong"),date=document.createElement("div");
@@ -2268,6 +2268,11 @@ async function renderNotifications(box){
    if(n.type==="page_created"){
     if(!n.target_page_id){alert("الصفحة لم تعد متاحة.");return}
     showPage("pages");setTimeout(()=>openPublicPage(n.target_page_id),120);return;
+   }
+   if(n.target_external_news_id){
+    showPage("home");await loadPosts();
+    setTimeout(()=>{const target=Array.from(document.querySelectorAll("[data-external-news-id]")).find(x=>x.dataset.externalNewsId===n.target_external_news_id);if(target)target.scrollIntoView({behavior:"smooth",block:"center"});else alert("المادة لم تعد منشورة في الموجز.");},180);
+    return;
    }
    if(!n.target_post_id){alert("هذا الإشعار قديم أو لا يحتوي على رابط للمنشور.");return}
    const {data:post,error:postError}=await db.from("posts").select("*").eq("id",n.target_post_id).maybeSingle();
