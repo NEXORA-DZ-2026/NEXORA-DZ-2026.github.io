@@ -6264,8 +6264,14 @@ window.nexoraRefreshHome=async function(){
    if(!tracking||event.touches.length!==1)return;
    const delta=event.touches[0].clientY-startY;
    if(delta<0){tracking=false;startTarget=null;return}
-   // Wait for release; never refresh midway through the user's pull.
-   if(startTarget&&getScrollTopFor(startTarget).top>4){tracking=false;startTarget=null}
+   if(startTarget&&getScrollTopFor(startTarget).top>4){tracking=false;startTarget=null;return}
+   // Start refreshing as soon as the pull threshold is reached; do not wait for touchend.
+   if(delta>=76){
+     tracking=false;
+     const target=startTarget;
+     startTarget=null;
+     if(target&&getScrollTopFor(target).top<=4)refreshCurrentPage();
+   }
  },{passive:true,capture:true});
  document.addEventListener("touchcancel",()=>{tracking=false;startTarget=null},{passive:true,capture:true});
  document.addEventListener("touchend",event=>{
