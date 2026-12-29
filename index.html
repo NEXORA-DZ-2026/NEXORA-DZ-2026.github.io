@@ -2095,7 +2095,7 @@ async function renderNexoraAdPricingSettings(host){
  if(!nexoraIsOwner())return;
  const labels={business:"نشاط تجاري",brand:"علامة تجارية",product:"منتج",page:"صفحة",post:"منشور",song:"أغنية",video:"فيديو",account:"حساب"};
  const panel=document.createElement("section");panel.className="card";
- panel.innerHTML='<div class="section-title">💰 تحديد أسعار الترويج</div><p class="muted">حدد سعر اليوم الواحد لكل نوع بالدينار الجزائري، ثم فعّل الأنواع التي تريد استقبال طلباتها. الإجمالي يحسب تلقائياً حسب المدة، ويعاد احتسابه داخل قاعدة البيانات عند إرسال الطلب.</p><div id="nxAdPricingRows"></div><button type="button" class="primary" id="nxAdPricingSave">حفظ الأسعار</button><div id="nxAdPricingStatus" class="message" role="status" aria-live="polite">جارٍ تحميل الأسعار...</div>';
+ panel.innerHTML='<div class="section-title">🔐 خانة المالك الخاصة — أسعار الترويج</div><p class="muted">هذه الإعدادات لا تظهر إلا لمالك NEXORA. يمكنك تغيير سعر اليوم لأي نوع، أو إيقاف استقبال طلباته، ثم حفظ التغييرات. السعر الإجمالي يحسب تلقائياً حسب المدة ويُراجع داخل قاعدة البيانات عند إرسال الطلب.</p><div id="nxAdPricingRows"></div><button type="button" class="primary" id="nxAdPricingSave">حفظ الأسعار</button><div id="nxAdPricingStatus" class="message" role="status" aria-live="polite">جارٍ تحميل الأسعار...</div>';
  host.append(panel);
  const rowsBox=panel.querySelector("#nxAdPricingRows"),status=panel.querySelector("#nxAdPricingStatus"),save=panel.querySelector("#nxAdPricingSave");
  const {data,error}=await db.from("nexora_ad_pricing").select("*").order("campaign_type");
