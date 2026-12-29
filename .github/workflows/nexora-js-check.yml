@@ -61,12 +61,12 @@ jobs:
           import re
           files = [Path("index.html"), Path("sw.js"), Path("manifest.json")]
           patterns = {
-              "Supabase secret key": re.compile(r"\\bsb_secret_[A-Za-z0-9_-]{10,}"),
-              "service-role assignment": re.compile(r"service_role\\s*[\"']?\\s*[:=]\\s*[\"'][^\\s\"']{12,}", re.I),
+              "Supabase secret key": re.compile(r"\bsb_secret_[A-Za-z0-9_-]{10,}"),
+              "service-role assignment": re.compile(r"service_role\s*[\"']?\s*[:=]\s*[\"'][^\s\"']{12,}", re.I),
               "private key block": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
-              "GitHub personal token": re.compile(r"\\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,}"),
-              "AWS access key": re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
-              "Slack token": re.compile(r"\\bxox[baprs]-[A-Za-z0-9-]{15,}"),
+              "GitHub personal token": re.compile(r"\b(?:ghp|github_pat)_[A-Za-z0-9_]{20,}"),
+              "AWS access key": re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+              "Slack token": re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{15,}"),
           }
           findings = []
           for path in files:
@@ -75,7 +75,7 @@ jobs:
                   if pattern.search(source):
                       findings.append(f"{path}: {label}")
           if findings:
-              raise SystemExit("Potential secret material detected:\\n" + "\\n".join(findings))
+              raise SystemExit("Potential secret material detected:\n" + "\n".join(findings))
           print("No common private-key or secret-token patterns found in frontend files.")
           PY
       - name: Delivery workflow smoke checks
