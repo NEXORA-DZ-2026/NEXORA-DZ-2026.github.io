@@ -128,6 +128,8 @@ jobs:
               "partial customer orders close through the authorized RPC": 'db.rpc("nexora_customer_cancel_delivery_order"' in order_form and 'db.from("nexora_delivery_orders").delete()' not in order_form,
               "failed order submissions track uploaded-photo cleanup": "uploadedPhotoPath" in order_form,
               "internal order references do not imitate public tracking codes": 'function nxDeliveryCode(id){return "ORD-"' in source,
+              "purchase status has a clear customer-facing label": 'purchased:"تم شراء الغرض"' in source,
+              "delivery report is distinct from final confirmation": 'delivery_reported:"أبلغ المندوب عن التسليم — بانتظار تأكيد الزبون"' in source,
           }
           failed = [name for name, passed in checks.items() if not passed]
           for name, passed in checks.items():
