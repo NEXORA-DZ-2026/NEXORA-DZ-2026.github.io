@@ -5788,6 +5788,7 @@ window.nexoraRefreshHome=async function(){
      const x=card("طلب "+(o.tracking_code||o.id.slice(0,8)),(statuses[o.status]||o.status)+" · "+new Date(o.created_at).toLocaleString("ar-DZ"));
      x.append(field("العميل",d?.customer_name||o.customer_id),field("الهاتف",d?.customer_phone),field("نوع الخدمة",o.service_type),field("المحتوى",d?.item_description),field("من",d?.pickup_address),field("إلى",d?.delivery_address||[d?.recipient_wilaya,d?.recipient_municipality,d?.recipient_address].filter(Boolean).join("، ")),field("المبلغ",o.price),field("المندوب الحالي",co?.full_name||"غير معيّن"));
      const s=select(statuses,o.status);const save=button("حفظ حالة الطلب",async()=>{save.disabled=true;const r=await db.from("nexora_delivery_orders").update({status:s.value,updated_at:new Date().toISOString()}).eq("id",o.id).select("id").maybeSingle();save.disabled=false;if(r.error||!r.data){alert("تعذر تحديث الطلب: "+(r.error?.message||"لم يتم تحديث أي سجل"));return}await load()});x.append(s,save);
+     const online=cache.couriers.filter(v=>v.status==="active"&&v.is_online);if(["accepted","assigned"].includes(o.status)&&online.length){const cs=select(Object.fromEntries(online.map(v=>[v.id,v.full_name+" · "+v.phone])),as?.courier_id||online[0].id);const assign=button("إسناد الطلب للمندوب",async()=>{assign.disabled=true;const r=await db.rpc("nexora_assign_delivery_courier",{p_order_id:o.id,p_courier_id:cs.value});assign.disabled=false;if(r.error){alert("تعذر إسناد الطلب: "+r.error.message);return}alert("تم إسناد الطلب وإرسال إشعار للمندوب.");await load()});x.append(cs,assign)}else if(["accepted","assigned"].includes(o.status)){x.append(field("الإسناد","لا يوجد مندوب نشط ومتصل حالياً"))}
      body.append(x);
     });
     if(cache.errors.details){const n=document.createElement("p");n.className="nx-owner-note";n.textContent="ملاحظة: تعذر جلب تفاصيل بعض الطلبات: "+cache.errors.details.message;body.append(n)}
@@ -5799,13 +5800,10 @@ window.nexoraRefreshHome=async function(){
      const save=button("حفظ قرار الطلب",async()=>{
       if(!owner())return;save.disabled=true;
       if(s.value==="approved"){
-       const exists=cache.couriers.find(c=>c.application_id===a.id||c.user_id===a.user_id);
-       if(!exists){
-        const cr=await db.from("nexora_delivery_couriers").insert({application_id:a.id,user_id:a.user_id,full_name:a.full_name,phone:a.phone,gender:a.gender,wilaya:a.wilaya,municipality:a.municipality,address:a.address,transport_type:a.transport_type,has_transport:a.has_transport,status:"active",approved_by:currentUser.id}).select("id").maybeSingle();
-        if(cr.error){save.disabled=false;alert("تعذرت إضافة المندوب المعتمد: "+cr.error.message);return}
-       }
+       const cr=await db.rpc("nexora_approve_courier_application",{p_application_id:a.id});
+       save.disabled=false;if(cr.error){alert("تعذر اعتماد طلب المندوب: "+cr.error.message);return}await load();return;
       }
-      const r=await db.from("nexora_delivery_applications").update({status:s.value,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",a.id).select("id").maybeSingle();
+      const r=await db.from("nexora_delivery_applications").update({status:s.value,reviewed_by:currentUser.id,reviewed_at:new Date().toISOString()}).eq("id",a.id).eq("status","pending").select("id").maybeSingle();
       save.disabled=false;if(r.error||!r.data){alert("تعذر حفظ قرار الطلب: "+(r.error?.message||"لم يتم تحديث أي سجل"));return}await load();
      });
      x.append(s,save);body.append(x);
