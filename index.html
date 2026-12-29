@@ -1864,7 +1864,8 @@ async function loadProfileFriends(){const box=el("profileFriends");if(!box||!cur
 el("toggleProfileEditor").onclick=()=>el("profileEditor").classList.toggle("hidden");
 el("profileAddStory").onclick=()=>openStoryComposer();
 el("profileComposerButton").onclick=()=>{showPage("home");setTimeout(()=>el("openPostComposer").click(),0)};
-document.querySelectorAll("[data-profile-tab]").forEach(btn=>btn.onclick=()=>{document.querySelectorAll("[data-profile-tab]").forEach(x=>x.classList.toggle("active",x===btn));const mode=btn.dataset.profileTab;document.querySelectorAll("#profilePosts .post-card").forEach(card=>{const media=card.querySelector(".post-media");card.classList.toggle("hidden",mode==="photos"?!media||media.tagName!=="IMG":mode==="reels"?!media||const coverInput=el("coverFile");
+document.querySelectorAll("[data-profile-tab]").forEach(btn=>btn.onclick=()=>{document.querySelectorAll("[data-profile-tab]").forEach(x=>x.classList.toggle("active",x===btn));const mode=btn.dataset.profileTab;document.querySelectorAll("#profilePosts .post-card").forEach(card=>{const media=card.querySelector(".post-media");const isPhoto=!!media&&media.tagName==="IMG";const isVideo=!!media&&media.tagName==="VIDEO";card.classList.toggle("hidden",mode==="photos"?!isPhoto:mode==="reels"?!isVideo:false)})});
+const coverInput=el("coverFile");
 const coverPickerBtn=el("coverPickerBtn");
 if(coverInput&&coverPickerBtn){
   coverPickerBtn.addEventListener("click",()=>{
