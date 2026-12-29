@@ -6029,13 +6029,13 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
 
  async function renderOwnerMembers(panel){
   if(!owner())return;
-  panel.innerHTML='<h3>👥 إدارة الأعضاء</h3><p class="nx-owner-note">دليل الأعضاء يعرض بيانات الملف الشخصي المتاحة وفق سياسات قاعدة البيانات. لا يعرض البريد أو الهاتف ولا يغيّر حسابات الدخول.</p><input id="nxOwnerMemberSearch" class="field" placeholder="ابحث بالاسم أو اسم المستخدم أو الدولة"><div id="nxOwnerMemberList" class="nx-owner-note">جارٍ تحميل الأعضاء...</div><button type="button" id="nxOwnerMemberRefresh">↻ تحديث القائمة</button>';
+  panel.innerHTML='<h3>👥 إدارة الأعضاء المؤكدين</h3><p class="nx-owner-note">تعرض هذه القائمة الحسابات التي أكدت البريد الإلكتروني أو رقم الهاتف فقط. الحسابات غير المؤكدة لا تدخل ضمن العدد.</p><input id="nxOwnerMemberSearch" class="field" placeholder="ابحث بالاسم أو اسم المستخدم أو الدولة"><div id="nxOwnerMemberList" class="nx-owner-note">جارٍ تحميل الأعضاء...</div><button type="button" id="nxOwnerMemberRefresh">↻ تحديث القائمة</button>';
   const list=el("nxOwnerMemberList"),search=el("nxOwnerMemberSearch");
   let rows=[];
   async function load(){
    list.textContent="جارٍ تحميل الأعضاء...";
-   const q=await db.from("profiles").select("id,display_name,username,avatar_url,country,created_at").order("created_at",{ascending:false}).limit(250);
-   if(q.error){list.textContent="تعذر تحميل الأعضاء حسب صلاحيات القراءة: "+q.error.message;return}
+   const q=await db.rpc("nexora_owner_verified_members");
+   if(q.error){list.textContent="تعذر تحميل قائمة الحسابات المؤكدة: "+q.error.message;return}
    rows=q.data||[];paint();
   }
   function paint(){
@@ -6043,12 +6043,12 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
    const term=(search.value||"").trim().toLocaleLowerCase();
    const filtered=rows.filter(x=>[x.display_name,x.username,x.country].some(v=>String(v||"").toLocaleLowerCase().includes(term)));
    list.innerHTML="";
-   const count=document.createElement("p");count.textContent="الأعضاء الظاهرون: "+filtered.length+" من "+rows.length+" (حد العرض 250 حساباً)";list.append(count);
+   const count=document.createElement("p");count.textContent="الحسابات المؤكدة الظاهرة: "+filtered.length+" من "+rows.length+" (حد العرض 500 حساباً)";list.append(count);
    if(!filtered.length){const p=document.createElement("p");p.textContent="لا توجد نتائج مطابقة.";list.append(p);return}
    filtered.forEach(x=>{
     const card=document.createElement("article");card.className="nx-owner-inner";card.style.margin="8px 0";
     const name=document.createElement("strong");name.textContent=x.display_name||"عضو بدون اسم";
-    const meta=document.createElement("p");meta.className="nx-owner-note";meta.textContent="@"+(x.username||"—")+" · "+(x.country||"الدولة غير محددة")+" · انضم: "+(x.created_at?new Date(x.created_at).toLocaleDateString("ar-DZ"):"—");
+    const meta=document.createElement("p");meta.className="nx-owner-note";meta.textContent="@"+(x.username||"—")+" · "+(x.country||"الدولة غير محددة")+" · تأكد في: "+(x.verified_at?new Date(x.verified_at).toLocaleDateString("ar-DZ"):"—");
     const id=document.createElement("small");id.className="nx-owner-note";id.textContent="معرّف الحساب: "+x.id;
     card.append(name,meta,id);list.append(card);
    });
