@@ -6263,7 +6263,14 @@ window.nexoraRefreshHome=async function(){
    const pageToRestore=activePage||"home";
    if(flash){flash.classList.remove("is-flashing");void flash.offsetWidth;flash.classList.add("is-flashing")}
    try{
-     if(pageToRestore==="home")await window.nexoraRefreshHome();
+     if(pageToRestore==="home"){
+       // A pull-to-refresh should return the feed to its newest item, not leave
+       // the user parked on the same post/video after the list is refreshed.
+       document.querySelectorAll("#homePage video, #postsList video").forEach(media=>{try{media.pause();media.currentTime=0;}catch(e){}});
+       window.scrollTo({top:0,left:0,behavior:"instant"});
+       await window.nexoraRefreshHome();
+       requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
+     }
      else if(pageToRestore==="profile")await Promise.allSettled([loadProfile(),loadStats(),loadProfilePosts(),loadProfileFriends()]);
      else if(pageToRestore==="privacy")await loadProfile();
      else if(pageToRestore==="settings")await Promise.allSettled([loadProfileVisibilitySettings(),renderOwnerUserStats()]);
