@@ -2030,13 +2030,20 @@ async function renderJamendoMusic(box,onSelect=null){
 const NEXORA_OWNER_ID="3ec455f7-810c-42db-a51c-534393ba2856";
 function nexoraIsOwner(){return currentUser?.id===NEXORA_OWNER_ID}
 async function renderNexoraAds(box){
- box.innerHTML='<div class="card"><div class="section-title">📢 أعلن معنا في NEXORA</div><p class="muted">روّج لنشاطك التجاري أو شركتك أو علامتك أو منتجك أو صفحتك أو منشورك أو أغنيتك أو فيديوهاتك. كل طلب يمر بمراجعة الإدارة وتأكيد الدفع قبل تشغيل الحملة.</p><div class="section-title" style="font-size:16px">إنشاء طلب ترويج</div><form id="nxAdForm"><select id="nxAdType" class="field" required><option value="business">إعلان نشاط تجاري / شركة / محل</option><option value="brand">إعلان ماركة / علامة تجارية</option><option value="product">إعلان منتج</option><option value="page">ترويج صفحة</option><option value="post">ترويج منشور</option><option value="song">ترويج أغنية</option><option value="video">ترويج فيديو</option></select><input id="nxAdTitle" class="field" maxlength="100" placeholder="عنوان الحملة أو اسم النشاط" required><textarea id="nxAdDescription" class="field" maxlength="1000" placeholder="وصف الإعلان وما الذي تريد الترويج له"></textarea><label class="muted" for="nxAdFile">رفع صورة أو فيديو أو ملف صوتي (حتى 50 ميغابايت)</label><input id="nxAdFile" class="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav"><input id="nxAdCreative" class="field" type="url" placeholder="أو رابط مادة الإعلان (اختياري)"><input id="nxAdTarget" class="field" type="url" placeholder="رابط الصفحة أو الموقع للزيارة (اختياري)"><label class="muted" for="nxAdAudience">الجمهور المستهدف</label><select id="nxAdAudience" class="field" required><option value="all">جميع أعضاء NEXORA</option><option value="location">جمهور بلد محدد</option></select><input id="nxAdAudienceLocation" class="field hidden" maxlength="100" placeholder="اكتب اسم البلد المستهدف"><input id="nxAdBudget" class="field" type="number" min="100" max="100000000" step="50" placeholder="ميزانية الترويج بالدينار الجزائري" required><input id="nxAdDays" class="field" type="number" min="1" max="90" value="7" placeholder="مدة الحملة بالأيام" required><select id="nxAdPayment" class="field" required><option value="">اختر طريقة الدفع</option><option value="edahabia">البطاقة الذهبية</option><option value="baridimob">BaridiMob</option></select><input id="nxAdReference" class="field" maxlength="120" placeholder="رقم العملية أو مرجع التحويل (إن وجد)"><p class="muted">إرسال الطلب لا يعني تأكيد الدفع. لا ترفع بيانات البطاقة أو كلمة المرور أو رمز OTP. ستؤكد الإدارة وصول المبلغ فعلياً قبل تشغيل الحملة.</p><button class="primary" id="nxAdSubmit" type="submit">إرسال طلب الترويج</button><div id="nxAdMessage" class="message" role="status" aria-live="polite"></div></form></div><div class="card"><div class="section-title">طلباتي وحملاتي الإعلانية</div><div id="nxMyAds" class="empty">جارٍ تحميل حملاتك...</div></div><div id="nxAdAdmin" class="card '+(nexoraIsOwner()?"":"hidden")+'"></div>';
- const form=el("nxAdForm"),audience=el("nxAdAudience"),audienceLocation=el("nxAdAudienceLocation");
+ box.innerHTML='<div class="card"><div class="section-title">📢 أعلن معنا في NEXORA</div><p class="muted">روّج لنشاطك التجاري أو شركتك أو علامتك أو منتجك أو صفحتك أو منشورك أو أغنيتك أو فيديوهاتك. كل طلب يمر بمراجعة الإدارة وتأكيد الدفع قبل تشغيل الحملة.</p><div class="section-title" style="font-size:16px">إنشاء طلب ترويج</div><form id="nxAdForm"><select id="nxAdType" class="field" required><option value="business">إعلان نشاط تجاري / شركة / محل</option><option value="brand">إعلان ماركة / علامة تجارية</option><option value="product">إعلان منتج</option><option value="page">ترويج صفحة</option><option value="post">ترويج منشور</option><option value="song">ترويج أغنية</option><option value="video">ترويج فيديو</option><option value="account">ترويج حساب</option></select><input id="nxAdTitle" class="field" maxlength="100" placeholder="عنوان الحملة أو اسم النشاط" required><textarea id="nxAdDescription" class="field" maxlength="1000" placeholder="وصف الإعلان وما الذي تريد الترويج له"></textarea><label class="muted" for="nxAdFile">رفع صورة أو فيديو أو ملف صوتي (حتى 50 ميغابايت)</label><input id="nxAdFile" class="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav"><input id="nxAdCreative" class="field" type="url" placeholder="أو رابط مادة الإعلان (اختياري)"><input id="nxAdTarget" class="field" type="url" placeholder="رابط الصفحة أو الموقع للزيارة (اختياري)"><label class="muted" for="nxAdAudience">الجمهور المستهدف</label><select id="nxAdAudience" class="field" required><option value="all">جميع أعضاء NEXORA</option><option value="location">جمهور بلد محدد</option></select><input id="nxAdAudienceLocation" class="field hidden" maxlength="100" placeholder="اكتب اسم البلد المستهدف"><div id="nxAdPricePreview" class="message" role="status" aria-live="polite">جارٍ تحميل الأسعار...</div><input id="nxAdDays" class="field" type="number" min="1" max="90" value="7" placeholder="مدة الحملة بالأيام" required><select id="nxAdPayment" class="field" required><option value="">اختر طريقة الدفع</option><option value="edahabia">البطاقة الذهبية</option><option value="baridimob">BaridiMob</option></select><input id="nxAdReference" class="field" maxlength="120" placeholder="رقم العملية أو مرجع التحويل (إن وجد)"><p class="muted">إرسال الطلب لا يعني تأكيد الدفع. لا ترفع بيانات البطاقة أو كلمة المرور أو رمز OTP. ستؤكد الإدارة وصول المبلغ فعلياً قبل تشغيل الحملة.</p><button class="primary" id="nxAdSubmit" type="submit">إرسال طلب الترويج</button><div id="nxAdMessage" class="message" role="status" aria-live="polite"></div></form></div><div class="card"><div class="section-title">طلباتي وحملاتي الإعلانية</div><div id="nxMyAds" class="empty">جارٍ تحميل حملاتك...</div></div><div id="nxAdAdmin" class="card '+(nexoraIsOwner()?"":"hidden")+'"></div>';
+ const form=el("nxAdForm"),audience=el("nxAdAudience"),audienceLocation=el("nxAdAudienceLocation"),typeSelect=el("nxAdType"),daysInput=el("nxAdDays"),pricePreview=el("nxAdPricePreview");
+ const typeLabels={business:"نشاط تجاري",brand:"علامة تجارية",product:"منتج",page:"صفحة",post:"منشور",song:"أغنية",video:"فيديو",account:"حساب"};
+ const {data:pricingRows, error:pricingError}=await db.from("nexora_ad_pricing").select("campaign_type,price_per_day_dzd,enabled");
+ const pricingMap=new Map((pricingRows||[]).map(p=>[p.campaign_type,p]));
+ const updatePricePreview=()=>{const p=pricingMap.get(typeSelect.value),days=Number(daysInput.value);if(pricingError){pricePreview.textContent="تعذر تحميل الأسعار حالياً. حاول لاحقاً.";return}if(!p||!p.enabled||Number(p.price_per_day_dzd)<=0){pricePreview.textContent="سعر هذا النوع لم يُحدد بعد أو أن الترويج متوقف مؤقتاً.";return}if(!Number.isInteger(days)||days<1||days>90){pricePreview.textContent="اختر مدة بين يوم و90 يوماً لعرض السعر.";return}pricePreview.textContent="سعر اليوم: "+Number(p.price_per_day_dzd).toLocaleString("ar")+" دج · المدة: "+days+" يوم · الإجمالي: "+(Number(p.price_per_day_dzd)*days).toLocaleString("ar")+" دج"};
+ typeSelect.onchange=updatePricePreview;daysInput.oninput=updatePricePreview;updatePricePreview();
  audience.onchange=()=>{audienceLocation.classList.toggle("hidden",audience.value!=="location");audienceLocation.required=audience.value==="location"};
  form.onsubmit=async e=>{
   e.preventDefault();const btn=el("nxAdSubmit"),msg=el("nxAdMessage"),file=el("nxAdFile").files[0];
-  const budget=Number(el("nxAdBudget").value),days=Number(el("nxAdDays").value),aud=audience.value,loc=audienceLocation.value.trim();
-  if(!Number.isFinite(budget)||budget<100||!Number.isInteger(days)||days<1||days>90){msg.textContent="تحقق من الميزانية والمدة.";return}
+  const days=Number(el("nxAdDays").value),aud=audience.value,loc=audienceLocation.value.trim(),selectedPrice=pricingMap.get(typeSelect.value);
+  if(pricingError||!selectedPrice||!selectedPrice.enabled||Number(selectedPrice.price_per_day_dzd)<=0){msg.textContent="هذا النوع غير متاح للترويج حالياً.";return}
+  if(!Number.isInteger(days)||days<1||days>90){msg.textContent="اختر مدة بين يوم و90 يوماً.";return}
+  const budget=Number(selectedPrice.price_per_day_dzd)*days;
   if(aud==="location"&&!loc){msg.textContent="اكتب الولاية أو المنطقة المستهدفة.";return}
   if(file&&(file.size>52428800||!/^image\/(jpeg|png|webp|gif)$|^video\/(mp4|webm)$|^audio\/(mpeg|mp4|ogg|wav)$/.test(file.type))){msg.textContent="نوع الملف غير مدعوم أو يتجاوز 50 ميغابايت.";return}
   btn.disabled=true;msg.textContent=file?"جارٍ رفع مادة الإعلان ثم إرسال الطلب...":"جارٍ إرسال الطلب...";
@@ -2055,7 +2062,7 @@ async function renderNexoraAds(box){
   btn.disabled=false;
   if(error){if(creativePath)await db.storage.from("nexora-ad-creatives").remove([creativePath]);msg.textContent="تعذر إرسال الطلب: "+error.message;return}
   msg.textContent="تم إرسال طلبك بنجاح. يمكنك متابعة حالته من قسم طلباتي أدناه.";
-  form.reset();el("nxAdDays").value="7";audienceLocation.classList.add("hidden");audienceLocation.required=false;await loadNexoraAdLists();
+  form.reset();el("nxAdDays").value="7";audienceLocation.classList.add("hidden");audienceLocation.required=false;updatePricePreview();await loadNexoraAdLists();
  };
  await loadNexoraAdLists();
 }
@@ -2076,6 +2083,38 @@ async function loadNexoraAdLists(){
   mine.append(card);
  }
  if(nexoraIsOwner())await renderNexoraAdAdmin();
+}
+async function renderNexoraAdPricingSettings(host){
+ if(!nexoraIsOwner())return;
+ const labels={business:"نشاط تجاري",brand:"علامة تجارية",product:"منتج",page:"صفحة",post:"منشور",song:"أغنية",video:"فيديو",account:"حساب"};
+ const panel=document.createElement("section");panel.className="card";
+ panel.innerHTML='<div class="section-title">💰 تحديد أسعار الترويج</div><p class="muted">حدد سعر اليوم الواحد لكل نوع بالدينار الجزائري، ثم فعّل الأنواع التي تريد استقبال طلباتها. الإجمالي يحسب تلقائياً حسب المدة، ويعاد احتسابه داخل قاعدة البيانات عند إرسال الطلب.</p><div id="nxAdPricingRows"></div><button type="button" class="primary" id="nxAdPricingSave">حفظ الأسعار</button><div id="nxAdPricingStatus" class="message" role="status" aria-live="polite">جارٍ تحميل الأسعار...</div>';
+ host.append(panel);
+ const rowsBox=panel.querySelector("#nxAdPricingRows"),status=panel.querySelector("#nxAdPricingStatus"),save=panel.querySelector("#nxAdPricingSave");
+ const {data,error}=await db.from("nexora_ad_pricing").select("*").order("campaign_type");
+ if(error){status.textContent="تعذر تحميل الأسعار: "+error.message;return}
+ const map=new Map((data||[]).map(x=>[x.campaign_type,x]));
+ const controls=[];
+ for(const [type,label] of Object.entries(labels)){
+  const row=document.createElement("div");row.className="card";
+  const heading=document.createElement("strong");heading.textContent=label;
+  const price=document.createElement("input");price.className="field";price.type="number";price.min="0";price.step="1";price.inputMode="numeric";price.placeholder="سعر اليوم بالدينار";
+  const activeLabel=document.createElement("label");activeLabel.style.display="flex";activeLabel.style.gap="8px";activeLabel.style.alignItems="center";
+  const enabled=document.createElement("input");enabled.type="checkbox";
+  const activeText=document.createElement("span");activeText.textContent="تفعيل استقبال طلبات هذا النوع";
+  activeLabel.append(enabled,activeText);row.append(heading,price,activeLabel);rowsBox.append(row);
+  const current=map.get(type);price.value=Number(current?.price_per_day_dzd||0);enabled.checked=!!current?.enabled;
+  controls.push({campaign_type:type,price,enabled});
+ }
+ save.onclick=async()=>{
+  const payload=[];
+  for(const c of controls){const amount=Number(c.price.value);if(!Number.isSafeInteger(amount)||amount<0){status.textContent="أدخل أسعاراً صحيحة بالأعداد الصحيحة.";return}if(c.enabled.checked&&amount<=0){status.textContent="لا يمكن تفعيل نوع دون تحديد سعر أكبر من صفر.";return}payload.push({campaign_type:c.campaign_type,price_per_day_dzd:amount,enabled:c.enabled.checked,updated_at:new Date().toISOString()})}
+  save.disabled=true;status.textContent="جارٍ حفظ الأسعار...";
+  const {error:saveError}=await db.from("nexora_ad_pricing").upsert(payload,{onConflict:"campaign_type"});
+  save.disabled=false;
+  if(saveError){status.textContent="تعذر حفظ الأسعار: "+saveError.message;return}
+  status.textContent="تم حفظ الأسعار وتحديثها. ستظهر الأسعار الجديدة للأعضاء عند فتح قسم الترويج.";
+ };
 }
 async function renderNexoraAdNetworkSettings(host){
  if(!nexoraIsOwner())return;
@@ -2103,6 +2142,7 @@ async function renderNexoraAdAdmin(){
  host.innerHTML='<div class="section-title">📁 إدارة طلبات الترويج — مجلدات المالك الخاصة</div><div class="muted">كل طلب جديد يُحفظ تلقائياً في قاعدة البيانات ويظهر هنا كبطاقة داخل مجلده المناسب. هذه الملفات لا تظهر إلا للمالك.</div><div id="nxAdAdminFolders" class="empty">جارٍ تحميل الطلبات...</div>';
  const folders=el("nxAdAdminFolders");
  await renderNexoraOwnerPrivateList(host);
+ await renderNexoraAdPricingSettings(host);
  await renderNexoraAdNetworkSettings(host);
  const {data,error}=await db.from("nexora_ad_campaigns").select("*").order("created_at",{ascending:false}).limit(500);
  if(error){folders.textContent="تعذر تحميل الطلبات: "+error.message;return}
