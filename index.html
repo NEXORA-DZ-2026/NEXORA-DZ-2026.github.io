@@ -5617,29 +5617,57 @@ window.nexoraRefreshHome=async function(){
    await Promise.allSettled([loadStories(),loadPosts({silent:true})]);
    if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
  };
- function pageIsAtTop(){return Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0)<=3}
+ function getScrollTopFor(target){
+   let node=target&&target.nodeType===1?target:target&&target.parentElement;
+   while(node&&node!==document.body&&node!==document.documentElement){
+     const style=getComputedStyle(node);
+     const scrollable=/(auto|scroll|overlay)/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+2;
+     if(scrollable)return {top:node.scrollTop,element:node};
+     node=node.parentElement;
+   }
+   const root=document.scrollingElement||document.documentElement;
+   return {top:Math.max(window.scrollY||0,root.scrollTop||0,document.body.scrollTop||0),element:root};
+ }
  function canStart(target){
-   return !!app&&!app.classList.contains("hidden")&&!!currentUser&&pageIsAtTop()&&target&&target.closest&&!target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,video");
+   if(!app||app.classList.contains("hidden")||!currentUser||!target||!target.closest)return false;
+   if(target.closest("input,textarea,select,button,a,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,video"))return false;
+   return getScrollTopFor(target).top<=4;
  }
  async function refreshCurrentPage(){
    if(refreshing)return;
    refreshing=true;
    if(flash){flash.classList.remove("is-flashing");void flash.offsetWidth;flash.classList.add("is-flashing")}
-   try{if(activePage==="home"){await window.nexoraRefreshHome()}else{document.dispatchEvent(new CustomEvent("nexora:refresh-section",{detail:{page:activePage}}));}}
-   catch(error){console.error("NEXORA quiet refresh:",error)}
-   finally{setTimeout(()=>{if(flash)flash.classList.remove("is-flashing");refreshing=false},260)}
+   try{
+     if(activePage==="home"&&typeof window.nexoraRefreshHome==="function"){
+       await window.nexoraRefreshHome();
+     }else{
+       const event=new CustomEvent("nexora:refresh-section",{detail:{page:activePage},cancelable:true});
+       const handled=!document.dispatchEvent(event);
+       if(!handled)window.location.reload();
+     }
+   }catch(error){console.error("NEXORA pull-to-refresh:",error);window.location.reload()}
+   finally{setTimeout(()=>{if(flash)flash.classList.remove("is-flashing");refreshing=false},700)}
  }
  document.addEventListener("touchstart",event=>{
    if(event.touches.length!==1||!canStart(event.target)){tracking=false;return}
-   startY=event.touches[0].clientY;tracking=true;
+   startY=event.touches[0].clientY;
+   tracking=true;
  },{passive:true});
- document.addEventListener("touchmove",event=>{if(!tracking||event.touches.length!==1)return;if(event.touches[0].clientY<startY)tracking=false},{passive:true});
+ document.addEventListener("touchmove",event=>{
+   if(!tracking||event.touches.length!==1)return;
+   const delta=event.touches[0].clientY-startY;
+   if(delta<0){tracking=false;return}
+   if(delta>=76&&getScrollTopFor(event.target).top<=4){
+     tracking=false;
+     refreshCurrentPage();
+   }
+ },{passive:true});
  document.addEventListener("touchcancel",()=>{tracking=false},{passive:true});
  document.addEventListener("touchend",event=>{
    if(!tracking||refreshing)return;
    tracking=false;
    const endY=event.changedTouches&&event.changedTouches[0]?event.changedTouches[0].clientY:startY;
-   if(endY-startY>=68&&pageIsAtTop())refreshCurrentPage();
+   if(endY-startY>=76&&getScrollTopFor(event.target).top<=4)refreshCurrentPage();
  },{passive:true});
 })();
 </script>
