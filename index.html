@@ -5675,9 +5675,6 @@ window.nexoraRefreshHome=async function(){
      // Refresh the active section in place. Do not reload the document:
      // this preserves the authenticated Supabase session and prevents a login-screen flash.
      await Promise.resolve(window.showPage(pageToRestore));
-     if(pageToRestore==="home"&&typeof window.nexoraRefreshHome==="function"){
-       await window.nexoraRefreshHome();
-     }
    }catch(error){
      console.error("NEXORA in-place refresh:",error);
      // Keep the signed-in app visible; never redirect to login on a refresh error.
