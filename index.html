@@ -5488,18 +5488,32 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     try{pushToken=await loadFirebaseAndGetToken()}catch(error){console.warn("NEXORA signup push permission/setup:",error)}
     message("جارٍ إنشاء الحساب...");
     try{
-      const {data,error}=await client.auth.signUp(credentials);
-      if(error)throw error;
-      if(!data?.user)throw new Error("لم يرجع خادم الحسابات بيانات المستخدم.");
-      if(!data.session){
-        throw new Error("لم يتم فتح جلسة الحساب. يجب إيقاف تأكيد البريد/الهاتف المدمج في Supabase حتى يدخل المستخدم إلى الصفحة الرئيسية أولاً، ثم يؤكد عبر إشعار NEXORA.");
+      let user=null;
+      if(method==="phone"){
+        const {data:created,error:createError}=await client.functions.invoke("nexora-phone-signup",{body:{phone:credentials.phone,password}});
+        if(createError)throw createError;
+        if(created?.error)throw new Error(created.error);
+        if(!created?.session?.access_token||!created?.session?.refresh_token)throw new Error("لم يتم تجهيز جلسة الحساب الآمنة.");
+        const {data:sessionData,error:setError}=await client.auth.setSession({
+          access_token:created.session.access_token,
+          refresh_token:created.session.refresh_token
+        });
+        if(setError)throw setError;
+        user=sessionData?.user||created.user;
+        if(!user?.id)throw new Error("لم يرجع خادم الحسابات بيانات المستخدم.");
+      }else{
+        const {data,error}=await client.auth.signUp(credentials);
+        if(error)throw error;
+        if(!data?.user)throw new Error("لم يرجع خادم الحسابات بيانات المستخدم.");
+        if(!data.session)throw new Error("لم تكتمل جلسة التسجيل. تحقق من إعداد تأكيد البريد الإلكتروني.");
+        user=data.user;
       }
-      if(pushToken)await savePushToken(data.user.id,pushToken);
-      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,identifier,data.user.id);
+      if(pushToken)await savePushToken(user.id,pushToken);
+      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,identifier,user.id);
       message("تم إنشاء الحساب، جارٍ فتح الصفحة الرئيسية...");
-      await window.enterApp(data.user,true);
+      await window.enterApp(user,true);
       if(typeof window.nexoraSendSignupVerification==="function"){
-        await window.nexoraSendSignupVerification(data.user);
+        await window.nexoraSendSignupVerification(user);
       }
     }catch(error){
       console.error("NEXORA signup:",error);
