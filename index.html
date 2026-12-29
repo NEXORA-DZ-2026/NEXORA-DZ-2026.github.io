@@ -2966,7 +2966,7 @@ function renderTaxiForm(box,type){
 }
 let nexoraSearchMode="all",nexoraSearchTerm="",nexoraSearchRequest=0;
 function renderNexoraSearch(box,initialTerm=""){
- box.innerHTML='<div class="card"><div class="section-title">ابحث في NEXORA</div><input id="nexoraSearchField" class="field" type="search" placeholder="اسم شخص أو كلمة في منشور..." autocomplete="off"><div class="composer-row" style="margin-top:4px"><button type="button" class="secondary" data-search-mode="all">الكل</button><button type="button" class="secondary" data-search-mode="people">الأشخاص</button><button type="button" class="secondary" data-search-mode="posts">المنشورات</button><button type="button" class="secondary" data-search-mode="videos">الفيديوهات</button></div><div id="nexoraSearchStatus" class="muted">اكتب حرفين على الأقل لبدء البحث.</div></div><div id="nexoraSearchResults"></div>';
+ box.innerHTML='<div class="card"><div class="section-title">ابحث في NEXORA</div><input id="nexoraSearchField" class="field" type="search" placeholder="اسم شخص أو كلمة في منشور..." autocomplete="off"><div class="composer-row" style="margin-top:4px;flex-wrap:wrap"><button type="button" class="secondary" data-search-mode="all">الكل</button><button type="button" class="secondary" data-search-mode="people">الأشخاص</button><button type="button" class="secondary" data-search-mode="posts">المنشورات</button><button type="button" class="secondary" data-search-mode="news">الأخبار</button><button type="button" class="secondary" data-search-mode="videos">الفيديوهات</button></div><div id="nexoraSearchStatus" class="muted">اكتب حرفين على الأقل لبدء البحث.</div></div><div id="nexoraSearchResults"></div>';
  const input=el("nexoraSearchField");input.value=initialTerm||nexoraSearchTerm||"";
  box.querySelectorAll("[data-search-mode]").forEach(b=>{b.onclick=()=>{nexoraSearchMode=b.dataset.searchMode;nexoraSearchRun(input.value)}});
  input.oninput=()=>nexoraSearchRun(input.value);
@@ -3006,6 +3006,15 @@ async function nexoraSearchRun(raw){
    const section=document.createElement("section");section.className="card";const h=document.createElement("div");h.className="section-title";h.textContent="الفيديوهات";section.append(h);
    if(!data?.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد فيديوهات مطابقة.";section.append(empty)}
    else for(const post of data){const holder=document.createElement("div");holder.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";await renderPost(post,holder);section.append(holder);if(request!==nexoraSearchRequest)return}
+   results.append(section);
+  }
+  if(nexoraSearchMode==="all"||nexoraSearchMode==="news"){
+   const {data,error}=await db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).or("title.ilike."+pattern+",summary.ilike."+pattern+",category.ilike."+pattern).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(15);
+   if(error)throw error;
+   if(request!==nexoraSearchRequest)return;
+   const section=document.createElement("section");section.className="card";const h=document.createElement("div");h.className="section-title";h.textContent="الأخبار";section.append(h);
+   if(!data?.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد أخبار مطابقة.";section.append(empty)}
+   else for(const item of data){await renderNexoraNewsItem(item,section);if(request!==nexoraSearchRequest)return}
    results.append(section);
   }
   if(request===nexoraSearchRequest)status.textContent="اكتمل البحث.";
