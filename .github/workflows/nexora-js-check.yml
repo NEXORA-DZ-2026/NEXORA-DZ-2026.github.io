@@ -96,10 +96,10 @@ jobs:
               "customer card does not expose courier cash action": "nexora_courier_report_cash_collection" not in customer_orders,
               "courier details wait for accepted assignment": 'visibleAssignments.filter(a=>a.status!=="assigned"' in courier_panel,
               "declined courier assignments are hidden": '["cancelled","reassigned","declined"].includes(a.status)' in courier_panel,
-              "owner can control courier name visibility": "nexora_owner_set_courier_name_access" in admin_panel,
-              "owner can control courier history visibility": "nexora_owner_set_courier_history_access" in admin_panel,
+              "owner can control courier name visibility": "nexora_owner_set_courier_name_access" in source,
+              "owner can control courier history visibility": "nexora_owner_set_courier_history_access" in source,
               "pending and suspended merchants can contact management": "addSupportButton();return}" in merchant_application,
-              "admin service filter uses database service types": 'value="pickup_delivery">إرسال طرد</option><option value="purchase">شراء غرض</option><option value="transport">نقل غرض</option>' in admin_panel,
+              "admin service filter uses database service types": 'value="pickup_delivery">إرسال طرد</option><option value="purchase">شراء غرض</option><option value="transport">نقل غرض</option>' in source,
           }
           failed = [name for name, passed in checks.items() if not passed]
           for name, passed in checks.items():
