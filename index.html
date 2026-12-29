@@ -1688,6 +1688,7 @@ async function renderNotifications(box){
     if(readError){alert("تعذر تحديث حالة الإشعار: "+readError.message);return}
     n.is_read=true;row.classList.remove("unread");row.querySelector(".notification-unread-dot")?.remove();
    }
+   if(n.type==="ad_payment_confirmed"){alert(n.content||"تم تأكيد دفع طلب الترويج وبدء الحملة.");return}
    if(!n.target_post_id){alert("هذا الإشعار قديم أو لا يحتوي على رابط للمنشور.");return}
    const {data:post,error:postError}=await db.from("posts").select("*").eq("id",n.target_post_id).maybeSingle();
    if(postError||!post){alert("المنشور غير متاح أو لم يعد بإمكانك رؤيته.");return}
@@ -2069,7 +2070,7 @@ async function renderNexoraAds(box){
 async function loadNexoraAdLists(){
  const mine=el("nxMyAds");if(!mine)return;
  mine.textContent="جارٍ تحميل حملاتك...";
- const {data,error}=await db.from("nexora_ad_campaigns").select("id,campaign_type,title,budget_dzd,duration_days,payment_method,payment_reference,payment_status,status,created_at,started_at,ends_at,audience_type,audience_location").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+ const {data,error}=await db.from("nexora_ad_campaigns").select("id,campaign_type,title,budget_dzd,duration_days,payment_method,payment_reference,payment_status,payment_confirmed_at,status,created_at,started_at,ends_at,audience_type,audience_location").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
  if(error){mine.textContent="تعذر تحميل حملاتك: "+error.message;if(nexoraIsOwner())await renderNexoraAdAdmin();return}
  mine.innerHTML="";
  if(!data?.length){mine.textContent="لم ترسل أي طلب ترويج بعد."}
@@ -2077,7 +2078,7 @@ async function loadNexoraAdLists(){
  for(const campaign of data||[]){
   const card=document.createElement("div");card.className="card";
   const title=document.createElement("strong");title.textContent=campaign.title;
-  const info=document.createElement("p");info.className="muted";info.textContent="الميزانية: "+Number(campaign.budget_dzd).toLocaleString("ar")+" دج · المدة: "+campaign.duration_days+" يوم · الجمهور: "+(campaign.audience_type==="location"?(campaign.audience_location||"منطقة محددة"):"جميع الأعضاء")+" · الدفع: "+(campaign.payment_status==="paid"?"مؤكد":campaign.payment_status==="rejected"?"مرفوض":"بانتظار التأكيد")+" · الحالة: "+(labels[campaign.status]||campaign.status);
+  const info=document.createElement("p");info.className="muted";info.textContent="الميزانية: "+Number(campaign.budget_dzd).toLocaleString("ar")+" دج · المدة: "+campaign.duration_days+" يوم · الجمهور: "+(campaign.audience_type==="location"?(campaign.audience_location||"منطقة محددة"):"جميع الأعضاء")+" · الدفع: "+(campaign.payment_status==="paid"?"مؤكد":campaign.payment_status==="rejected"?"مرفوض":"بانتظار التأكيد")+" · وقت التأكيد: "+(campaign.payment_confirmed_at?nexoraFormatDate(campaign.payment_confirmed_at,{dateStyle:"medium",timeStyle:"short"}):"لم يؤكد بعد")+" · الحالة: "+(labels[campaign.status]||campaign.status);
   card.append(title,info);
   if(campaign.started_at){const timing=document.createElement("p");timing.className="muted";timing.textContent="بدأت: "+nexoraFormatDate(new Date(campaign.started_at),{dateStyle:"medium",timeStyle:"short"})+(campaign.ends_at?" · تنتهي: "+nexoraFormatDate(new Date(campaign.ends_at),{dateStyle:"medium",timeStyle:"short"}):"");card.append(timing)}
   mine.append(card);
@@ -2179,7 +2180,7 @@ async function renderNexoraAdAdmin(){
   const timing=document.createElement("p");timing.className="muted";
   timing.textContent="تاريخ الطلب: "+fmt(c.created_at)+" · المدة المطلوبة: "+c.duration_days+" يوم · بداية الترويج: "+fmt(c.started_at)+" · النهاية: "+fmt(c.ends_at)+" · المنقضي: "+elapsedDays+" يوم · المتبقي: "+(end?remainingDays+" يوم":"لم يبدأ");
   const details=document.createElement("p");details.className="muted";
-  details.textContent="النوع: "+(typeLabels[c.campaign_type]||c.campaign_type)+" · سعر اليوم: "+Number(c.unit_price_dzd||0).toLocaleString("ar")+" دج · الإجمالي: "+Number(c.budget_dzd||0).toLocaleString("ar")+" دج · وسيلة الدفع: "+(c.payment_method==="edahabia"?"البطاقة الذهبية":c.payment_method==="baridimob"?"BaridiMob":c.payment_method||"غير محددة")+" · مرجع الدفع: "+(c.payment_reference||"غير مذكور")+" · الدفع: "+(paymentLabels[c.payment_status]||c.payment_status)+" · الحالة: "+(statusLabels[c.status]||c.status);
+  details.textContent="النوع: "+(typeLabels[c.campaign_type]||c.campaign_type)+" · سعر اليوم: "+Number(c.unit_price_dzd||0).toLocaleString("ar")+" دج · الإجمالي: "+Number(c.budget_dzd||0).toLocaleString("ar")+" دج · وسيلة الدفع: "+(c.payment_method==="edahabia"?"البطاقة الذهبية":c.payment_method==="baridimob"?"BaridiMob":c.payment_method||"غير محددة")+" · مرجع الدفع: "+(c.payment_reference||"غير مذكور")+" · الدفع: "+(paymentLabels[c.payment_status]||c.payment_status)+" · وقت تأكيد الدفع: "+fmt(c.payment_confirmed_at)+" · الحالة: "+(statusLabels[c.status]||c.status);
   const audience=document.createElement("p");audience.className="muted";
   audience.textContent="الجمهور: "+(c.audience_type==="location"?(c.audience_location||"منطقة محددة"):"جميع أعضاء NEXORA")+" · المشاهدات: "+Number(c.impressions||0)+" · النقرات: "+Number(c.clicks||0)+" · الزيارات: "+Number(c.visits||0);
   const desc=document.createElement("p");desc.textContent=c.description||"لا يوجد وصف مرفق.";
@@ -2188,8 +2189,8 @@ async function renderNexoraAdAdmin(){
   if(c.target_url){const link=document.createElement("a");link.href=c.target_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="فتح رابط الوجهة";card.append(document.createElement("br"),link)}
   const actions=document.createElement("div");actions.className="composer-row";
   if(!c.is_free){
-   const activate=document.createElement("button");activate.className="primary";activate.textContent=c.status==="paused"?"استئناف الحملة":"تأكيد الدفع وتشغيل الحملة";activate.disabled=c.status==="completed"||c.status==="rejected";
-   activate.onclick=()=>updateNexoraAdCampaign(c.id,{payment_status:"paid",status:"active"});
+   const activate=document.createElement("button");activate.className="primary";activate.textContent=c.status==="paused"?"استئناف الحملة":"تأكيد وصول الدفع وبدء الترويج تلقائياً";activate.disabled=c.status==="active"||c.status==="completed"||c.status==="rejected";
+   activate.onclick=()=>updateNexoraAdCampaign(c.id,c.status==="paused"?{status:"active"}:{payment_status:"paid"});
    const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض الطلب";reject.disabled=c.status==="active"||c.status==="completed";reject.onclick=()=>updateNexoraAdCampaign(c.id,{status:"rejected"});
    actions.append(activate,reject);
   }
@@ -2266,12 +2267,12 @@ async function renderNexoraOwnerPrivateList(host){
 }
 async function updateNexoraAdCampaign(id,changes){
  if(!nexoraIsOwner()){alert("هذه الصلاحية للمالك فقط.");return}
- if(changes.status==="active"&&!confirm("هل تحققت بنفسك من وصول المبلغ فعلياً وتريد تشغيل الحملة؟"))return;
- if(changes.status==="active"){
-  const {data:current,error:readError}=await db.from("nexora_ad_campaigns").select("started_at,ends_at,duration_days").eq("id",id).single();
+ if(changes.payment_status==="paid"&&!confirm("هل تحققت من وصول المبلغ فعلياً؟ بعد التأكيد سيبدأ الترويج تلقائياً وتصل للعضو رسالة إشعار."))return;
+ if(changes.status==="active"&&!changes.payment_status){
+  const {data:current,error:readError}=await db.from("nexora_ad_campaigns").select("started_at,ends_at,duration_days,status").eq("id",id).single();
   if(readError){alert("تعذر قراءة الحملة: "+readError.message);return}
-  const start=current.started_at||new Date().toISOString();
-  changes={...changes,started_at:start,ends_at:current.ends_at||new Date(new Date(start).getTime()+Number(current.duration_days)*86400000).toISOString()};
+  if(current.ends_at&&new Date(current.ends_at).getTime()<=Date.now()){alert("انتهت مدة هذه الحملة ولا يمكن استئنافها.");return}
+  changes={...changes,started_at:current.started_at,ends_at:current.ends_at};
  }
  const {error}=await db.from("nexora_ad_campaigns").update(changes).eq("id",id);
  if(error){alert("تعذر تحديث الحملة: "+error.message);return}
