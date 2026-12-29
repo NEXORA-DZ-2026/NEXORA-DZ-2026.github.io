@@ -3762,6 +3762,15 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    }
    const printAdmin=document.createElement("button");printAdmin.className="secondary";printAdmin.textContent="طباعة كود وبيانات الطلب";printAdmin.onclick=()=>nxPrintDeliveryOrder(o,d);card.append(printAdmin);
    const paymentState=document.createElement("p");paymentState.className="nx-muted";paymentState.textContent="من يدفع رسوم التوصيل: "+(d.delivery_fee_payer==="sender"?"المرسل":"المستلم")+" • طريقة الدفع: "+(o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام")+" • حالة الدفع: "+(o.payment_status==="paid"?"تم تأكيد الدفع":o.payment_status==="pending_verification"?"بانتظار التحقق":"بانتظار الدفع");card.append(paymentState);
+   if(o.payment_method==="baridimob"&&o.payment_status==="pending_verification"){
+    const paymentReference=document.createElement("p");paymentReference.className="nx-muted";paymentReference.textContent="مرجع بريدي موب المرسل: "+(o.payment_reference||"غير متوفر");card.append(paymentReference);
+    const verifyActions=document.createElement("div");verifyActions.className="nx-actions";
+    const approvePayment=document.createElement("button");approvePayment.className="primary";approvePayment.textContent="تأكيد استلام الدفع";
+    approvePayment.onclick=async()=>{if(!confirm("هل تحققت من وصول مبلغ بريدي موب فعلياً؟"))return;approvePayment.disabled=true;const {error}=await db.rpc("nexora_verify_baridimob_payment",{p_order_id:o.id,p_approved:true});if(error){alert("تعذر تأكيد الدفع: "+error.message);approvePayment.disabled=false}else renderAdminPanel()};
+    const rejectPayment=document.createElement("button");rejectPayment.className="danger";rejectPayment.textContent="رفض مرجع الدفع";
+    rejectPayment.onclick=async()=>{if(!confirm("هل تريد رفض مرجع الدفع؟"))return;rejectPayment.disabled=true;const {error}=await db.rpc("nexora_verify_baridimob_payment",{p_order_id:o.id,p_approved:false});if(error){alert("تعذر رفض الدفع: "+error.message);rejectPayment.disabled=false}else renderAdminPanel()};
+    verifyActions.append(approvePayment,rejectPayment);card.append(verifyActions);
+   }
    const cashState=document.createElement("p");cashState.className="nx-muted";cashState.textContent="حالة تحصيل المبلغ النقدي: "+(o.cash_collection_status==="received"?"تم تأكيد الاستلام لدى الإدارة":o.cash_collection_status==="courier_collected"?"استلمه المندوب — بانتظار تأكيد الإدارة":"لم يستلمه المندوب بعد");card.append(cashState);
    if(o.payment_method==="cash_on_delivery"&&o.cash_collection_status!=="received"&&["delivery_reported","delivered"].includes(o.status)){const cashButton=document.createElement("button");cashButton.className="primary";cashButton.textContent="تأكيد استلام المبلغ نقداً";cashButton.onclick=async()=>{if(!confirm("هل تحققت فعلياً من استلام المبلغ النقدي؟"))return;cashButton.disabled=true;const {error}=await db.rpc("nexora_confirm_delivery_cash",{p_order_id:o.id});if(error){alert(error.message);cashButton.disabled=false}else renderAdminPanel()};card.append(cashButton)}
    orderList.append(card);
