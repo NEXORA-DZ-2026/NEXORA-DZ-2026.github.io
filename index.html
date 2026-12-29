@@ -6204,14 +6204,17 @@ window.nexoraRefreshHome=async function(){
  if(typeof originalNavigate==="function"){
    window.nexoraNavigate=async function(page){activePage=page||"home";try{sessionStorage.setItem("nexora-last-page",activePage)}catch(e){}hideNavBar();return originalNavigate(page)};
  }
- window.nexoraRefreshHome=async function(){
+ let nxHomeRefreshPromise=null;
+  window.nexoraRefreshHome=async function(){
+   if(nxHomeRefreshPromise)return nxHomeRefreshPromise;
    activePage="home";
    const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
    ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
-   document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page==="home"));
-   await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})]);
-   if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges();
- };
+   document.querySelectorAll(".nav button,.bottom button").forEach(b=>b.classList.toggle("active",b.dataset.page==="home"));
+   nxHomeRefreshPromise=Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})])
+    .finally(()=>{nxHomeRefreshPromise=null;if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges()});
+   return nxHomeRefreshPromise;
+  };
  function getScrollTopFor(target){
    let node=target&&target.nodeType===1?target:target&&target.parentElement;
    while(node&&node!==document.body&&node!==document.documentElement){
@@ -6231,23 +6234,26 @@ window.nexoraRefreshHome=async function(){
    return getScrollTopFor(target).top<=4;
  }
  async function refreshCurrentPage(){
-   if(refreshing||!currentUser||!window.showPage)return;
+   if(refreshing||!currentUser)return;
    refreshing=true;
    const pageToRestore=activePage||"home";
    if(flash){flash.classList.remove("is-flashing");void flash.offsetWidth;flash.classList.add("is-flashing")}
    try{
-     // Refresh the active section in place. Do not reload the document:
-     // this preserves the authenticated Supabase session and prevents a login-screen flash.
-     await Promise.resolve(window.showPage(pageToRestore));
+     if(pageToRestore==="home")await window.nexoraRefreshHome();
+     else if(pageToRestore==="profile")await Promise.allSettled([loadProfile(),loadStats(),loadProfilePosts(),loadProfileFriends()]);
+     else if(pageToRestore==="privacy")await loadProfile();
+     else if(pageToRestore==="settings")await Promise.allSettled([loadProfileVisibilitySettings(),renderOwnerUserStats()]);
+     else if(pageToRestore==="pages")await initPagesHome();
+     else await showOther(pageToRestore);
    }catch(error){
      console.error("NEXORA in-place refresh:",error);
-     // Keep the signed-in app visible; never redirect to login on a refresh error.
      const message=el("authMessage");
      if(message)message.textContent="تعذر تحديث هذا القسم. حاول مرة أخرى.";
    }finally{
-     setTimeout(()=>{refreshing=false;if(flash)flash.classList.remove("is-flashing")},450);
+     refreshing=false;
+     if(flash)flash.classList.remove("is-flashing");
    }
- }
+  }
  document.addEventListener("touchstart",event=>{
    if(event.touches.length!==1||!canStart(event.target)){tracking=false;startTarget=null;return}
    startY=event.touches[0].clientY;
@@ -6258,12 +6264,8 @@ window.nexoraRefreshHome=async function(){
    if(!tracking||event.touches.length!==1)return;
    const delta=event.touches[0].clientY-startY;
    if(delta<0){tracking=false;startTarget=null;return}
-   // Check the original scroll container, not the moving event target.
-   if(delta>=42&&startTarget&&getScrollTopFor(startTarget).top<=4){
-     tracking=false;
-     startTarget=null;
-     refreshCurrentPage();
-   }
+   // Wait for release; never refresh midway through the user's pull.
+   if(startTarget&&getScrollTopFor(startTarget).top>4){tracking=false;startTarget=null}
  },{passive:true,capture:true});
  document.addEventListener("touchcancel",()=>{tracking=false;startTarget=null},{passive:true,capture:true});
  document.addEventListener("touchend",event=>{
