@@ -4766,25 +4766,34 @@ window.nexoraRefreshHome=async function(){
  search.addEventListener("click",async()=>{
   const code=codeInput.value.trim().toUpperCase();
   result.replaceChildren();
-  if(!/^NX-[A-F0-9]{24}$/.test(code)){addLine(result,"تحقق من كود التتبع. يجب أن يبدأ بـ NX- ويتبعه 24 حرفاً أو رقماً.","muted");return}
+  if(!(/^(NX-[A-F0-9]{24}|NXP-[A-F0-9]{10}|NXM-[A-F0-9]{10})$/.test(code))){addLine(result,"تحقق من كود التتبع: NX- مع 24 حرفاً أو رقماً، أو NXP-/NXM- مع 10 أحرف أو أرقام.","muted");return}
   if(!window.db?.rpc){addLine(result,"خدمة التتبع غير جاهزة. أعد تحميل الصفحة وحاول مجدداً.","muted");return}
   search.disabled=true;search.textContent="جارٍ البحث...";
   try{
-   const {data,error}=await window.db.rpc("nexora_public_track_purchase",{p_tracking_code:code});
+   const merchantCode=/^(NXP|NXM)-[A-F0-9]{10}$/.test(code);
+   const {data,error}=await window.db.rpc(merchantCode?"nexora_public_track_merchant_parcel":"nexora_public_track_purchase",{p_tracking_code:code});
    if(error)throw error;
-   if(!data){addLine(result,"لم نعثر على طلب بهذا الكود. تحقق من الكود وحاول مجدداً.","muted");return}
-   if(data.tracking_disabled){addLine(result,"انتهت صلاحية كود التتبع العام بعد أن أكد المندوب التسليم. لم يعد الكود يتيح الوصول إلى حالة الطلب. يمكنك متابعة سجل طلبك من داخل حسابك في NEXORA.","muted");return}
+   const record=merchantCode?(Array.isArray(data)?data[0]:data):data;
+   if(!record){addLine(result,"لم نعثر على طلب بهذا الكود، أو انتهت صلاحية التتبع العام بعد الإبلاغ عن التسليم.","muted");return}
+   if(record.tracking_disabled){addLine(result,"انتهت صلاحية كود التتبع العام بعد أن أكد المندوب التسليم. يمكنك متابعة سجل طلبك من داخل حسابك في NEXORA.","muted");return}
+   const currentStatus=merchantCode?record.order_status:record.status;
    const status=document.createElement("div");status.className="nx-delivery-card";
-   const heading=document.createElement("strong");heading.textContent="الحالة الحالية: "+(labels[data.status]||"قيد المعالجة");status.append(heading);
-   if(data.created_at)addLine(status,"تاريخ إنشاء الطلب: "+formatDate(data.created_at),"muted");
-   const events=Array.isArray(data.events)?data.events:[];
+   const heading=document.createElement("strong");heading.textContent="الحالة الحالية: "+(labels[currentStatus]||"قيد المعالجة");status.append(heading);
+   if(record.created_at)addLine(status,"تاريخ إنشاء الطلب: "+formatDate(record.created_at),"muted");
+   if(merchantCode){
+    if(record.updated_at)addLine(status,"آخر تحديث: "+formatDate(record.updated_at),"muted");
+    result.append(status);
+    addLine(result,"هذا التتبع لا يعرض اسم الزبون أو رقم هاتفه أو عنوان التوصيل.","muted");
+    return;
+   }
+   const events=Array.isArray(record.events)?record.events:[];
    const has=type=>events.some(event=>event.event_type===type);
-   const firstEvent=data.service_type==="purchase"?"purchased":"picked_up";
-   const firstLabel=data.service_type==="purchase"?"تم شراء طلبك":"تم استلام طردك";
-   const stage1=has(firstEvent)||[firstEvent,"in_transit","delivery_reported","delivered"].includes(data.status);
-   const stage2=has("in_transit")||["in_transit","delivery_reported","delivered"].includes(data.status);
-   const stage3=has("delivery_reported")||["delivery_reported","delivered"].includes(data.status);
-   const stage4=data.status==="delivered"||has("delivered");
+   const firstEvent=record.service_type==="purchase"?"purchased":"picked_up";
+   const firstLabel=record.service_type==="purchase"?"تم شراء طلبك":"تم استلام طردك";
+   const stage1=has(firstEvent)||[firstEvent,"in_transit","delivery_reported","delivered"].includes(currentStatus);
+   const stage2=has("in_transit")||["in_transit","delivery_reported","delivered"].includes(currentStatus);
+   const stage3=has("delivery_reported")||["delivery_reported","delivered"].includes(currentStatus);
+   const stage4=currentStatus==="delivered"||has("delivered");
    const stages=[[firstLabel,stage1,firstEvent],["في الطريق إليك",stage2,"in_transit"],["وصل إلى الموقع المتفق عليه",stage3,"delivery_reported"],["تم التسليم",stage4,"delivered"]];
    const timeline=document.createElement("div");timeline.className="nx-delivery-card";
    const title=document.createElement("strong");title.textContent="مراحل التتبع";timeline.append(title);
