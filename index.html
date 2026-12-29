@@ -43,7 +43,7 @@
 :root{--blue:#08bce9;--purple:#8b35ee;--bg:#f0f2f5;--card:#fff;--text:#202124;--muted:#65676b;--line:#e4e6eb;--nx-navy:#07122f;--nx-cyan:#08d8f4;--nx-magenta:#d52cff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Tahoma,sans-serif}body.dark{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--line:#3e4042}
 button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}.hidden{display:none!important}
-header{background:var(--card);position:sticky;top:0;z-index:10;box-shadow:0 1px 4px #0001}.nav-bar{position:relative;z-index:9;width:100%;background:var(--nx-nav-day);border-top:1px solid var(--nx-nav-day-border);border-bottom:1px solid var(--nx-nav-day-border);box-shadow:0 3px 14px #7655df18}.nav-bar .nav{max-width:900px;margin:0 auto;border:0;border-radius:0;background:transparent}.top{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px}.brand{font-size:27px;font-weight:900;color:var(--blue)}.brand span,.logo span{color:var(--purple)}.search{width:min(40%,300px);background:var(--bg);color:var(--text);border:0;border-radius:25px;padding:12px;outline:none}.circle{width:42px;height:42px;border-radius:50%;background:var(--bg);color:var(--text);font-size:21px}.nav{display:flex;max-width:900px;margin:auto;border-top:1px solid var(--line);overflow-x:auto}.nav button{flex:1;min-width:45px;background:var(--card);color:var(--muted);padding:12px 3px;font-size:20px;border-bottom:3px solid transparent}.nav button.active{color:var(--blue);border-color:var(--blue)}
+header{background:var(--card);position:sticky;top:0;z-index:10;box-shadow:0 1px 4px #0001}.nav-bar{position:relative;z-index:9;width:100%;background:var(--nx-nav-day);border-top:1px solid var(--nx-nav-day-border);border-bottom:1px solid var(--nx-nav-day-border);box-shadow:0 3px 14px #7655df18}.nav-bar .nav{max-width:900px;margin:0 auto;border:0;border-radius:0;background:transparent}.top{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px}.brand{font-size:27px;font-weight:900;color:var(--blue)}.brand span,.logo span{color:var(--purple)}.search{width:min(40%,300px);background:var(--bg);color:var(--text);border:0;border-radius:25px;padding:12px;outline:none}.circle{width:42px;height:42px;border-radius:50%;background:var(--bg);color:var(--text);font-size:21px}.nav{display:flex;max-width:900px;margin:auto;border-top:1px solid var(--line);overflow-x:auto}.nav button{flex:1;min-width:45px;background:var(--card);color:var(--muted);padding:12px 3px;font-size:20px;border-bottom:3px solid transparent}.nav button.active{color:var(--blue);border-color:var(--blue)}.nav button{position:relative}.nx-section-badge{position:absolute;top:2px;right:calc(50% - 19px);min-width:16px;height:16px;padding:0 4px;border-radius:10px;background:#e53935;color:#fff;font-size:10px;line-height:16px;font-weight:700;text-align:center;box-shadow:0 1px 4px #0003;pointer-events:none}
 main{max-width:760px;margin:17px auto;padding:0 11px 90px}
 .card.post-card{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0 2px!important;margin:0!important;border-bottom:0!important}
 .card.post-card:last-child{border-bottom:0!important}
@@ -1209,7 +1209,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 <div id="app" class="hidden">
 <header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><img src="./brand.svg" alt="NEXORA — كل ما تحتاجه في مكان واحد" class="nx-brand-lockup"></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو أخبار أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
 </div>
-<div class="nav-bar" aria-label="شريط التنقل الرئيسي"><nav class="nav"><button data-page="taxi" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة">🚕</button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل" title="التوصيل">🛵</button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف" title="الوظائف">💼</button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات" title="المحادثات">📱</button><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات" title="الفيديوهات">🎥</button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="طلبات الصداقة" title="طلبات الصداقة">👥</button><button data-page="notifications" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات">🔔</button></nav></div></header>
+<div class="nav-bar" aria-label="شريط التنقل الرئيسي"><nav class="nav"><button data-page="taxi" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة"><span>🚕</span><span class="nx-section-badge" data-section-badge="taxi" hidden>0</span></button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل" title="التوصيل"><span>🛵</span><span class="nx-section-badge" data-section-badge="delivery" hidden>0</span></button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف" title="الوظائف"><span>💼</span><span class="nx-section-badge" data-section-badge="jobs" hidden>0</span></button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات" title="المحادثات"><span>📱</span><span class="nx-section-badge" data-section-badge="messages" hidden>0</span></button><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات" title="الفيديوهات"><span>🎥</span><span class="nx-section-badge" data-section-badge="videos" hidden>0</span></button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="طلبات الصداقة" title="طلبات الصداقة"><span>👥</span><span class="nx-section-badge" data-section-badge="friends" hidden>0</span></button><button data-page="notifications" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات"><span>🔔</span><span class="nx-section-badge" data-section-badge="notifications" hidden>0</span></button></nav></div></header>
 <div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraNavigate('home')" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span><span id="nexoraNewPostsBadge" class="nx-new-posts-badge" hidden>0</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
 <div id="drawerOverlay" class="drawer-overlay" onclick="closeDrawer()"></div>
 <aside id="sideDrawer" class="drawer"><div class="drawer-head"><div class="brand">NEX<span>ORA</span></div><button class="drawer-close" onclick="closeDrawer()">×</button></div>
@@ -1376,10 +1376,36 @@ async function nexoraHandleIncomingChatMessage(message){
   nexoraShowIncomingChatBubble(message,profile||{},conversation||{});
  }catch(e){}
 }
+async function nexoraRefreshSectionBadges(){
+ if(!currentUser?.id)return;
+ try{
+  const {data,error}=await db.from("notifications").select("type,content,is_read,target_post_id,target_external_news_id,target_page_id").eq("user_id",currentUser.id).eq("is_read",false).order("created_at",{ascending:false}).limit(500);
+  if(error)throw error;
+  const counts={taxi:0,delivery:0,jobs:0,messages:0,videos:0,friends:0,notifications:0,pages:0,home:0};
+  for(const n of data||[]){
+   counts.notifications++;
+   const key=((n.type||"")+" "+(n.content||"")).toLowerCase();
+   if(n.target_page_id||key.includes("page_created")||key.includes("صفحة"))counts.pages++;
+   else if(key.includes("taxi")||key.includes("ride")||key.includes("تاكسي")||key.includes("سيارة الأجرة"))counts.taxi++;
+   else if(key.includes("delivery")||key.includes("deliver")||key.includes("توصيل")||key.includes("طلب جديد"))counts.delivery++;
+   else if(key.includes("jobs_")||key.includes("job")||key.includes("وظيف")||key.includes("ترشح"))counts.jobs++;
+   else if(key.includes("friend")||key.includes("صداقة")||key.includes("طلب صداقة"))counts.friends++;
+   else if(key.includes("message")||key.includes("chat")||key.includes("رسالة")||key.includes("محادثة"))counts.messages++;
+   else if(key.includes("video")||key.includes("فيديو"))counts.videos++;
+   else if(n.target_post_id||n.target_external_news_id)counts.home++;
+  }
+  for(const [page,count] of Object.entries(counts)){
+   const badge=document.querySelector('[data-section-badge="'+page+'"]');
+   if(!badge)continue;
+   badge.textContent=count>99?"99+":String(count);
+   badge.hidden=count<1;
+  }
+ }catch(error){console.warn("NEXORA section notification counts:",error)}
+}
 function nexoraStartLiveSounds(){
  if(!currentUser)return;
  if(!nexoraNotificationChannel)nexoraNotificationChannel=db.channel("nexora-notification-sounds-"+currentUser.id)
-  .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},payload=>{const n=payload.new;if(n?.actor_id===currentUser.id&&n?.type!=="page_created")return;nexoraPlaySound("notification");if(n?.type==="page_created"){const noteText=n.content||"تم إنشاء صفحة جديدة في NEXORA";const toast=document.createElement("div");toast.className="nx-page-created-toast";const msg=document.createElement("span");msg.textContent=noteText;const open=document.createElement("button");open.type="button";open.textContent="عرض الصفحة";open.onclick=()=>{toast.remove();showPage("pages");setTimeout(()=>openPublicPage(n.target_page_id),120)};toast.append(msg,open);document.body.append(toast);setTimeout(()=>toast.remove(),12000);if(document.hidden&&"Notification" in window&&Notification.permission==="granted"){try{const notice=new Notification("صفحة جديدة في NEXORA",{body:noteText,icon:"./icon.svg"});notice.onclick=()=>{window.focus();showPage("pages");setTimeout(()=>openPublicPage(n.target_page_id),120);notice.close()}}catch(e){console.warn("Page notification:",e)}}}})
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"user_id=eq."+currentUser.id},payload=>{const n=payload.new;nexoraRefreshSectionBadges();if(n?.actor_id===currentUser.id&&n?.type!=="page_created")return;nexoraPlaySound("notification");if(n?.type==="page_created"){const noteText=n.content||"تم إنشاء صفحة جديدة في NEXORA";const toast=document.createElement("div");toast.className="nx-page-created-toast";const msg=document.createElement("span");msg.textContent=noteText;const open=document.createElement("button");open.type="button";open.textContent="عرض الصفحة";open.onclick=()=>{toast.remove();showPage("pages");setTimeout(()=>openPublicPage(n.target_page_id),120)};toast.append(msg,open);document.body.append(toast);setTimeout(()=>toast.remove(),12000);if(document.hidden&&"Notification" in window&&Notification.permission==="granted"){try{const notice=new Notification("صفحة جديدة في NEXORA",{body:noteText,icon:"./icon.svg"});notice.onclick=()=>{window.focus();showPage("pages");setTimeout(()=>openPublicPage(n.target_page_id),120);notice.close()}}catch(e){console.warn("Page notification:",e)}}}})
   .subscribe();
  if(!nexoraMessageSoundChannel)nexoraMessageSoundChannel=db.channel("nexora-message-sounds-"+currentUser.id)
   .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async payload=>{
@@ -2246,7 +2272,7 @@ function initPagesHome(){
  el("pageSearchInput").oninput=()=>{clearTimeout(pageSearchTimer);pageSearchTimer=setTimeout(()=>loadPagesList(el("pageSearchInput").value.trim()),300)};
 }
 async function renderNotifications(box){
- const {data,error}=await db.from("notifications").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+ const {data,error}=await db.from("notifications").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(500);
  if(error){box.textContent="تعذر تحميل الإشعارات: "+error.message;return}
  box.innerHTML="";
  const pushPanel=document.createElement("section");pushPanel.className="card";pushPanel.style.cssText="padding:14px;margin-bottom:14px";
@@ -2311,7 +2337,7 @@ async function renderNotifications(box){
    if(!n.is_read){
     const {error:readError}=await db.from("notifications").update({is_read:true}).eq("id",n.id).eq("user_id",currentUser.id);
     if(readError){alert("تعذر تحديث حالة الإشعار: "+readError.message);return}
-    n.is_read=true;row.classList.remove("unread");row.querySelector(".notification-unread-dot")?.remove();
+    n.is_read=true;row.classList.remove("unread");row.querySelector(".notification-unread-dot")?.remove();nexoraRefreshSectionBadges();
    }
    if(n.type==="ad_payment_confirmed"){alert(n.content||"تم تأكيد دفع طلب الترويج وبدء الحملة.");return}
    if(n.type==="page_created"){
