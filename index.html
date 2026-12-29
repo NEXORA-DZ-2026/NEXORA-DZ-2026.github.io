@@ -3573,7 +3573,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
      const order=(orders||[]).find(o=>o.id===entry.order_id)||{};
      const detail=(details||[]).find(d=>d.order_id===entry.order_id)||{};
      const item=document.createElement("div");item.className="nx-event";
-     const status=entry.service_status==="delivered"?"تم التسليم":entry.service_status==="delivery_reported"?"تم التسليم من المندوب — بانتظار تأكيد الزبون":nxDeliveryStatusLabel(entry.service_status);
+     const status=["delivered","delivery_reported"].includes(entry.service_status)?"تم التسليم":nxDeliveryStatusLabel(entry.service_status);
      const heading=document.createElement("strong");heading.textContent=(order.tracking_code||nxDeliveryCode(entry.order_id))+" — "+status;item.append(heading);
      const description=document.createElement("p");description.textContent=detail.item_description||"طلب شراء وتوصيل";item.append(description);
      const received=document.createElement("p");received.className="nx-muted";received.textContent="استلمته الإدارة: "+nexoraFormatDate(entry.owner_received_at,{dateStyle:"medium",timeStyle:"short"});item.append(received);
