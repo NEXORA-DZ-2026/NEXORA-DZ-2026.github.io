@@ -30,7 +30,7 @@
   "inLanguage": "ar-DZ"
 }
 </script>
-<meta name="theme-color" content="#1877f2">
+<meta name="theme-color" content="#07122f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -40,7 +40,7 @@
 <title>NEXORA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
 <style>
-:root{--blue:#1877f2;--purple:#7655df;--bg:#f0f2f5;--card:#fff;--text:#202124;--muted:#65676b;--line:#e4e6eb}
+:root{--blue:#08bce9;--purple:#8b35ee;--bg:#f0f2f5;--card:#fff;--text:#202124;--muted:#65676b;--line:#e4e6eb;--nx-navy:#07122f;--nx-cyan:#08d8f4;--nx-magenta:#d52cff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Tahoma,sans-serif}body.dark{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--line:#3e4042}
 button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}.hidden{display:none!important}
 header{background:var(--card);position:sticky;top:0;z-index:10;box-shadow:0 1px 4px #0001}.nav-bar{position:relative;z-index:9;width:100%;background:var(--nx-nav-day);border-top:1px solid var(--nx-nav-day-border);border-bottom:1px solid var(--nx-nav-day-border);box-shadow:0 3px 14px #7655df18}.nav-bar .nav{max-width:900px;margin:0 auto;border:0;border-radius:0;background:transparent}.top{max-width:1100px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px}.brand{font-size:27px;font-weight:900;color:var(--blue)}.brand span,.logo span{color:var(--purple)}.search{width:min(40%,300px);background:var(--bg);color:var(--text);border:0;border-radius:25px;padding:12px;outline:none}.circle{width:42px;height:42px;border-radius:50%;background:var(--bg);color:var(--text);font-size:21px}.nav{display:flex;max-width:900px;margin:auto;border-top:1px solid var(--line);overflow-x:auto}.nav button{flex:1;min-width:45px;background:var(--card);color:var(--muted);padding:12px 3px;font-size:20px;border-bottom:3px solid transparent}.nav button.active{color:var(--blue);border-color:var(--blue)}
@@ -1026,6 +1026,15 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 #homePage .composer-card{margin-bottom:4px!important}
 #homePage .suggested-heading{margin-top:4px!important;margin-bottom:10px!important}
 
+
+/* NEXORA refreshed brand identity */
+.brand-wrap{display:flex;align-items:center}
+.nx-brand-lockup{display:block;width:clamp(132px,22vw,205px);height:auto;max-height:58px;object-fit:contain}
+.nx-auth-brand{display:block;width:min(100%,330px);height:auto;margin:0 auto 12px}
+#nxBootSplash{background:radial-gradient(ellipse at 50% 35%,#15295a 0%,#07122f 62%,#030817 100%);color:#dceaff}
+#nxBootSplash .nx-boot-brand{display:block;width:min(82vw,390px);height:auto;filter:drop-shadow(0 0 16px #1e8bff66)}
+.brand,.logo{background:linear-gradient(100deg,#08d8f4,#3676ff 52%,#d52cff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.primary{background:linear-gradient(110deg,#08bce9,#3676ff 52%,#8b35ee)}
 </style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#073b31,#087f5b 58%,#2a9d78);color:#fff;box-shadow:0 12px 30px #087f5b22}
@@ -1077,9 +1086,9 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 </head>
 <body>
 <div id="nxNetworkStatus" role="status" aria-live="polite" aria-atomic="true" data-state="offline"></div>
-<div id="nxBootSplash" role="status" aria-live="polite"><div class="nx-boot-logo">NEXORA</div><div>جارٍ استعادة الجلسة…</div></div>
+<div id="nxBootSplash" role="status" aria-live="polite"><img src="./brand.svg" alt="NEXORA" class="nx-boot-brand"><div>جارٍ استعادة الجلسة…</div></div>
 <section id="authScreen" class="hidden"><div class="auth-card">
-<div class="logo">NEX<span>ORA</span></div><div class="tag">تواصل • شارك • اكتشف</div>
+<img src="./brand.svg" alt="NEXORA — كل ما تحتاجه في مكان واحد" class="nx-auth-brand">
 <button id="installAppBtn" class="primary hidden" type="button" style="width:100%;margin:0 0 18px">تثبيت NEXORA على الجهاز</button>
 <div id="returningUserPanel" class="hidden"><h2>مرحباً بعودتك إلى NEXORA</h2><p id="returningUserEmail" class="muted" style="text-align:center;margin:0 0 18px"></p><button id="continueSessionBtn" class="primary" style="width:100%">الدخول إلى حسابي</button><div class="switch" id="useAnotherAccount" style="text-align:center;margin-top:16px;cursor:pointer">تسجيل الدخول بحساب آخر</div></div><div id="loginForm"><h2>تسجيل الدخول</h2><input id="loginEmail" class="field" type="text" inputmode="email" placeholder="البريد الإلكتروني أو رقم الهاتف" autocomplete="username"><input id="loginPassword" class="field" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button id="loginBtn" class="primary">تسجيل دخول</button><button id="nxOpenPublicTracking" type="button" class="secondary" style="width:100%;margin-top:10px">📍 تتبع طلب بالكود دون تسجيل الدخول</button><label style="display:flex;align-items:center;gap:9px;margin:10px 2px;font-size:14px;cursor:pointer"><input id="nexoraRememberAccount" type="checkbox" style="width:18px;height:18px;accent-color:var(--blue)"> حفظ هذا الحساب على هذا الجهاز</label><button id="showSignupBtn" type="button" onclick="return window.nexoraForceSignup(event)" style="appearance:none;display:block;width:100%;min-height:52px;margin:16px 0 8px;padding:14px 18px;background:linear-gradient(110deg,#1877f2,#7655df)!important;color:#ffffff!important;border:2px solid #ffffff!important;border-radius:12px!important;box-shadow:0 4px 12px #1877f255!important;font-size:17px!important;font-weight:800!important;line-height:1.4;text-align:center;cursor:pointer!important;position:relative;z-index:5">＋ إنشاء حساب جديد</button><div id="savedAccountsSection" style="margin-top:22px"><h3 style="font-size:16px;text-align:center;margin:0 0 10px">الحسابات المحفوظة</h3><div id="savedAccountsList" class="muted" style="font-size:13px;text-align:center">ستظهر هنا الحسابات التي سجلت الدخول بها على هذا الجهاز.</div></div></div>
 <div id="signupForm" class="hidden"><h2>إنشاء حساب</h2><p class="muted" style="text-align:center">اختر طريقة التسجيل التي تناسبك.</p><div class="nx-signup-methods"><button id="signupEmailMethod" type="button" class="primary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">✉️ بالبريد الإلكتروني</button><button id="signupPhoneMethod" type="button" class="secondary" style="position:relative;z-index:10;pointer-events:auto;touch-action:manipulation">📱 برقم الهاتف</button></div><input id="signupEmail" class="field" type="email" inputmode="email" placeholder="البريد الإلكتروني" autocomplete="username"><input id="signupPassword" class="field" type="password" placeholder="كلمة المرور - 6 أحرف على الأقل" autocomplete="new-password"><button id="signupBtn" class="primary">إنشاء الحساب</button>
@@ -1165,7 +1174,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 })();
 </script>
 <div id="app" class="hidden">
-<header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><div class="brand">NEX<span>ORA</span></div><div class="brand-tagline">تواصل • شارك • اكتشف</div></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
+<header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><img src="./brand.svg" alt="NEXORA — كل ما تحتاجه في مكان واحد" class="nx-brand-lockup"></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
 </div>
 <div class="nav-bar" aria-label="شريط التنقل الرئيسي"><nav class="nav"><button data-page="taxi" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة">🚕</button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل" title="التوصيل">🛵</button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف" title="الوظائف">💼</button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات" title="المحادثات">📱</button><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات" title="الفيديوهات">🎥</button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="طلبات الصداقة" title="طلبات الصداقة">👥</button><button data-page="notifications" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات">🔔</button></nav></div></header>
 <div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraNavigate('home')" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
