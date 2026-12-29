@@ -5837,6 +5837,66 @@ window.nexoraRefreshHome=async function(){
   }
   el("nxOwnerDeliveryRefresh").onclick=load;await load();
  }
+
+ async function renderOwnerTaxiManager(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🚕 إدارة التاكسي المركزية</h3><p class="nx-owner-note">إدارة طلبات الرحلات وتسجيلات السائقين. لا يتم عرض السائق ضمن قائمة التعيين إلا بعد قبول طلبه.</p><div id="nxOwnerTaxiTabs" style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0"></div><div id="nxOwnerTaxiBody" class="nx-owner-inner">جارٍ تحميل البيانات...</div><button type="button" id="nxOwnerTaxiRefresh" style="margin-top:10px">↻ تحديث البيانات</button>';
+  const nav=el("nxOwnerTaxiTabs"),body=el("nxOwnerTaxiBody");let active="rides",data={rides:[],applications:[]},errors={};
+  const rideStatus={pending:"جديد",assigned:"تم تعيين سائق",accepted:"قبل السائق",on_the_way:"السائق في الطريق",arrived:"وصل السائق",completed:"مكتمل",cancelled:"ملغى"};
+  const driverStatus={pending:"قيد المراجعة",approved:"مقبول",rejected:"مرفوض",suspended:"موقوف"};
+  const mk=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
+  function btn(txt,fn){const b=mk("button",txt,"primary");b.type="button";b.onclick=fn;return b}
+  function sel(options,value){const s=mk("select",undefined,"field");Object.entries(options).forEach(([v,l])=>{const o=mk("option",l);o.value=v;s.append(o)});s.value=value;return s}
+  function info(parent,label,value){const p=mk("p",label+": "+String(value??"—"),"nx-owner-note");parent.append(p)}
+  async function load(){
+   if(!owner()){body.textContent="انتهت صلاحية الوصول.";return}
+   body.textContent="جارٍ تحميل طلبات التاكسي...";
+   const [r,a]=await Promise.all([
+    db.from("nexora_taxi_requests").select("id,user_id,first_name,last_name,phone,pickup_location,destination,status,created_at,updated_at,passengers,assigned_driver_id").order("created_at",{ascending:false}).limit(250),
+    db.from("nexora_taxi_driver_applications").select("id,user_id,first_name,last_name,phone,residence,vehicle_type,status,created_at,updated_at").order("created_at",{ascending:false}).limit(250)
+   ]);
+   data={rides:r.data||[],applications:a.data||[]};errors={rides:r.error,applications:a.error};paint();
+  }
+  function paint(){
+   if(!owner()||!body.isConnected)return;
+   nav.innerHTML="";[["rides","🚖 طلبات الرحلات"],["applications","🪪 طلبات السائقين"]].forEach(([id,label])=>{const b=mk("button",label,active===id?"primary":"secondary");b.type="button";b.onclick=()=>{active=id;paint()};nav.append(b)});
+   body.innerHTML="";
+   if(errors[active]){body.textContent="تعذر تحميل البيانات: "+errors[active].message;return}
+   const rows=data[active],p=mk("p","عدد السجلات: "+rows.length,"nx-owner-note");body.append(p);
+   if(!rows.length){body.append(mk("p","لا توجد سجلات حالياً.","nx-owner-note"));return}
+   if(active==="applications"){
+    rows.forEach(d=>{
+     const card=mk("article",undefined,"nx-owner-inner");card.style.cssText="margin:10px 0;padding:13px";
+     card.append(mk("strong",d.first_name+" "+d.last_name));
+     info(card,"الهاتف",d.phone);info(card,"السكن",d.residence);info(card,"نوع السيارة",d.vehicle_type);info(card,"الحالة",driverStatus[d.status]||d.status);info(card,"تاريخ الطلب",new Date(d.created_at).toLocaleString("ar-DZ"));
+     const s=sel(driverStatus,d.status);
+     const save=btn("حفظ حالة السائق",async()=>{if(!owner())return;save.disabled=true;const q=await db.from("nexora_taxi_driver_applications").update({status:s.value,updated_at:new Date().toISOString()}).eq("id",d.id).eq("status",d.status).select("id").maybeSingle();save.disabled=false;if(q.error||!q.data){alert("تعذر حفظ حالة السائق: "+(q.error?.message||"لم يتغير أي سجل"));return}await load()});
+     card.append(s,save);body.append(card);
+    });
+   }else{
+    rows.forEach(ride=>{
+     const card=mk("article",undefined,"nx-owner-inner");card.style.cssText="margin:10px 0;padding:13px";
+     card.append(mk("strong",ride.first_name+" "+ride.last_name));
+     info(card,"الهاتف",ride.phone);info(card,"من",ride.pickup_location);info(card,"إلى",ride.destination);info(card,"عدد الركاب",ride.passengers);info(card,"الحالة",rideStatus[ride.status]||ride.status);info(card,"تاريخ الطلب",new Date(ride.created_at).toLocaleString("ar-DZ"));
+     const approved=data.applications.filter(d=>d.status==="approved");
+     const options={"":"بدون سائق",...Object.fromEntries(approved.map(d=>[d.user_id,d.first_name+" "+d.last_name+" · "+d.vehicle_type]))};
+     const driver=sel(options,ride.assigned_driver_id||"");
+     const state=sel(rideStatus,ride.status);
+     const save=btn("حفظ التعيين والحالة",async()=>{
+      if(!owner())return;save.disabled=true;
+      let next=state.value;
+      if(driver.value&&["pending","assigned"].includes(next))next="assigned";
+      if(!driver.value&&next==="assigned"){save.disabled=false;alert("اختر سائقاً مقبولاً قبل وضع الطلب في حالة تم تعيين سائق.");return}
+      if(driver.value&&!approved.some(d=>d.user_id===driver.value)){save.disabled=false;alert("السائق المختار لم يعد مقبولاً. حدّث القائمة.");return}
+      const q=await db.from("nexora_taxi_requests").update({assigned_driver_id:driver.value||null,status:next,updated_at:new Date().toISOString()}).eq("id",ride.id).eq("status",ride.status).select("id").maybeSingle();
+      save.disabled=false;if(q.error||!q.data){alert("تعذر حفظ طلب الرحلة: "+(q.error?.message||"لم يتغير أي سجل؛ حدّث القائمة وحاول مجدداً."));return}await load();
+     });
+     card.append(driver,state,save);body.append(card);
+    });
+   }
+  }
+  el("nxOwnerTaxiRefresh").onclick=load;await load();
+ }
  async function renderOwnerOperations(panel,f){
   if(!owner())return;
   const config={
@@ -5872,6 +5932,7 @@ window.nexoraRefreshHome=async function(){
   if(f.id==="finance"){renderOwnerFinance(panel);return}
   if(f.id==="security"){renderOwnerSecurity(panel);return}
   if(f.id==="delivery"){renderOwnerDeliveryManager(panel);return}
+  if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
   if(["pages","stores","delivery","taxi","ads","content","settings"].includes(f.id)){renderOwnerOperations(panel,f);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
   else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
