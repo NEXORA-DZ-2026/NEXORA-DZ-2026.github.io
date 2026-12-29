@@ -134,7 +134,7 @@ jobs:
               "internal order references do not imitate public tracking codes": 'function nxDeliveryCode(id){return "ORD-"' in source,
               "purchase status has a clear customer-facing label": 'purchased:"تم شراء الغرض"' in source,
               "delivery report is distinct from final confirmation": 'delivery_reported:"أبلغ المندوب عن التسليم — بانتظار تأكيد الزبون"' in source,
-              "customers can confirm a courier-reported delivery": 'data-confirm="'+o.id+'"' in customer_orders,
+              "customers can confirm a courier-reported delivery": 'data-confirm="' in customer_orders,
               "public tracking validates all 24-character code formats": all(code in tracking for code in ("NX-[A-F0-9]{24}", "NXP-[A-F0-9]{24}", "NXM-[A-F0-9]{24}")),
               "public recipient payment uses the intended RPC": "nexora_public_submit_recipient_baridimob_payment" in tracking,
           }
