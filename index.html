@@ -1590,12 +1590,46 @@ async function renderNexoraAutoGoogleAd(settings,list){
  const push=()=>{try{(window.adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){card.remove()}};
  if(script.dataset.nxLoaded==="true")push();else script.addEventListener("load",()=>{script.dataset.nxLoaded="true";push()},{once:true});
 }
+async function openNexoraExternalNewsComments(item){
+ const overlay=document.createElement("div");overlay.className="modal";overlay.style.zIndex="130";
+ const panel=document.createElement("div");panel.className="modal-card";panel.style.cssText="width:min(620px,100%);max-height:90dvh;padding:16px;display:flex;flex-direction:column;gap:10px";
+ const heading=document.createElement("h3");heading.textContent="تعليقات منشور NEXORA";heading.style.margin="0";
+ const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="إغلاق";close.onclick=()=>overlay.remove();
+ const commentsBox=document.createElement("div");commentsBox.style.cssText="overflow:auto;min-height:90px;max-height:48dvh";
+ const input=document.createElement("textarea");input.className="field";input.rows=2;input.maxLength=3000;input.placeholder="اكتب تعليقك داخل NEXORA...";
+ const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="إرسال التعليق";
+ panel.append(heading,close,commentsBox,input,send);overlay.append(panel);overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});document.body.append(overlay);
+ async function refresh(){
+  commentsBox.textContent="جارٍ تحميل التعليقات...";
+  const result=await db.from("nexora_external_news_interactions").select("id,user_id,content,created_at").eq("news_id",item.id).eq("kind","comment").order("created_at",{ascending:true});
+  if(result.error){commentsBox.textContent="تعذر تحميل التعليقات: "+result.error.message;return}
+  commentsBox.replaceChildren();
+  if(!result.data?.length){commentsBox.textContent="لا توجد تعليقات بعد.";return}
+  for(const comment of result.data){
+   const row=document.createElement("div");row.className="comment";
+   const author=document.createElement("div");author.className="muted";author.textContent=comment.user_id===currentUser.id?"أنت":"عضو في NEXORA";
+   const body=document.createElement("div");body.textContent=comment.content||"";
+   row.append(author,body);
+   if(comment.user_id===currentUser.id){const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="حذف";remove.onclick=async()=>{const r=await db.from("nexora_external_news_interactions").delete().eq("id",comment.id).eq("user_id",currentUser.id);if(r.error){alert("تعذر حذف التعليق: "+r.error.message);return}await refresh()};row.append(remove)}
+   commentsBox.append(row);
+  }
+ }
+ send.onclick=async()=>{
+  const value=input.value.trim();if(!value)return;
+  send.disabled=true;send.textContent="جارٍ الإرسال...";
+  const result=await db.from("nexora_external_news_interactions").insert({news_id:item.id,user_id:currentUser.id,kind:"comment",content:value});
+  if(result.error)alert("تعذر إرسال التعليق: "+result.error.message);
+  else{input.value="";await refresh();nexoraPlaySound("comment")}
+  send.disabled=false;send.textContent="إرسال التعليق";
+ };
+ await refresh();
+}
 async function renderNexoraNewsItem(item,list){
  const card=document.createElement("article");card.className="card post-card";
  const head=document.createElement("div");head.className="post-head";
  const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="N";
  const info=document.createElement("div"),name=document.createElement("strong"),date=document.createElement("div");
- name.textContent="NEXORA";date.className="muted";date.textContent=item.published_at?nexoraFormatDate(item.published_at,{dateStyle:"medium",timeStyle:"short"}):"";
+ name.textContent="NEXORA";date.className="muted";date.textContent=(item.__nxSharedBy?"شاركها عضو داخل NEXORA · ":"")+(item.published_at?nexoraFormatDate(item.published_at,{dateStyle:"medium",timeStyle:"short"}):"");
  info.append(name,date);head.append(avatar,info);card.append(head);
  if(item.title){const title=document.createElement("h3");title.textContent=item.title;title.style.cssText="font-size:17px;line-height:1.6;margin:12px 0 6px";card.append(title)}
  if(item.image_url){const img=document.createElement("img");img.className="post-media";img.loading="lazy";img.decoding="async";img.referrerPolicy="no-referrer";img.src=item.image_url;img.alt=item.title||"NEXORA";card.append(img)}
@@ -1604,33 +1638,59 @@ async function renderNexoraNewsItem(item,list){
  read.addEventListener("click",()=>{
   const overlay=document.createElement("div");overlay.className="modal";overlay.style.cssText="position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.72)";
   const panel=document.createElement("article");panel.className="modal-card";panel.style.cssText="width:min(720px,100%);max-height:90dvh;overflow:auto;padding:18px;text-align:right";
-  const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="إغلاق";close.style.cssText="float:left;margin:0 0 12px 10px";
-  close.addEventListener("click",()=>overlay.remove());
-  const heading=document.createElement("h2");heading.textContent=item.title||"من NEXORA";heading.style.cssText="font-size:20px;line-height:1.6;margin:8px 0 14px";
-  panel.append(close,heading);
+  const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="إغلاق";close.style.cssText="float:left;margin:0 0 12px 10px";close.addEventListener("click",()=>overlay.remove());
+  const heading=document.createElement("h2");heading.textContent=item.title||"من NEXORA";heading.style.cssText="font-size:20px;line-height:1.6;margin:8px 0 14px";panel.append(close,heading);
   if(item.image_url){const image=document.createElement("img");image.src=item.image_url;image.alt=item.title||"NEXORA";image.loading="lazy";image.referrerPolicy="no-referrer";image.style.cssText="width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-bottom:12px";panel.append(image)}
   const body=document.createElement("p");body.className="post-content";body.textContent=item.summary||"لا يتوفر نص إضافي لهذه المادة حالياً.";body.style.cssText="white-space:pre-wrap;line-height:1.9";panel.append(body);
   if(item.source_name){const credit=document.createElement("p");credit.className="muted";credit.textContent="الناشر: "+item.source_name+" · تفاصيل المادة المتاحة ضمن NEXORA";credit.style.cssText="font-size:12px;margin-top:16px";panel.append(credit)}
-  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});
-  overlay.append(panel);document.body.append(overlay);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)overlay.remove()});overlay.append(panel);document.body.append(overlay);
  });
- card.append(read);list.append(card);
+ card.append(read);
+ const actions=document.createElement("div");actions.className="post-actions";
+ const like=document.createElement("button");like.type="button";like.textContent="♡ إعجاب";
+ const comment=document.createElement("button");comment.type="button";comment.textContent="💬 تعليق";
+ const share=document.createElement("button");share.type="button";share.textContent="↗ مشاركة";
+ const counts=await db.from("nexora_external_news_interactions").select("kind,user_id").eq("news_id",item.id);
+ if(counts.error){const error=document.createElement("div");error.className="muted";error.textContent="تعذر تحميل التفاعلات.";card.append(error)}
+ const rows=counts.data||[];
+ const likeCount=rows.filter(x=>x.kind==="like").length,commentCount=rows.filter(x=>x.kind==="comment").length,shareCount=rows.filter(x=>x.kind==="share").length;
+ const liked=rows.some(x=>x.kind==="like"&&x.user_id===currentUser.id),shared=rows.some(x=>x.kind==="share"&&x.user_id===currentUser.id);
+ like.textContent=(liked?"♥":"♡")+" إعجاب"+(likeCount?" "+likeCount:"");if(liked)like.classList.add("liked");
+ comment.textContent="💬 تعليق"+(commentCount?" "+commentCount:"");
+ share.textContent=(shared?"✓ تمت المشاركة":"↗ مشاركة")+(shareCount?" "+shareCount:"");
+ like.onclick=async()=>{
+  like.disabled=true;
+  const result=liked?await db.from("nexora_external_news_interactions").delete().eq("news_id",item.id).eq("user_id",currentUser.id).eq("kind","like"):await db.from("nexora_external_news_interactions").insert({news_id:item.id,user_id:currentUser.id,kind:"like"});
+  if(result.error)alert("تعذر تسجيل الإعجاب: "+result.error.message);else await loadPosts({silent:true});
+  like.disabled=false;
+ };
+ comment.onclick=()=>openNexoraExternalNewsComments(item);
+ share.onclick=async()=>{
+  if(shared){alert("سبق أن شاركت هذا المنشور داخل NEXORA.");return}
+  share.disabled=true;const result=await db.from("nexora_external_news_interactions").insert({news_id:item.id,user_id:currentUser.id,kind:"share"});
+  if(result.error)alert("تعذرت المشاركة: "+result.error.message);else{nexoraPlaySound("comment");await loadPosts({silent:true})}
+  share.disabled=false;
+ };
+ actions.append(like,comment,share);card.append(actions);list.append(card);
 }
+
 async function loadPosts(options={}){
  if(!currentUser)return;
  if(typeof nexoraIsOwner==="function"&&nexoraIsOwner()&&Date.now()-(window.__nxLastNewsSync||0)>20*60*1000){window.__nxLastNewsSync=Date.now();db.functions.invoke("nexora-news-sync",{body:{}}).then(r=>{if(!r.error)setTimeout(()=>loadPosts({silent:true}),900)}).catch(()=>{});}
  const list=el("postsList"),silent=!!options.silent;
  if(!silent)list.innerHTML='<div class="card empty">جارٍ تحميل المنشورات...</div>';
- const [postsResult,newsResult,adsResult,googleSettingsResult]=await Promise.all([
+ const [postsResult,newsResult,newsSharesResult,adsResult,googleSettingsResult]=await Promise.all([
   db.from("posts").select("*").order("created_at",{ascending:false}),
-   db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(40),
+  db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(40),
+  db.from("nexora_external_news_interactions").select("id,user_id,created_at,news_id,nexora_external_news(id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name)").eq("kind","share").order("created_at",{ascending:false}).limit(40),
   db.rpc("nexora_get_active_ads"),
   db.from("nexora_ad_settings").select("adsense_enabled,adsense_client,adsense_slot").eq("id",true).maybeSingle()
  ]);
  const {data,error}=postsResult;
  if(error){if(!silent)list.innerHTML='<div class="card empty">تعذر تحميل المنشورات: '+escapeHTML(error.message)+'</div>';return false}
- const posts=data||[],news=newsResult.error?[]:(newsResult.data||[]),ads=adsResult.error?[]:(adsResult.data||[]),googleSettings=googleSettingsResult.error?null:googleSettingsResult.data;
-  const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
+ const posts=data||[],news=newsResult.error?[]:(newsResult.data||[]),newsShares=newsSharesResult.error?[]:(newsSharesResult.data||[]),ads=adsResult.error?[]:(adsResult.data||[]),googleSettings=googleSettingsResult.error?null:googleSettingsResult.data;
+  const sharedNews=newsShares.filter(x=>x.nexora_external_news).map(x=>({...x.nexora_external_news,__nxType:"news",__nxSharedBy:x.user_id,__nxDate:new Date(x.created_at||0).getTime()}));
+  const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})),...sharedNews].sort((x,y)=>y.__nxDate-x.__nxDate);
  const fragment=document.createDocumentFragment();
  if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
  for(let i=0;i<items.length;i++){
