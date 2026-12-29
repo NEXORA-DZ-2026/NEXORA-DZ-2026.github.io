@@ -5719,6 +5719,13 @@ window.nexoraRefreshHome=async function(){
 #homePage .composer-card{margin-bottom:0!important}
 #homePage .suggested-heading{margin-top:0!important}
 
+
+/* Prevent Android/Chrome native pull-to-refresh from navigating the whole app.
+   Keep vertical scrolling enabled inside every NEXORA section. */
+html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch}
+#app{overscroll-behavior-y:contain!important}
+#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage,#otherPage{overscroll-behavior-y:contain!important}
+
 </style>
 <script>
 (function(){
