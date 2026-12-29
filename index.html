@@ -584,7 +584,7 @@ main{padding-bottom:22px}
   header .top>.brand-wrap .brand{font-size:20px!important;line-height:1.1!important}
   header .top>.brand-wrap .brand-tagline{display:none!important}
   header .top>.top-actions{display:flex!important;flex:1 1 70px!important;width:auto!important;min-width:42px!important;max-width:none!important}
-  header .top>.top-actions .search{display:block!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:38px!important;min-height:38px!important;padding:9px 10px!important;font-size:11px!important;box-sizing:border-box!important;transform:translateY(4px)!important;touch-action:manipulation}
+  header .top>.top-actions .search{display:block!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;max-width:none!important;height:38px!important;min-height:38px!important;padding:9px 10px!important;font-size:11px!important;box-sizing:border-box!important;transform:translateY(7px)!important;touch-action:manipulation}
   header .top>.top-quick-actions{display:flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:flex-end!important;gap:2px!important;min-width:0!important;overflow:visible!important}
   header .top>.top-quick-actions>.nx-top-more-wrap{display:flex!important;flex:0 0 30px!important;width:30px!important;min-width:30px!important;height:34px!important;min-height:34px!important;align-items:center!important;justify-content:center!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:3!important}
   header .top>.top-quick-actions>.nx-top-more-wrap .circle{width:30px!important;min-width:30px!important;height:34px!important}
@@ -1888,6 +1888,29 @@ async function openVideoReelViewer(post){
  const comment=document.createElement("button");comment.type="button";comment.append(document.createTextNode("💬"));const commentCount=document.createElement("small");commentCount.textContent=String(comments.count||0);comment.append(commentCount);comment.onclick=()=>openCommentsScreen(post,comment);
  const share=document.createElement("button");share.type="button";share.textContent="↗";share.setAttribute("aria-label","مشاركة");share.onclick=()=>openReshareDialog(post);actions.append(like,comment,share);
  const caption=document.createElement("div");caption.className="video-reel-caption";caption.textContent=(post.user_id===currentUser.id?safeName():"عضو في NEXORA")+(post.content?"\n"+post.content:"");const commentInput=document.createElement("input");commentInput.className="video-reel-comment";commentInput.placeholder="إضافة تعليق...";commentInput.setAttribute("aria-label","إضافة تعليق");commentInput.onclick=()=>openCommentsScreen(post,comment);
+ const heartStyle=document.createElement("style");heartStyle.textContent="@keyframes nx-video-heart-pop{0%{transform:translate(-50%,-50%) scale(.25);opacity:0}25%{transform:translate(-50%,-50%) scale(1.18);opacity:1}70%{transform:translate(-50%,-60%) scale(1);opacity:1}100%{transform:translate(-50%,-85%) scale(.82);opacity:0}}";viewer.append(heartStyle);
+ let lastVideoTap=0,lastTapX=0,lastTapY=0,heartBusy=false;
+ const showHeart=async(x,y)=>{
+  if(heartBusy)return;heartBusy=true;
+  const heart=document.createElement("div");heart.textContent="❤️";heart.setAttribute("aria-hidden","true");
+  heart.style.cssText="position:absolute;z-index:8;left:"+x+"px;top:"+y+"px;transform:translate(-50%,-50%);font-size:76px;line-height:1;pointer-events:none;filter:drop-shadow(0 4px 10px #0008);animation:nx-video-heart-pop .85s ease-out forwards";
+  viewer.append(heart);setTimeout(()=>heart.remove(),900);
+  try{
+   if(myLike.data?.emoji!=="❤️"){
+    const ok=await setPostReaction(post.id,"❤️");
+    if(ok){const q=await db.from("likes").select("id,emoji").eq("post_id",post.id).eq("user_id",currentUser.id).maybeSingle();myLike.data=q.data||null;like.firstChild.textContent=myLike.data?.emoji||"👍";}
+   }
+   const fresh=await db.rpc("nexora_post_reaction_counts",{target_post_id:post.id});
+   if(!fresh.error)likeCount.textContent=String((fresh.data||[]).reduce((n,x)=>n+(Number(x.reaction_count)||0),0));
+  }finally{heartBusy=false}
+ };
+ video.addEventListener("pointerup",e=>{
+  if(e.target!==video)return;
+  const now=Date.now(),rect=viewer.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
+  if(now-lastVideoTap<330&&Math.hypot(x-lastTapX,y-lastTapY)<72){lastVideoTap=0;showHeart(x,y)}
+  else{lastVideoTap=now;lastTapX=x;lastTapY=y}
+ });
+ video.addEventListener("dblclick",e=>{if(e.target===video){const rect=viewer.getBoundingClientRect();showHeart(e.clientX-rect.left,e.clientY-rect.top)}});
  const dismiss=()=>{video.pause();viewer.remove();document.removeEventListener("keydown",onKey)};const onKey=e=>{if(e.key==="Escape")dismiss()};close.onclick=dismiss;viewer.append(video,top,actions,caption,commentInput);document.body.append(viewer);document.addEventListener("keydown",onKey);
 }
 async function openPostMediaViewer(post){
