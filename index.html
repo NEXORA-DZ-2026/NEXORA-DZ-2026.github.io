@@ -1835,7 +1835,48 @@ el("toggleProfileEditor").onclick=()=>el("profileEditor").classList.toggle("hidd
 el("profileAddStory").onclick=()=>openStoryComposer();
 el("profileComposerButton").onclick=()=>{showPage("home");setTimeout(()=>el("openPostComposer").click(),0)};
 document.querySelectorAll("[data-profile-tab]").forEach(btn=>btn.onclick=()=>{document.querySelectorAll("[data-profile-tab]").forEach(x=>x.classList.toggle("active",x===btn));const mode=btn.dataset.profileTab;document.querySelectorAll("#profilePosts .post-card").forEach(card=>{const media=card.querySelector(".post-media");card.classList.toggle("hidden",mode==="photos"?!media||media.tagName!=="IMG":mode==="reels"?!media||media.tagName!=="VIDEO":false)})});
-const coverInput=el("coverFile");if(coverInput)coverInput.onchange=async()=>{const f=coverInput.files[0];if(!f)return;coverInput.disabled=true;try{const url=await uploadPublicFile(f,"covers");const {data,error}=await db.auth.updateUser({data:{cover_url:url}});if(error)throw error;currentUser=data.user;document.querySelector(".nx-cover").style.backgroundImage="url("+JSON.stringify(url)+")";document.querySelector(".nx-cover").style.backgroundSize="cover";document.querySelector(".nx-cover").style.backgroundPosition="center"}catch(e){alert("تعذر حفظ صورة الغلاف: "+e.message)}coverInput.disabled=false};
+const coverInput=el("coverFile");
+if(coverInput){
+  const coverLabel=coverInput.closest(".nx-cover-camera");
+  if(coverLabel)coverLabel.addEventListener("click",e=>{
+    if(e.target===coverInput)return;
+    e.preventDefault();
+    if(!coverInput.disabled)coverInput.click();
+  });
+  coverInput.addEventListener("change",async()=>{
+    const f=coverInput.files&&coverInput.files[0];
+    if(!f)return;
+    if(!/^image\\/(png|jpe?g|webp|gif)$/i.test(f.type)){
+      alert("اختر صورة بصيغة JPG أو PNG أو WebP أو GIF.");
+      coverInput.value="";
+      return;
+    }
+    const cover= document.querySelector(".nx-cover");
+    coverInput.disabled=true;
+    const oldText=coverLabel?coverLabel.textContent:"";
+    if(coverLabel)coverLabel.textContent="جارٍ رفع الغلاف…";
+    try{
+      const url=await uploadPublicFile(f,"covers");
+      const {data,error}=await db.auth.updateUser({data:{cover_url:url}});
+      if(error)throw error;
+      if(!data||!data.user)throw new Error("لم يؤكد الخادم حفظ صورة الغلاف. أعد المحاولة.");
+      currentUser=data.user;
+      if(cover){
+        cover.style.backgroundImage="url("+JSON.stringify(url)+")";
+        cover.style.backgroundSize="cover";
+        cover.style.backgroundPosition="center";
+        cover.style.backgroundRepeat="no-repeat";
+      }
+      alert("تم حفظ صورة الغلاف بنجاح.");
+    }catch(e){
+      alert("تعذر حفظ صورة الغلاف: "+(e&&e.message?e.message:"خطأ غير معروف"));
+    }finally{
+      coverInput.disabled=false;
+      coverInput.value="";
+      if(coverLabel)coverLabel.textContent=oldText||"📷 غلاف";
+    }
+  });
+}
 async function loadProfile(){const menuBtn=el("nxProfileMenuBtn"),menu=el("nxProfileMenu");if(menuBtn&&menu){menuBtn.onclick=e=>{e.stopPropagation();menu.classList.toggle("hidden")};const copyBtn=el("nxCopyProfileLink");if(copyBtn)copyBtn.onclick=async()=>{menu.classList.add("hidden");const url=new URL(window.location.href);url.searchParams.set("profile",currentUser.id);try{await navigator.clipboard.writeText(url.toString());alert("تم نسخ رابط حسابك بنجاح.");}catch(_){const field=document.createElement("textarea");field.value=url.toString();field.style.position="fixed";field.style.opacity="0";document.body.append(field);field.select();try{document.execCommand("copy");alert("تم نسخ رابط حسابك بنجاح.");}catch(e){prompt("انسخ رابط حسابك:",url.toString())}field.remove()}}}const {data,error}=await db.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();if(error)console.warn(error.message);currentProfile=data||{};const meta=currentUser.user_metadata||{};if(meta.country&&!currentProfile.country){const {error:countrySyncError}=await db.from("profiles").upsert({id:currentUser.id,country:meta.country},{onConflict:"id"});if(!countrySyncError)currentProfile.country=meta.country}el("profileDisplayName").value=currentProfile.display_name||meta.full_name||"";el("profileUsername").value=currentProfile.username||"";el("profileBio").value=currentProfile.bio||"";el("chatAvatarShape").value=currentProfile.chat_avatar_shape||"heart";el("profileCountry").value=currentProfile.country||meta.country||"";el("profileWorkType").value=meta.profile_work_type||"";el("profileGender").value=meta.profile_gender||"";el("profileBirthDate").value=meta.profile_birth_date||"";el("profileMaritalStatus").value=meta.profile_marital_status||"";el("profileName").textContent=el("profileDisplayName").value;el("profilePhoto").src=currentProfile.avatar_url||"";if(meta.cover_url){document.querySelector(".nx-cover").style.backgroundImage="url("+JSON.stringify(meta.cover_url)+")";document.querySelector(".nx-cover").style.backgroundSize="cover";document.querySelector(".nx-cover").style.backgroundPosition="center"}el("profileComposerAvatar").textContent=(safeName().trim().charAt(0)||"N");renderProfileIntro();el("hideFriends").checked=!!currentProfile.hide_friends;el("hideFollowers").checked=!!currentProfile.hide_followers;const av=currentProfile.avatar_url?'<img src="'+escapeHTML(currentProfile.avatar_url)+'" alt="">':escapeHTML(safeName().charAt(0));el("avatar").innerHTML=av;el("drawerAvatar").innerHTML=av;el("displayName").textContent=safeName();el("drawerName").textContent=safeName()}
 async function loadStats(){const [p,f,fr]=await Promise.all([db.from("posts").select("id",{count:"exact",head:true}).eq("user_id",currentUser.id),db.from("follows").select("id",{count:"exact",head:true}).eq("following_id",currentUser.id),db.from("friend_requests").select("id",{count:"exact",head:true}).eq("status","accepted").or("sender_id.eq."+currentUser.id+",receiver_id.eq."+currentUser.id)]);el("postsCount").textContent=p.error?"—":p.count||0;el("followersCount").textContent=f.error?"—":f.count||0;el("friendsCount").textContent=fr.error?"—":fr.count||0}
 el("avatarFile").onchange=()=>{selectedAvatarFile=el("avatarFile").files[0]||null;if(selectedAvatarFile)el("profilePhoto").src=URL.createObjectURL(selectedAvatarFile)};
