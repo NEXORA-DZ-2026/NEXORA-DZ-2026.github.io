@@ -41,13 +41,16 @@ jobs:
                       self.active = False
                       self.external = False
                       self.parts = []
-          parser = Scripts()
-          parser.feed(Path("index.html").read_text(encoding="utf-8"))
           Path("/tmp/nexora-inline-scripts").mkdir(exist_ok=True)
-          for i, script in enumerate(parser.scripts, 1):
-              Path(f"/tmp/nexora-inline-scripts/script-{i}.js").write_text(script, encoding="utf-8")
-          print(f"Found {len(parser.scripts)} non-empty inline scripts")
-          if not parser.scripts:
+          total = 0
+          for html_file in ("index.html", "track.html"):
+              parser = Scripts()
+              parser.feed(Path(html_file).read_text(encoding="utf-8"))
+              for i, script in enumerate(parser.scripts, 1):
+                  Path(f"/tmp/nexora-inline-scripts/{Path(html_file).stem}-script-{i}.js").write_text(script, encoding="utf-8")
+                  total += 1
+              print(f"{html_file}: found {len(parser.scripts)} non-empty inline scripts")
+          if not total:
               raise SystemExit("No inline scripts found")
           PY
           for f in /tmp/nexora-inline-scripts/*.js; do
@@ -83,6 +86,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           source = Path("index.html").read_text(encoding="utf-8")
+          tracking = Path("track.html").read_text(encoding="utf-8")
           required = [
               "async function renderDeliveryHome()",
               "async function renderDeliveryServices()",
@@ -131,6 +135,8 @@ jobs:
               "purchase status has a clear customer-facing label": 'purchased:"تم شراء الغرض"' in source,
               "delivery report is distinct from final confirmation": 'delivery_reported:"أبلغ المندوب عن التسليم — بانتظار تأكيد الزبون"' in source,
               "customers can confirm a courier-reported delivery": 'data-confirm="'+o.id+'"' in customer_orders,
+              "public tracking validates all 24-character code formats": all(code in tracking for code in ("NX-[A-F0-9]{24}", "NXP-[A-F0-9]{24}", "NXM-[A-F0-9]{24}")),
+              "public recipient payment uses the intended RPC": "nexora_public_submit_recipient_baridimob_payment" in tracking,
           }
           failed = [name for name, passed in checks.items() if not passed]
           for name, passed in checks.items():
