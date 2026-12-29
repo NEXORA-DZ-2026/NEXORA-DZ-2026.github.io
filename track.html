@@ -46,10 +46,14 @@ async function track(){
  if(!/^(NX-[A-F0-9]{24}|NXP-[A-F0-9]{24}|NXM-[A-F0-9]{24})$/.test(value)){message.textContent="تحقق من كود التتبع ثم حاول مجدداً.";return}
  button.disabled=true;button.textContent="جارٍ البحث...";
  const isNx=value.startsWith("NX-");
- const {data,error}=await db.rpc(isNx?"nexora_public_track_purchase":"nexora_public_track_merchant_parcel",{p_tracking_code:value});
+ let {data,error}=await db.rpc(isNx?"nexora_public_track_purchase":"nexora_public_track_merchant_parcel",{p_tracking_code:value});
+ if(isNx&&!error&&!data){
+  const fallback=await db.rpc("nexora_public_track_delivery_parcel",{p_tracking_code:value});
+  data=fallback.data;error=fallback.error;
+ }
  button.disabled=false;button.textContent="تتبع الطلب";
  if(error){message.className="error";message.textContent="تعذر جلب حالة الطلب حالياً. حاول مرة أخرى.";return}
- const row=isNx?data:(Array.isArray(data)?data[0]:data);
+ const row=isNx?(Array.isArray(data)?data[0]:data):(Array.isArray(data)?data[0]:data);
  if(!row){message.className="error";message.textContent="لم نعثر على طرد بهذا الكود. تحقق من الكود وحاول مجدداً.";return}
  if(row.tracking_disabled){message.textContent="تم التسليم نهائياً. أُغلقت صلاحية هذا الكود للتتبع؛ يمكنك متابعة سجل الطلب من حسابك في NEXORA.";return}
  document.getElementById("resultCode").textContent=row.tracking_code||value;
