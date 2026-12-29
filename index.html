@@ -1745,12 +1745,14 @@ async function renderJamendoMusic(box,onSelect=null){
   const songSource=document.createElement("button");songSource.type="button";songSource.className="secondary";songSource.textContent="♫ اكتشاف الأغاني الجديدة (Jamendo)";
   const phoneSource=document.createElement("button");phoneSource.type="button";phoneSource.className="secondary";phoneSource.textContent="📱 اختيار أغنية من الهاتف";
   const phoneInput=document.createElement("input");phoneInput.type="file";phoneInput.accept="audio/*";phoneInput.hidden=true;
+  const extractVideoSource=document.createElement("button");extractVideoSource.type="button";extractVideoSource.className="secondary";extractVideoSource.textContent="🎧 استخراج الصوت من فيديو الهاتف";
+  const videoFileInput=document.createElement("input");videoFileInput.type="file";videoFileInput.accept="video/*";videoFileInput.hidden=true;
   const youtubeUrl=document.createElement("input");youtubeUrl.type="url";youtubeUrl.className="field";youtubeUrl.placeholder="ألصق رابط فيديو YouTube هنا";
   const youtubeAdd=document.createElement("button");youtubeAdd.type="button";youtubeAdd.className="secondary";youtubeAdd.textContent="▶ إضافة فيديو YouTube";
   const sourceStatus=document.createElement("div");sourceStatus.className="muted";
   const sourceResults=document.createElement("div");sourceResults.className="nx-music-results";
   const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="إغلاق";
-  const durationNote=document.createElement("div");durationNote.className="muted";durationNote.textContent="لا يفرض NEXORA حداً لمدة الأغنية: يمكنك إضافة ملف صوتي طويل من الهاتف أو إدراج فيديو YouTube كاملاً داخل المكتبة. تشغيل YouTube يكون من مشغله الرسمي دون تنزيل الصوت.";sourcePanel.append(sourceHeading,durationNote,videoSource,songSource,phoneSource,phoneInput,youtubeUrl,youtubeAdd,sourceStatus,sourceResults,cancel);
+  const durationNote=document.createElement("div");durationNote.className="muted";durationNote.textContent="لا يفرض NEXORA حداً لمدة الأغنية: يمكنك إضافة ملف صوتي طويل من الهاتف أو إدراج فيديو YouTube كاملاً داخل المكتبة. تشغيل YouTube يكون من مشغله الرسمي دون تنزيل الصوت.";sourcePanel.append(sourceHeading,durationNote,videoSource,songSource,phoneSource,phoneInput,extractVideoSource,videoFileInput,youtubeUrl,youtubeAdd,sourceStatus,sourceResults,cancel);
   const details=document.createElement("div");details.className="nx-music-admin hidden";
   const title=document.createElement("input");title.className="field";title.placeholder="اسم الأغنية";
   const artist=document.createElement("input");artist.className="field";artist.placeholder="اسم الفنان";
@@ -1781,6 +1783,32 @@ async function renderJamendoMusic(box,onSelect=null){
     try{const url=await uploadLibraryFile(file,"library");await saveSourceDirect({audio:url,title:file.name.replace(/\.[^.]+$/,""),artist:""},"song")}
    catch(e){sourceStatus.textContent="تعذر رفع الصوت: "+e.message}
    finally{phoneInput.value=""}
+  };
+  extractVideoSource.onclick=()=>videoFileInput.click();
+  videoFileInput.onchange=async()=>{
+   const file=videoFileInput.files&&videoFileInput.files[0];if(!file)return;
+   if(!file.type.startsWith("video/")){sourceStatus.textContent="اختر ملف فيديو من الهاتف.";videoFileInput.value="";return}
+   let audioContext=null;
+   try{
+    sourceStatus.textContent="جارٍ استخراج الصوت من الفيديو وتحويله إلى WAV...";
+    const bytes=await file.arrayBuffer();
+    const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContextClass)throw new Error("متصفحك لا يدعم استخراج الصوت.");
+    audioContext=new AudioContextClass();
+    const decoded=await audioContext.decodeAudioData(bytes.slice(0));
+    const channels=Math.min(decoded.numberOfChannels,2),sampleRate=decoded.sampleRate,frames=decoded.length;
+    const dataSize=frames*channels*2,buffer=new ArrayBuffer(44+dataSize),view=new DataView(buffer);
+    const writeText=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i))};
+    writeText(0,"RIFF");view.setUint32(4,36+dataSize,true);writeText(8,"WAVE");writeText(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,channels,true);view.setUint32(24,sampleRate,true);view.setUint32(28,sampleRate*channels*2,true);view.setUint16(32,channels*2,true);view.setUint16(34,16,true);writeText(36,"data");view.setUint32(40,dataSize,true);
+    const channelData=Array.from({length:channels},(_,i)=>decoded.getChannelData(i));let offset=44;
+    for(let i=0;i<frames;i++)for(let ch=0;ch<channels;ch++){const sample=Math.max(-1,Math.min(1,channelData[ch][i]));view.setInt16(offset,sample<0?sample*32768:sample*32767,true);offset+=2}
+    const baseName=file.name.split(".").slice(0,-1).join(".")||"audio-from-video";
+    const audioFile=new File([buffer],baseName+".wav",{type:"audio/wav"});
+    sourceStatus.textContent="تم استخراج الصوت. جارٍ رفعه إلى مكتبة الأغاني...";
+    const url=await uploadLibraryFile(audioFile,"library");
+    await saveSourceDirect({audio:url,title:baseName,artist:""},"song");
+   }catch(e){sourceStatus.textContent="تعذر استخراج الصوت: "+(e.message||"صيغة الفيديو غير مدعومة أو لا يحتوي على صوت.")}
+   finally{if(audioContext)try{await audioContext.close()}catch(_){}videoFileInput.value=""}
   };
   youtubeAdd.onclick=()=>{
    const raw=youtubeUrl.value.trim();let id="";
