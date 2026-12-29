@@ -38,7 +38,7 @@
 const SUPABASE_URL="https://axobukkkzamsejlemzhn.supabase.co";
 const SUPABASE_KEY="sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS";
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
-const labels={new:"تم تسجيل الطلب",under_review:"الطلب قيد مراجعة السعر",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"وصل الطرد - بانتظار تأكيد الاستلام",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة",returned:"تم إرجاع الطرد",rejected:"تم رفض الطلب",cancelled:"تم إلغاء الطلب"};
+const labels={new:"تم تسجيل الطلب",under_review:"الطلب قيد مراجعة السعر",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"تم التسليم",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة",returned:"تم إرجاع الطرد",rejected:"تم رفض الطلب",cancelled:"تم إلغاء الطلب"};
 const code=document.getElementById("code"),button=document.getElementById("track"),message=document.getElementById("message"),result=document.getElementById("result");
 async function track(){
  const value=code.value.trim().toUpperCase();result.classList.add("hidden");message.className="muted";
@@ -51,7 +51,7 @@ async function track(){
  if(error){message.className="error";message.textContent="تعذر جلب حالة الطلب حالياً. حاول مرة أخرى.";return}
  const row=isNx?data:(Array.isArray(data)?data[0]:data);
  if(!row){message.className="error";message.textContent="لم نعثر على طرد بهذا الكود. تحقق من الكود وحاول مجدداً.";return}
- if(row.tracking_disabled){message.textContent="انتهت صلاحية التتبع العام بعد تأكيد التسليم. تابع طلبك من حسابك في NEXORA.";return}
+ if(row.tracking_disabled){message.textContent="تم التسليم نهائياً. أُغلقت صلاحية هذا الكود للتتبع؛ يمكنك متابعة سجل الطلب من حسابك في NEXORA.";return}
  document.getElementById("resultCode").textContent=row.tracking_code||value;
  document.getElementById("resultStatus").textContent=labels[isNx?row.status:row.order_status]||"حالة الطلب قيد التحديث";
  const date=row.updated_at||row.created_at;
