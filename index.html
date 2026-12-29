@@ -883,6 +883,56 @@ main{padding-bottom:22px}
  .nx-premium-copy small{font-size:9px}
 }
 
+
+/* NEXORA home visual identity refresh — preserve all existing icons and structure */
+:root{--bg:#f3f5fc;--card:#fff;--text:#20243a;--muted:#68718a;--line:#e3e8f5;--blue:#1877f2;--purple:#7655df;--nx-nav-day:#eef0ff;--nx-nav-day-border:#d8ddfb}
+body{background:linear-gradient(155deg,#f8f9ff 0%,#f0f2ff 52%,#f5f6fc 100%);color:#20243a}
+body.dark{--bg:#171a2c;--card:#22263b;--text:#edf0ff;--muted:#b5bdd6;--line:#383e5b;--nx-nav-day:#292747;--nx-nav-day-border:#494477;background:#15182a}
+header{background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 3px 18px #263c7410}
+body.dark header{background:rgba(34,38,59,.95)}
+.brand{background:linear-gradient(100deg,#1877f2,#7655df);-webkit-background-clip:text;background-clip:text;color:transparent}
+.nav-bar{background:linear-gradient(100deg,#332078 0%,#5140bc 48%,#1477e8 100%);border-color:#d9ddff;box-shadow:0 5px 18px #5140bc24}
+.nav{background:transparent!important;border:0!important;border-radius:18px!important;box-shadow:none!important}
+.nav button{background:transparent!important;color:#fff!important;text-shadow:0 1px 3px #17205266}
+.nav button.active{background:#ffffff2b!important;border-bottom-color:#fff!important;box-shadow:inset 0 0 0 1px #ffffff30!important}
+#homePage{padding:0 0 24px}
+#homePage .quick-grid{background:linear-gradient(105deg,#39218f 0%,#4c39c5 48%,#0879ee 100%);border:1px solid #aebcff;border-radius:25px;padding:8px 9px;margin:4px 0 13px!important;gap:4px!important;box-shadow:0 8px 22px #3e42b52a}
+#homePage .quick{background:transparent!important;border:0!important;border-radius:13px!important;box-shadow:none!important;color:#fff!important;min-height:67px;padding:6px 2px!important}
+#homePage .quick b{background:transparent!important;box-shadow:none!important;color:inherit!important;filter:drop-shadow(0 2px 3px #10133d66)}
+#homePage .quick span{color:#fff!important;font-weight:650}
+#homePage .quick:active,#homePage .quick.active{background:#ffffff26!important}
+#homePage .stories-card{background:transparent!important}
+#homePage .story-row .story{filter:drop-shadow(0 4px 7px #303d7824)}
+#homePage .story-row .story.add{background:linear-gradient(145deg,#fff,#e7edff)!important;color:#1877f2!important;border:1px solid #dbe4ff!important}
+#homePage .story-row .story.live-story{background:linear-gradient(145deg,#ff5275,#d92355)!important;color:#fff!important}
+#homePage .composer-card{background:rgba(255,255,255,.97)!important;border:1px solid #e7ebfa!important;border-radius:23px!important;box-shadow:0 8px 24px #263d7914!important;padding:10px 13px!important;margin:8px 0 14px!important}
+#homePage .composer-prompt{background:linear-gradient(100deg,#f6f7ff,#edf1ff)!important;border:1px solid #e0e6fb!important;color:#626b83!important;border-radius:28px!important;min-height:48px!important}
+#homePage .composer-prompt span:first-child{color:#20243a!important}
+#homePage .suggested-heading{display:flex;align-items:center;justify-content:flex-start;margin:14px 3px 10px}
+#homePage .suggested-heading .section-title{color:#20243a;border-right:4px solid #7655df;padding-right:10px;margin:0}
+#homePage #postsList{width:100%!important;margin:0!important;display:flex!important;flex-direction:column!important;gap:14px!important;padding:0 1px!important}
+#homePage #postsList>.post-card{width:100%!important;max-width:none!important;margin:0!important;padding:14px 13px!important;background:#fff!important;border:1px solid #e5e9f7!important;border-radius:23px!important;box-shadow:0 7px 22px #283b7112!important;overflow:hidden!important}
+#homePage #postsList>.post-card+.post-card{margin:0!important;padding:14px 13px!important;border:1px solid #e5e9f7!important}
+#homePage #postsList>.post-card .post-head,#homePage #postsList>.post-card .post-reaction-bar,#homePage #postsList>.post-card .post-actions{margin-inline:0!important}
+#homePage #postsList>.post-card .post-content{padding:0!important;margin:12px 0!important;color:#20243a}
+#homePage #postsList>.post-card .post-media{border-radius:15px!important;margin:8px 0!important;max-width:100%!important}
+#homePage #postsList>.post-card .post-actions{border-top:1px solid #e9ecf7!important;padding-top:9px!important;gap:7px!important}
+#homePage #postsList>.post-card .post-actions>button{background:#f4f6ff!important;color:#3f4b6b!important;border:1px solid #e8ecfa!important;border-radius:13px!important}
+#homePage #postsList>.post-card .post-actions>button.liked{color:#1877f2!important;background:#eaf1ff!important}
+#homePage #postsList>.post-card .post-reaction-count{background:#f1f4ff!important;border-color:#dce5ff!important}
+#homePage .post-menu-trigger{background:#f2f4fc!important}
+#homePage .post-reaction-picker button{background:#f2f5ff!important;border-color:#e0e7fb!important}
+#homePage .empty{background:#fff;border:1px solid #e5e9f7;border-radius:20px;box-shadow:0 5px 18px #283b7110}
+.nx-bottom-controls{background:linear-gradient(110deg,#0878ed 0%,#242080 52%,#10154b 100%)!important;border-radius:30px 30px 0 0!important;padding:10px 14px calc(10px + env(safe-area-inset-bottom))!important;box-shadow:0 -7px 22px #3148a52b!important}
+.nx-bottom-controls:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(170deg,#ffffff12,transparent 58%)}
+.nx-bottom-menu{background:#fff!important;color:#20243a!important;border:1px solid #ffffff80!important}
+.nx-bottom-home{background:linear-gradient(145deg,#2494ff,#1756dc)!important;color:#fff!important;border:1px solid #ffffff65!important}
+body.dark #homePage .composer-card,body.dark #homePage #postsList>.post-card{background:#22263b!important;border-color:#383e5b!important}
+body.dark #homePage .composer-prompt{background:#2a3049!important;border-color:#424b70!important;color:#c3cbe2!important}
+body.dark #homePage .composer-prompt span:first-child,body.dark #homePage .suggested-heading .section-title,body.dark #homePage #postsList>.post-card .post-content{color:#edf0ff!important}
+body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304a!important;border-color:#41496a!important;color:#dce3fb!important}
+@media(max-width:600px){#homePage #postsList{gap:12px!important;padding-inline:0!important}#homePage #postsList>.post-card{border-radius:20px!important;padding:12px 11px!important}.nx-bottom-controls{border-radius:26px 26px 0 0!important}}
+
 </style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#073b31,#087f5b 58%,#2a9d78);color:#fff;box-shadow:0 12px 30px #087f5b22}
