@@ -5621,6 +5621,30 @@ window.nexoraRefreshHome=async function(){
   if(!owner())return;
   panel.innerHTML='<h3>🛡️ الأمان وسجل الإدارة</h3><div class="nx-owner-inner"><strong>حماية الوصول</strong><p class="nx-owner-note">تم التحقق من جلسة المالك داخل التطبيق قبل فتح هذه الصفحة. كما أن الوصول إلى بيانات الأقسام يعتمد على سياسات RLS في قاعدة البيانات، وليس على إخفاء الأزرار فقط.</p><p class="nx-owner-note">حساب المالك الحالي: '+(currentUser?.id||"غير متاح")+'</p></div><div class="nx-owner-inner" style="margin-top:10px"><strong>سجل العمليات الإدارية</strong><p class="nx-owner-note">لم يتم العثور على جدول سجل تدقيق إداري مخصص في قاعدة البيانات الحالية. لذلك لن نعرض سجلاً وهمياً. إنشاء سجل دائم يتطلب إضافة جدول وسياسات RLS وآلية تسجيل موثوقة قبل تفعيل هذه الميزة.</p></div><div class="nx-owner-inner" style="margin-top:10px"><strong>تنبيه أمني</strong><p class="nx-owner-note">لا تستخدم مفاتيح service_role داخل التطبيق أو المتصفح. ولا تمنح موظفاً صلاحيات إلا بالقدر اللازم لعمله.</p></div>';
  }
+
+ async function renderOwnerOperations(panel,f){
+  if(!owner())return;
+  const config={
+   pages:{intro:"مراجعة الصفحات العامة وملفات مسؤولي الصفحات.",metrics:[["الصفحات","nexora_pages"],["متابعو الصفحات","nexora_page_followers"],["مسؤولو الصفحات","nexora_page_admins"]],actions:[["فتح الصفحات","pages"]]},
+   stores:{intro:"متابعة المتاجر والمنتجات والطلبات التجارية من نظام المتاجر الحالي.",metrics:[["المتاجر","nexora_delivery_merchants"],["المنتجات","nexora_marketplace_products"],["الطلبات","nexora_marketplace_orders"]],actions:[["فتح إدارة المتاجر والطلبات","marketplace"]]},
+   delivery:{intro:"متابعة الطلبات وطلبات الانضمام والمندوبين والشكاوى وإعدادات الخدمة.",metrics:[["طلبات التوصيل","nexora_delivery_orders"],["طلبات الانضمام","nexora_delivery_applications"],["المندوبون","nexora_delivery_couriers"],["الشكاوى","nexora_delivery_complaints"]],actions:[["فتح لوحة الدليفري","delivery"]]},
+   taxi:{intro:"متابعة طلبات الرحلات وطلبات تسجيل السائقين من لوحة التاكسي الحالية.",metrics:[["طلبات الرحلات","nexora_taxi_requests"],["طلبات تسجيل السائقين","nexora_taxi_driver_applications"]],actions:[["فتح لوحة التاكسي","taxi"]]},
+   ads:{intro:"إدارة طلبات الترويج والأسعار وإعدادات الإعلانات من شاشة المالك الحالية.",metrics:[["الحملات","nexora_ad_campaigns"],["أنواع التسعير","nexora_ad_pricing"]],actions:[["فتح إدارة الترويج والأسعار","ads"]]},
+   content:{intro:"متابعة المنشورات والقصص والبلاغات، وفتح مكتبة الفيديوهات.",metrics:[["المنشورات","posts"],["القصص","stories"],["البلاغات","reports"]],actions:[["فتح الفيديوهات","videos"],["فتح الصفحة الرئيسية","home"]]},
+   settings:{intro:"روابط إعدادات التطبيق المتاحة حالياً. لا تُعرض مفاتيح أو إعدادات سرية في هذه اللوحة.",metrics:[["إعدادات الدليفري","nexora_delivery_settings"],["إعدادات الإعلانات","nexora_ad_settings"]],actions:[["فتح الإعدادات العامة","settings"]]}
+  };
+  const cfg=config[f.id];if(!cfg)return;
+  panel.innerHTML='<h3>'+f.icon+' '+f.name+'</h3><p class="nx-owner-note">'+cfg.intro+'</p><div class="nx-owner-grid" id="nxOwnerOpsMetrics"><div class="nx-owner-inner">جارٍ تحميل المؤشرات...</div></div><div class="nx-owner-inner" style="margin-top:12px"><strong>العمليات المتاحة</strong><div id="nxOwnerOpsActions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div></div><p class="nx-owner-note" style="margin-top:10px">الأعداد تُجلب من قاعدة البيانات بحسب سياسات الوصول الحالية. إذا رفضت قاعدة البيانات القراءة فسيظهر سبب التعذر بدلاً من عرض أرقام غير مؤكدة.</p><button type="button" id="nxOwnerOpsRefresh">↻ تحديث المؤشرات</button>';
+  const grid=el("nxOwnerOpsMetrics"),actions=el("nxOwnerOpsActions");
+  cfg.actions.forEach(([label,page])=>{const b=document.createElement("button");b.type="button";b.className="primary";b.textContent=label;b.onclick=()=>{if(!owner())return;showPage(page)};actions.append(b)});
+  async function load(){
+   grid.innerHTML='<div class="nx-owner-inner">جارٍ تحميل المؤشرات...</div>';
+   const results=await Promise.all(cfg.metrics.map(async([label,table])=>{try{const r=await db.from(table).select("*",{count:"exact",head:true});return {label,count:r.count,error:r.error}}catch(e){return {label,error:e}}}));
+   if(!owner()||!grid.isConnected)return;grid.innerHTML="";
+   results.forEach(x=>{const c=document.createElement("div");c.className="nx-owner-inner";const label=document.createElement("small");label.textContent=x.label;const value=document.createElement("strong");value.style.cssText="display:block;font-size:23px;margin:8px 0";value.textContent=x.error?"—":Number(x.count||0).toLocaleString("ar-DZ");const note=document.createElement("p");note.className="nx-owner-note";note.textContent=x.error?"تعذر الجلب: "+x.error.message:"عدد السجلات المتاحة";c.append(label,value,note);grid.append(c)});
+  }
+  el("nxOwnerOpsRefresh").onclick=load;await load();
+ }
  function openFolder(f){
   if(!owner())return;const hub=el("nxOwnerHub");if(!hub)return;
   hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
@@ -5631,6 +5655,7 @@ window.nexoraRefreshHome=async function(){
   if(f.id==="staff"){renderOwnerStaff(panel);return}
   if(f.id==="finance"){renderOwnerFinance(panel);return}
   if(f.id==="security"){renderOwnerSecurity(panel);return}
+  if(["pages","stores","delivery","taxi","ads","content","settings"].includes(f.id)){renderOwnerOperations(panel,f);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
   else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
  }
