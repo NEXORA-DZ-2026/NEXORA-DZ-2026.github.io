@@ -1720,8 +1720,12 @@ async function renderNexoraExternalVideo(video,list){
  details.append(fullTitle);
  if(video.description){const description=document.createElement("p");description.textContent=video.description;description.style.cssText="margin:0 0 12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere";details.append(description)}
  const frameWrap=document.createElement("div");frameWrap.style.cssText="position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:#080d1b";
- const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(video.video_id)+"?rel=0&modestbranding=1";frame.title=video.title||"NEXORA video";frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0";
+ const frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(video.video_id)+"?rel=0&modestbranding=1&enablejsapi=1";frame.title=video.title||"NEXORA video";frame.loading="lazy";frame.referrerPolicy="strict-origin-when-cross-origin";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0";
  frameWrap.append(frame);details.append(frameWrap);
+ const muteButton=document.createElement("button");muteButton.type="button";muteButton.textContent="🔇 كتم الصوت";muteButton.setAttribute("aria-pressed","false");muteButton.style.cssText="margin-top:10px;padding:9px 14px;border:1px solid rgba(255,255,255,.25);border-radius:20px;background:rgba(10,20,55,.7);color:inherit;font:inherit;cursor:pointer";
+ let isMuted=false;
+ muteButton.onclick=()=>{isMuted=!isMuted;frame.contentWindow?.postMessage(JSON.stringify({event:"command",func:isMuted?"mute":"unMute",args:[]}),"https://www.youtube-nocookie.com");muteButton.textContent=isMuted?"🔊 إلغاء كتم الصوت":"🔇 كتم الصوت";muteButton.setAttribute("aria-pressed",String(isMuted));};
+ details.append(muteButton);
  toggle.onclick=()=>{const open=details.hidden;details.hidden=!open;toggle.setAttribute("aria-expanded",String(open));hint.textContent=open?"إخفاء التفاصيل":"عرض التفاصيل والفيديو";indicator.textContent=open?"⌃":"⌄";};
  card.append(toggle,details);list.append(card);
 }
