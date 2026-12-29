@@ -5243,6 +5243,57 @@ window.nexoraRefreshHome=async function(){
  });
 })();
 </script>
+<script>
+/* NEXORA_GLOBAL_FOLDER_PAGE_NAV_V1
+   Existing folder covers open in a dedicated inner view, never inline below the cover.
+   Form controls and ordinary content are left untouched. */
+(function(){
+ if(window.__nexoraGlobalFolderPageNavV1)return;
+ window.__nexoraGlobalFolderPageNavV1=true;
+ function openFolder(cover){
+  const folder=cover.closest(".nxj-category-folder");
+  if(!folder)return;
+  const content=folder.querySelector(":scope > .nxj-folder-content");
+  if(!content||folder.querySelector(":scope > .nx-global-folder-view"))return;
+  const view=document.createElement("section");
+  view.className="nx-global-folder-view";
+  view.setAttribute("aria-label","محتويات المجلد");
+  const back=document.createElement("button");
+  back.type="button";back.className="nxj-back nx-global-folder-back";
+  back.textContent="‹ العودة إلى المجلدات";
+  const heading=document.createElement("div");
+  heading.className="nxj-section-head";
+  const title=document.createElement("h3");
+  title.textContent=cover.querySelector("strong")?.textContent?.trim()||"محتويات المجلد";
+  heading.append(title);
+  const originalParent=content.parentNode;
+  const originalNext=content.nextSibling;
+  cover.hidden=true;
+  content.hidden=false;
+  view.append(back,heading,content);
+  folder.append(view);
+  back.addEventListener("click",()=>{
+   content.hidden=true;
+   if(originalNext&&originalNext.parentNode===originalParent)originalParent.insertBefore(content,originalNext);
+   else originalParent.append(content);
+   view.remove();
+   cover.hidden=false;
+   cover.focus();
+  });
+ }
+ document.addEventListener("click",event=>{
+  const cover=event.target.closest?.(".nxj-category-folder > .nxj-folder-cover");
+  if(!cover)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  openFolder(cover);
+ },true);
+ const style=document.createElement("style");
+ style.textContent=".nx-global-folder-view{display:block;width:100%;min-height:180px;padding:4px 0 18px;animation:nxFolderPageIn .18s ease-out}.nx-global-folder-back{display:block;margin:0 0 10px;padding:10px 13px;border-radius:10px;background:var(--card,#fff);border:1px solid var(--line,#e4e6eb)}.nx-global-folder-view>.nxj-folder-content{padding-top:4px}@keyframes nxFolderPageIn{from{opacity:.55;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}";
+ document.head.append(style);
+})();
+</script>
+
 </body>
 </html>
 <!-- NEXORA inline JavaScript syntax validation -->
