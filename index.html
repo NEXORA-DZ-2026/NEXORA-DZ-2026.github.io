@@ -1106,7 +1106,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 @media(min-width:620px){.nx-market-hub{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-market-hub-card{min-height:180px}}
 </style>
 <style id="nx-boot-splash-fix">html,body{min-height:100%;}#nxBootSplash{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#15295a 0%,#07122f 62%,#030817 100%)!important;color:#dceaff!important;}#nxBootSplash.hidden{display:none!important;}#nxBootSplash .nx-boot-brand{width:min(82vw,390px)!important;max-height:42vh!important;object-fit:contain!important;}#authScreen{position:relative;z-index:1;}</style>
-</head>
+<link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin><link rel="preconnect" href="https://i.ytimg.com" crossorigin></head>
 <body>
 <div id="nxNetworkStatus" role="status" aria-live="polite" aria-atomic="true" data-state="offline"></div>
 <div id="nxBootSplash" class="hidden" role="status" aria-live="polite"><img src="./brand.svg" alt="NEXORA" class="nx-boot-brand"><div>جارٍ استعادة الجلسة…</div></div>
@@ -3231,7 +3231,7 @@ async function openNexoraReelsViewer(items,startIndex=0){
   let media;
   if(external){
    const wrap=document.createElement("div");wrap.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000";
-   const poster=document.createElement("img");poster.alt="";poster.loading=index===startIndex?"eager":"lazy";poster.decoding="async";poster.src=item.thumbnail_url||"";poster.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:1";if(item.thumbnail_url)wrap.append(poster);
+   const poster=document.createElement("img");poster.alt="";poster.loading=index===startIndex?"eager":"lazy";poster.decoding="async";if(index===startIndex)poster.fetchPriority="high";poster.referrerPolicy="strict-origin-when-cross-origin";poster.src=item.thumbnail_url||"";poster.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:1";if(item.thumbnail_url)wrap.append(poster);
    let frame=null;const mountPlayer=()=>{if(frame)return;frame=document.createElement("iframe");frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(item.video_id)+"?autoplay=1&mute=1&rel=0&modestbranding=1&enablejsapi=1&playsinline=1";frame.title=item.title||"NEXORA video";frame.loading="eager";frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";frame.allowFullscreen=true;frame.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0;z-index:2;background:#000";frame.addEventListener("load",()=>{poster.style.opacity="0";poster.style.transition="opacity .18s ease";setTimeout(()=>poster.remove(),220)},{once:true});wrap.append(frame);media=frame};slide.__nxMountExternal=mountPlayer;if(index===startIndex)mountPlayer();slide.append(wrap);media=frame;
   }else{
    const video=document.createElement("video");video.src=await resolvePostMediaUrl(item.media_url);video.playsInline=true;video.controls=false;video.controlsList="nodownload";video.autoplay=false;video.muted=postViewerMuted;video.preload=index===startIndex?"auto":"metadata";video.style.cssText="width:100%;height:100%;object-fit:contain;background:#000";video.addEventListener("contextmenu",e=>e.preventDefault());slide.append(video);media=video;
@@ -3259,7 +3259,7 @@ if(p==="music"){renderJamendoMusic(box);return}
 if(p==="jobs"){await renderNexoraJobs(box);return}if(p==="videos"){
  box.innerHTML="";
  box.className="nx-reels-section";
- box.style.cssText="display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px;width:100%;max-width:760px;margin:0 auto;padding:4px 0 18px";
+ box.style.cssText="display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;align-items:stretch!important;gap:14px;width:100%;max-width:760px;margin:0 auto;padding:4px 0 18px";
  const [postsResult,externalResult]=await Promise.all([
   db.from("posts").select("*").eq("media_type","video").order("created_at",{ascending:false}).limit(40),
   db.from("nexora_external_videos").select("id,video_id,title,description,category,thumbnail_url,published_at").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).limit(40)
