@@ -1,7 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1877f2"/><stop offset="1" stop-color="#7655df"/></linearGradient></defs>
-<rect width="512" height="512" rx="116" fill="url(#g)"/>
-<circle cx="256" cy="256" r="185" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="10"/>
-<path d="M145 365V147h54l114 139V147h54v218h-52L199 222v143z" fill="#fff"/>
-<circle cx="380" cy="132" r="18" fill="#fff" fill-opacity=".85"/>
-</svg>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#03091e"/><stop offset="1" stop-color="#111e49"/></linearGradient><linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08e1ff"/><stop offset=".52" stop-color="#386cff"/><stop offset="1" stop-color="#dc27ff"/></linearGradient><linearGradient id="o" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#e52cff"/><stop offset=".52" stop-color="#286cff"/><stop offset="1" stop-color="#08e1ff"/></linearGradient><filter id="g"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/><circle cx="256" cy="256" r="205" fill="none" stroke="#1e4a9b" stroke-width="2" opacity=".6"/>
+<path d="M128 375V137h58l140 160V137h58v238h-55L186 211v164z" fill="url(#n)" filter="url(#g)"/>
+<path d="M75 325C106 94 385 63 431 174c37 90-126 180-308 162 145 16 291-42 322-139" fill="none" stroke="url(#o)" stroke-width="15" stroke-linecap="round" filter="url(#g)"/><circle cx="430" cy="174" r="12" fill="#fff"/></svg>
