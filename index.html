@@ -5521,12 +5521,116 @@ window.nexoraRefreshHome=async function(){
   catch(e){countries.textContent="تعذر تحميل توزيع الدول: "+(e.message||e)}
   el("nxOwnerRefresh")?.addEventListener("click",()=>renderOwnerDashboard(panel),{once:true});
  }
+
+ async function renderOwnerMembers(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>👥 إدارة الأعضاء</h3><p class="nx-owner-note">دليل الأعضاء يعرض بيانات الملف الشخصي المتاحة وفق سياسات قاعدة البيانات. لا يعرض البريد أو الهاتف ولا يغيّر حسابات الدخول.</p><input id="nxOwnerMemberSearch" class="field" placeholder="ابحث بالاسم أو اسم المستخدم أو الدولة"><div id="nxOwnerMemberList" class="nx-owner-note">جارٍ تحميل الأعضاء...</div><button type="button" id="nxOwnerMemberRefresh">↻ تحديث القائمة</button>';
+  const list=el("nxOwnerMemberList"),search=el("nxOwnerMemberSearch");
+  let rows=[];
+  async function load(){
+   list.textContent="جارٍ تحميل الأعضاء...";
+   const q=await db.from("profiles").select("id,display_name,username,avatar_url,country,created_at").order("created_at",{ascending:false}).limit(250);
+   if(q.error){list.textContent="تعذر تحميل الأعضاء حسب صلاحيات القراءة: "+q.error.message;return}
+   rows=q.data||[];paint();
+  }
+  function paint(){
+   if(!owner()||!list.isConnected)return;
+   const term=(search.value||"").trim().toLocaleLowerCase();
+   const filtered=rows.filter(x=>[x.display_name,x.username,x.country].some(v=>String(v||"").toLocaleLowerCase().includes(term)));
+   list.innerHTML="";
+   const count=document.createElement("p");count.textContent="الأعضاء الظاهرون: "+filtered.length+" من "+rows.length+" (حد العرض 250 حساباً)";list.append(count);
+   if(!filtered.length){const p=document.createElement("p");p.textContent="لا توجد نتائج مطابقة.";list.append(p);return}
+   filtered.forEach(x=>{
+    const card=document.createElement("article");card.className="nx-owner-inner";card.style.margin="8px 0";
+    const name=document.createElement("strong");name.textContent=x.display_name||"عضو بدون اسم";
+    const meta=document.createElement("p");meta.className="nx-owner-note";meta.textContent="@"+(x.username||"—")+" · "+(x.country||"الدولة غير محددة")+" · انضم: "+(x.created_at?new Date(x.created_at).toLocaleDateString("ar-DZ"):"—");
+    const id=document.createElement("small");id.className="nx-owner-note";id.textContent="معرّف الحساب: "+x.id;
+    card.append(name,meta,id);list.append(card);
+   });
+  }
+  search.addEventListener("input",paint);
+  el("nxOwnerMemberRefresh").onclick=load;
+  await load();
+ }
+ const nxStaffFlags=[
+  ["can_view_orders","عرض الطلبات"],["can_manage_orders","إدارة الطلبات"],["can_view_customer_data","عرض بيانات الزبائن"],["can_manage_couriers","إدارة المندوبين"],["can_assign_couriers","تعيين المندوبين"],["can_manage_prices","إدارة الأسعار"],["can_view_reports","عرض التقارير"],["can_manage_settings","إدارة الإعدادات"],["can_manage_staff","إدارة موظفي الدليفري"],["can_manage_complaints","إدارة الشكاوى"],["can_reply_to_customers","الرد على الزبائن"],["can_view_courier_history","عرض سجل المندوبين"],["can_confirm_cash","تأكيد النقد"],["can_manage_merchants","إدارة التجار"],["can_view_courier_locations","عرض مواقع المندوبين"],["can_receive_payment_notifications","إشعارات الدفع"],["can_verify_baridimob","التحقق من بريدي موب"],["can_manage_jobs","إدارة عروض العمل"],["is_active","حساب الموظف نشط"]
+ ];
+ async function renderOwnerStaff(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🧑‍💼 إدارة الموظفين والصلاحيات</h3><p class="nx-owner-note">هذه الإدارة مرتبطة حالياً بجدول موظفي الدليفري الموجود فعلياً. لا تُنشئ صلاحيات عامة لبقية أقسام التطبيق. اختر حساباً من ملفات الأعضاء لإضافته، ثم حدّد صلاحياته.</p><div class="nx-owner-inner"><label>اختيار عضو لإضافته كموظف دليفري</label><select id="nxOwnerStaffUser" class="field"><option value="">جارٍ تحميل الأعضاء...</option></select><button type="button" class="primary" id="nxOwnerStaffAdd">＋ إضافة الموظف</button></div><div id="nxOwnerStaffList" class="nx-owner-note" style="margin-top:12px">جارٍ تحميل الموظفين...</div>';
+  const select=el("nxOwnerStaffUser"),list=el("nxOwnerStaffList");
+  const [profiles,staff]=await Promise.all([
+   db.from("profiles").select("id,display_name,username").order("created_at",{ascending:false}).limit(250),
+   db.from("nexora_delivery_staff").select("*").order("created_at",{ascending:false})
+  ]);
+  if(profiles.error){select.innerHTML='<option value="">تعذر تحميل الأعضاء</option>'}
+  else{
+   select.innerHTML='<option value="">اختر عضواً...</option>';
+   (profiles.data||[]).forEach(p=>{const o=document.createElement("option");o.value=p.id;o.textContent=(p.display_name||p.username||"عضو")+" · @"+(p.username||"—");select.append(o)});
+  }
+  if(staff.error){list.textContent="تعذر تحميل الموظفين: "+staff.error.message;return}
+  const rows=staff.data||[];
+  el("nxOwnerStaffAdd").onclick=async()=>{
+   if(!owner())return;
+   const userId=select.value;if(!userId){alert("اختر عضواً أولاً.");return}
+   if(rows.some(x=>x.user_id===userId)){alert("هذا العضو مسجل كموظف بالفعل.");return}
+   const payload={user_id:userId,is_active:true,can_view_orders:true};
+   const result=await db.from("nexora_delivery_staff").insert(payload).select("id").maybeSingle();
+   if(result.error){alert("تعذرت إضافة الموظف: "+result.error.message);return}
+   await renderOwnerStaff(panel);
+  };
+  list.innerHTML="";
+  if(!rows.length){list.textContent="لا يوجد موظفون مسجلون حالياً.";return}
+  rows.forEach(st=>{
+   const card=document.createElement("section");card.className="nx-owner-inner";card.style.margin="10px 0";
+   const title=document.createElement("strong");const profile=(profiles.data||[]).find(p=>p.id===st.user_id);title.textContent=(profile?.display_name||profile?.username||"موظف")+" · "+st.user_id;card.append(title);
+   const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px";
+   const inputs={};
+   nxStaffFlags.forEach(([key,label])=>{const wrap=document.createElement("label");wrap.style.cssText="display:flex;gap:6px;align-items:center;font-size:12px";const input=document.createElement("input");input.type="checkbox";input.checked=!!st[key];inputs[key]=input;const span=document.createElement("span");span.textContent=label;wrap.append(input,span);grid.append(wrap)});
+   const actions=document.createElement("div");actions.style.marginTop="10px";
+   const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="حفظ الصلاحيات";save.onclick=async()=>{if(!owner())return;const patch={};nxStaffFlags.forEach(([key])=>patch[key]=inputs[key].checked);patch.updated_at=new Date().toISOString();save.disabled=true;const u=await db.from("nexora_delivery_staff").update(patch).eq("id",st.id).select("id").maybeSingle();save.disabled=false;if(u.error){alert("تعذر حفظ الصلاحيات: "+u.error.message);return}if(!u.data){alert("لم يتم تحديث السجل؛ تحقق من صلاحيات قاعدة البيانات.");return}alert("تم حفظ صلاحيات الموظف.");};
+   const remove=document.createElement("button");remove.type="button";remove.textContent="حذف الموظف";remove.onclick=async()=>{if(!owner()||!confirm("هل تريد حذف صلاحيات هذا الموظف؟"))return;const d=await db.from("nexora_delivery_staff").delete().eq("id",st.id).select("id").maybeSingle();if(d.error){alert("تعذر حذف الموظف: "+d.error.message);return}await renderOwnerStaff(panel)};
+   actions.append(save,remove);card.append(grid,actions);list.append(card);
+  });
+ }
+ async function renderOwnerFinance(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>💳 المالية والتقارير</h3><p class="nx-owner-note">ملخصات قراءة فقط من السجلات المالية المتاحة. لا يتم اعتبار الطلبات غير المدفوعة إيراداً، ولا يتم تعديل أي مبلغ من هذه الصفحة.</p><div id="nxOwnerFinanceGrid" class="nx-owner-grid"><div class="nx-owner-inner">جارٍ حساب المؤشرات...</div></div><button type="button" id="nxOwnerFinanceRefresh">↻ تحديث التقارير</button>';
+  const grid=el("nxOwnerFinanceGrid");
+  const money=n=>Number(n||0).toLocaleString("ar-DZ",{maximumFractionDigits:2})+" دج";
+  async function load(){
+   grid.innerHTML='<div class="nx-owner-inner">جارٍ حساب المؤشرات...</div>';
+   const [ads,orders,payouts,market]=await Promise.all([
+    db.from("nexora_ad_campaigns").select("budget_dzd,payment_status,status"),
+    db.from("nexora_delivery_orders").select("price,service_fee,courier_earning,discount_amount,payment_status,status"),
+    db.from("nexora_delivery_courier_payouts").select("amount,paid_at"),
+    db.from("nexora_marketplace_orders").select("unit_price,quantity,status")
+   ]);
+   if(!grid.isConnected||!owner())return;grid.innerHTML="";
+   const paidAds=(ads.data||[]).filter(x=>["paid","verified","confirmed"].includes(String(x.payment_status||"").toLowerCase())).reduce((a,x)=>a+Number(x.budget_dzd||0),0);
+   const completedOrders=(orders.data||[]).filter(x=>["paid","completed","delivered"].includes(String(x.payment_status||"").toLowerCase())||["completed","delivered"].includes(String(x.status||"").toLowerCase()));
+   const deliveryGross=completedOrders.reduce((a,x)=>a+Number(x.price||0)+Number(x.service_fee||0)-Number(x.discount_amount||0),0);
+   const paidOut=(payouts.data||[]).filter(x=>x.paid_at).reduce((a,x)=>a+Number(x.amount||0),0);
+   const marketplaceGross=(market.data||[]).filter(x=>["confirmed","processing","shipped","delivered","completed"].includes(String(x.status||"").toLowerCase())).reduce((a,x)=>a+Number(x.unit_price||0)*Number(x.quantity||0),0);
+   const defs=[["إجمالي ميزانيات الحملات المدفوعة",ads.error?null:paidAds,ads.error],["قيمة خدمات الدليفري المكتملة/المدفوعة",orders.error?null:deliveryGross,orders.error],["مستحقات المندوبين المصروفة",payouts.error?null:paidOut,payouts.error],["قيمة طلبات المتاجر المؤكدة",market.error?null:marketplaceGross,market.error]];
+   defs.forEach(([label,value,error])=>{const c=document.createElement("div");c.className="nx-owner-inner";const h=document.createElement("small");h.textContent=label;const v=document.createElement("strong");v.style.cssText="display:block;font-size:20px;margin:8px 0";v.textContent=value===null?"—":money(value);const n=document.createElement("p");n.className="nx-owner-note";n.textContent=error?"تعذر الجلب: "+error.message:"قيمة تقريبية محسوبة من السجلات المتاحة وليست كشفاً محاسبياً نهائياً.";c.append(h,v,n);grid.append(c)});
+  }
+  el("nxOwnerFinanceRefresh").onclick=load;await load();
+ }
+ function renderOwnerSecurity(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🛡️ الأمان وسجل الإدارة</h3><div class="nx-owner-inner"><strong>حماية الوصول</strong><p class="nx-owner-note">تم التحقق من جلسة المالك داخل التطبيق قبل فتح هذه الصفحة. كما أن الوصول إلى بيانات الأقسام يعتمد على سياسات RLS في قاعدة البيانات، وليس على إخفاء الأزرار فقط.</p><p class="nx-owner-note">حساب المالك الحالي: '+(currentUser?.id||"غير متاح")+'</p></div><div class="nx-owner-inner" style="margin-top:10px"><strong>سجل العمليات الإدارية</strong><p class="nx-owner-note">لم يتم العثور على جدول سجل تدقيق إداري مخصص في قاعدة البيانات الحالية. لذلك لن نعرض سجلاً وهمياً. إنشاء سجل دائم يتطلب إضافة جدول وسياسات RLS وآلية تسجيل موثوقة قبل تفعيل هذه الميزة.</p></div><div class="nx-owner-inner" style="margin-top:10px"><strong>تنبيه أمني</strong><p class="nx-owner-note">لا تستخدم مفاتيح service_role داخل التطبيق أو المتصفح. ولا تمنح موظفاً صلاحيات إلا بالقدر اللازم لعمله.</p></div>';
+ }
  function openFolder(f){
   if(!owner())return;const hub=el("nxOwnerHub");if(!hub)return;
   hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
   const panel=document.createElement("div");panel.className="nx-owner-inner";const h=document.createElement("h3");h.textContent=f.icon+" "+f.name;panel.append(h);
   const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);hub.append(back,panel);
   if(f.id==="dashboard"){renderOwnerDashboard(panel);return}
+  if(f.id==="members"){renderOwnerMembers(panel);return}
+  if(f.id==="staff"){renderOwnerStaff(panel);return}
+  if(f.id==="finance"){renderOwnerFinance(panel);return}
+  if(f.id==="security"){renderOwnerSecurity(panel);return}
   if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
   else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
  }
