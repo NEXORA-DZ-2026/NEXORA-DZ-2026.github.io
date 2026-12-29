@@ -5297,6 +5297,9 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       if(typeof window.enterApp==="function"){
         if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
         await window.enterApp(data.user,true);
+        if(data.user.app_metadata?.nexora_verified===false && typeof window.nexoraSendSignupVerification==="function"){
+          await window.nexoraSendSignupVerification(data.user);
+        }
       }else{
         if(message)message.textContent="تم التحقق من الحساب لكن دالة فتح التطبيق غير جاهزة. التشخيص: enterApp="+typeof window.enterApp+"؛ db="+typeof window.db+"؛ boot="+(window.__nexoraBootError||"لا يوجد خطأ مسجل")+". أرسل هذه الرسالة للدعم.";
       }
@@ -5490,6 +5493,9 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,identifier,data.user.id);
       message("تم إنشاء الحساب، جارٍ فتح الصفحة الرئيسية...");
       await window.enterApp(data.user);
+      if(typeof window.nexoraSendSignupVerification==="function"){
+        await window.nexoraSendSignupVerification(data.user);
+      }
     }catch(error){
       console.error("NEXORA signup:",error);
       message("تعذر إكمال التسجيل: "+(error?.message||"خطأ غير معروف"));
