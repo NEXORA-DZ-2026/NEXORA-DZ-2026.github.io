@@ -5473,6 +5473,59 @@ window.nexoraRefreshHome=async function(){
 })();
 </script>
 
+
+<!-- NEXORA OWNER CONTROL CENTER -->
+<style>
+#nxOwnerHub{direction:rtl;color:var(--text)}#nxOwnerHub .nx-owner-hero{padding:20px;border-radius:18px;background:linear-gradient(125deg,#101d38,#254f85 58%,#7655df);color:#fff;margin-bottom:14px}#nxOwnerHub .nx-owner-hero h2{margin:0 0 7px;font-size:22px}#nxOwnerHub .nx-owner-hero p{margin:0;color:#e1eaff;font-size:13px;line-height:1.7}#nxOwnerHub .nx-owner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#nxOwnerHub .nx-owner-folder{min-height:120px;padding:14px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:right;display:flex;flex-direction:column;gap:7px;box-shadow:0 3px 12px #0000000b}#nxOwnerHub .nx-owner-folder:active{transform:scale(.985)}#nxOwnerHub .nx-owner-folder .art{font-size:25px}#nxOwnerHub .nx-owner-folder strong{font-size:14px}#nxOwnerHub .nx-owner-folder small{font-size:11px;color:var(--muted);line-height:1.5}#nxOwnerHub .nx-owner-inner{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}#nxOwnerHub .nx-owner-inner button{display:block;width:100%;text-align:right;margin:8px 0;padding:13px;border-radius:10px;background:var(--bg);color:var(--text);border:1px solid var(--line)}#nxOwnerHub .nx-owner-inner button.primary{background:linear-gradient(110deg,var(--blue),var(--purple));color:#fff}#nxOwnerHub .nx-owner-back{margin-bottom:12px}#nxOwnerHub .nx-owner-note{font-size:12px;color:var(--muted);line-height:1.7}@media(min-width:650px){#nxOwnerHub .nx-owner-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<script>
+(function(){
+ if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
+ const folders=[
+  {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
+  {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
+  {id:"pages",icon:"📄",name:"إدارة الصفحات",desc:"الوصول إلى الصفحات ومراجعتها",links:[["فتح قسم الصفحات","pages"]]},
+  {id:"stores",icon:"🏬",name:"إدارة المتاجر",desc:"المتاجر والطلبات التجارية",links:[["فتح إدارة المتاجر","marketplace"]]},
+  {id:"delivery",icon:"🛵",name:"إدارة الدليفري",desc:"طلبات التوصيل وإعدادات الخدمة",links:[["فتح إدارة الدليفري","delivery"]]},
+  {id:"taxi",icon:"🚕",name:"إدارة التاكسي",desc:"طلبات الرحلات وتسجيل السائقين",links:[["فتح إدارة التاكسي","taxi"]]},
+  {id:"ads",icon:"📢",name:"الترويج والإعلانات",desc:"مراجعة حملات الترويج وإدارتها",links:[["فتح قسم الترويج","ads"]]},
+  {id:"content",icon:"📰",name:"المنشورات والمحتوى",desc:"الوصول إلى المحتوى المنشور",links:[["الفيديوهات والمنشورات","videos"]]},
+  {id:"staff",icon:"🧑‍💼",name:"إدارة الموظفين",desc:"قسم مستقل لتعيين الموظفين وتحديد صلاحياتهم",links:[]},
+  {id:"settings",icon:"⚙️",name:"الإعدادات العامة",desc:"إعدادات الحساب والمنصة المتاحة حالياً",links:[["فتح الإعدادات","settings"]]},
+  {id:"finance",icon:"💳",name:"المالية والتقارير",desc:"التقارير المالية ولوحات الإيرادات",links:[]},
+  {id:"security",icon:"🛡️",name:"الأمان وسجل الإدارة",desc:"مراجعة صلاحيات الإدارة وسجل العمليات",links:[]}
+ ];
+ function owner(){return typeof nexoraIsOwner==="function"&&nexoraIsOwner()}
+ function el(id){return document.getElementById(id)}
+ function showHub(){
+  if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}
+  const box=el("otherContent"),title=el("otherTitle");if(!box||!title)return;
+  title.textContent="مركز مالك تطبيق NEXORA";
+  box.className="";box.innerHTML='<section id="nxOwnerHub"><div class="nx-owner-hero"><h2>مركز التحكم الرئيسي</h2><p>إدارة أقسام NEXORA من مكان واحد. صلاحية الدخول محصورة بحساب مالك التطبيق.</p></div><div class="nx-owner-grid" id="nxOwnerGrid"></div><div class="nx-owner-note" style="margin-top:12px">تفتح الأقسام المتاحة داخل التطبيق. الأقسام التي لم تُربط بوظائف إدارية بعد ستظهر بوضوح دون إظهار أدوات وهمية.</div></section>';
+  const grid=el("nxOwnerGrid");
+  folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b)});
+ }
+ function openFolder(f){
+  if(!owner())return;const hub=el("nxOwnerHub");if(!hub)return;
+  hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
+  const panel=document.createElement("div");panel.className="nx-owner-inner";const h=document.createElement("h3");h.textContent=f.icon+" "+f.name;panel.append(h);
+  const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);
+  if(f.links.length){f.links.forEach(([label,page,mode])=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{if(!owner()){alert("انتهت صلاحية الوصول.");return}if(page==="settings"&&mode==="stats"){showPage("settings");setTimeout(()=>el("refreshOwnerStats")?.click(),250)}else showPage(page)};panel.append(b)})}
+  else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="هذا المجلد ضمن الهيكل المعتمد، لكن أدواته الإدارية لم تُربط بعد. لن نعرض أزراراً شكلية أو عمليات غير منفذة.";panel.append(p)}
+  hub.append(back,panel);
+ }
+ const originalShowOther=window.showOther;
+ window.showOther=async function(page){if(page==="owner"){showHub();return}return originalShowOther.apply(this,arguments)};
+ const drawer=el("sideDrawer");const menu=drawer?.querySelector(".drawer-menu");
+ if(menu&&!el("nxOwnerDrawerEntry")){const b=document.createElement("button");b.id="nxOwnerDrawerEntry";b.type="button";b.textContent="👑 مركز مالك التطبيق";b.hidden=true;b.onclick=()=>{if(!owner())return;drawerGo("owner")};const divider=document.createElement("div");divider.className="drawer-divider";menu.append(divider,b)}
+ function sync(){const b=el("nxOwnerDrawerEntry");if(b)b.hidden=!owner()}
+ const wait=setInterval(()=>{if(typeof currentUser!=="undefined"){sync();clearInterval(wait)}},250);
+ if(window.db?.auth?.onAuthStateChange)window.db.auth.onAuthStateChange(()=>setTimeout(sync,0));
+ document.addEventListener("visibilitychange",sync);window.addEventListener("focus",sync);
+ const priorShowPage=window.showPage;
+ window.showPage=function(page){if(page==="owner"){if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}priorShowPage.call(this,"owner");return}return priorShowPage.apply(this,arguments)};
+})();
+</script>
 </body>
 </html>
 <!-- NEXORA inline JavaScript syntax validation -->
