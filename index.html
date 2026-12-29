@@ -5339,18 +5339,10 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
 })();
 </script>
 <script>
-/* NEXORA isolated signup recovery: handle email and phone signup independently. */
+/* NEXORA signup: enter the home feed first, then verify through a secure push OTP. */
 (function(){
   function getClient(){
-    if(window.db && window.db.auth) return window.db;
-    if(window.supabase && typeof window.supabase.createClient==="function"){
-      window.db=window.supabase.createClient(
-        "https://axobukkkzamsejlemzhn.supabase.co",
-        "sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS",
-        {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
-      );
-      return window.db;
-    }
+    if(window.db?.auth) return window.db;
     return null;
   }
   function normalizePhone(value){
@@ -5361,79 +5353,140 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     return null;
   }
   function message(text){const node=document.getElementById("authMessage");if(node)node.textContent=text;}
+
+  async function loadFirebaseAndGetToken(){
+    if(!("Notification" in window)||!("serviceWorker" in navigator)) return null;
+    let permission=Notification.permission;
+    if(permission==="default"){
+      try{permission=await Notification.requestPermission()}catch(_){return null}
+    }
+    if(permission!=="granted") return null;
+    const loadScript=(src)=>new Promise((resolve,reject)=>{
+      if(document.querySelector('script[data-nx-firebase="'+src+'"]')){resolve();return}
+      const script=document.createElement("script");script.src=src;script.async=true;script.dataset.nxFirebase=src;
+      script.onload=resolve;script.onerror=()=>reject(new Error("تعذر تحميل Firebase Messaging"));document.head.append(script);
+    });
+    await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+    await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
+    const config={apiKey:"AIzaSyBQYHPz_A_DG_02RQPMCI-TPx8IrowRQyA",authDomain:"nexora-cefe0.firebaseapp.com",projectId:"nexora-cefe0",storageBucket:"nexora-cefe0.firebasestorage.app",messagingSenderId:"768863497256",appId:"1:768863497256:web:9187cca5a5823a4121591d",measurementId:"G-ZNGMTZ053X"};
+    const app=window.firebase.apps.length?window.firebase.app():window.firebase.initializeApp(config);
+    if(!await window.firebase.messaging.isSupported()) return null;
+    const registration=await navigator.serviceWorker.getRegistration("./")||await navigator.serviceWorker.register("./sw.js");
+    const messaging=window.firebase.messaging(app);
+    if(!window.__nxFcmForegroundHandler){
+      messaging.onMessage(payload=>{
+        const n=payload.notification||payload.data||{};
+        if(Notification.permission==="granted"){
+          try{new Notification(n.title||"NEXORA",{body:n.body||"لديك إشعار جديد في NEXORA",icon:"./icon.svg"})}catch(e){console.warn("NEXORA foreground push:",e)}
+        }
+      });
+      window.__nxFcmForegroundHandler=true;
+    }
+    return await messaging.getToken({vapidKey:"BDgXlNiwczeMFzYndalTUop-nL-T3D_uHzwsgK5kurQpSVlofpZzc6m3d8Yd9OV5OXIWUO67MyDuD0scV3L37dA",serviceWorkerRegistration:registration});
+  }
+
+  async function savePushToken(userId,token){
+    if(!token)return false;
+    const client=getClient();if(!client)return false;
+    const {error}=await client.from("nexora_fcm_device_tokens").upsert(
+      {user_id:userId,fcm_token:token,platform:"web",updated_at:new Date().toISOString()},
+      {onConflict:"fcm_token"}
+    );
+    if(error)throw error;
+    return true;
+  }
+
+  async function invokeVerification(action,code){
+    const client=getClient();if(!client?.functions?.invoke)throw new Error("خدمة التحقق غير جاهزة.");
+    const {data,error}=await client.functions.invoke("nexora-signup-verification",{body:{action,...(code?{code}:{})}});
+    if(error)throw error;
+    if(data?.error)throw new Error(data.error);
+    return data;
+  }
+
+  function showVerificationPanel(){
+    let panel=document.getElementById("nxSignupVerificationPanel");
+    if(panel)return panel;
+    panel=document.createElement("section");panel.id="nxSignupVerificationPanel";
+    panel.dir="rtl";
+    panel.style.cssText="position:fixed;z-index:10080;inset:auto 12px 14px 12px;margin:auto;max-width:470px;background:#fff;color:#17233f;border:1px solid #d9e2f3;border-radius:18px;padding:17px;box-shadow:0 14px 50px #07122f55;font-family:Arial,Tahoma,sans-serif";
+    panel.innerHTML='<div style="font-size:18px;font-weight:800;margin-bottom:7px">🔐 تأكيد حساب NEXORA</div><p id="nxSignupVerificationStatus" style="font-size:13px;line-height:1.6;color:#52617b;margin:0 0 10px">أرسلنا إليك إشعاراً يتضمن رمزاً رقمياً من 6 أرقام. أدخله لتأكيد حسابك.</p><input id="nxSignupVerificationCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" style="width:100%;padding:14px;border:1px solid #ccd6e7;border-radius:11px;text-align:center;font-size:24px;letter-spacing:8px;box-sizing:border-box"><div style="display:flex;gap:8px;margin-top:10px"><button id="nxSignupVerifyButton" type="button" style="flex:1;padding:12px;border:0;border-radius:10px;background:linear-gradient(110deg,#08bce9,#8b35ee);color:white;font-weight:700">تأكيد الحساب</button><button id="nxSignupResendButton" type="button" style="padding:12px;border:0;border-radius:10px;background:#eaf0fb;color:#24416e">إعادة الإرسال</button></div><small style="display:block;margin-top:9px;color:#69758b">الرمز صالح لمدة 10 دقائق، ولا تشاركه مع أي شخص.</small>';
+    document.body.append(panel);
+    panel.querySelector("#nxSignupVerifyButton").onclick=async()=>{
+      const button=panel.querySelector("#nxSignupVerifyButton"),status=panel.querySelector("#nxSignupVerificationStatus");
+      const code=panel.querySelector("#nxSignupVerificationCode").value.trim();
+      if(!/^\d{6}$/.test(code)){status.textContent="أدخل رمزاً رقمياً صحيحاً من 6 أرقام.";return}
+      button.disabled=true;status.textContent="جارٍ التحقق من الرمز...";
+      try{
+        const result=await invokeVerification("verify",code);
+        if(!result?.verified)throw new Error("لم يتم اعتماد التأكيد.");
+        status.textContent="تم تأكيد حسابك بنجاح. جارٍ تحديث الجلسة...";
+        setTimeout(()=>location.reload(),700);
+      }catch(error){status.textContent=error?.message||"الرمز غير صحيح أو انتهت صلاحيته."}
+      finally{button.disabled=false}
+    };
+    panel.querySelector("#nxSignupResendButton").onclick=async()=>{
+      const button=panel.querySelector("#nxSignupResendButton"),status=panel.querySelector("#nxSignupVerificationStatus");
+      button.disabled=true;status.textContent="جارٍ طلب رمز جديد...";
+      try{await invokeVerification("send");status.textContent="تم إنشاء رمز جديد. تحقق من إشعار NEXORA."}
+      catch(error){status.textContent=error?.message||"تعذر إرسال رمز جديد."}
+      finally{button.disabled=false}
+    };
+    return panel;
+  }
+
+  window.nexoraSendSignupVerification=async function(user){
+    if(!user?.id)return;
+    const panel=showVerificationPanel();
+    const status=panel.querySelector("#nxSignupVerificationStatus");
+    try{
+      await invokeVerification("send");
+      status.textContent="تم إرسال إشعار برمز التأكيد إلى جهازك. يمكنك أيضاً العثور عليه في صفحة الإشعارات داخل NEXORA.";
+    }catch(error){
+      status.textContent="تعذر إرسال إشعار التأكيد تلقائياً: "+(error?.message||"خطأ غير معروف")+". اضغط «إعادة الإرسال» للمحاولة.";
+    }
+  };
+
   async function submitSignup(btn){
     const identifier=(document.getElementById("signupEmail")?.value||"").trim();
     const password=document.getElementById("signupPassword")?.value||"";
     const method=document.getElementById("signupPhoneMethod")?.classList.contains("primary")?"phone":"email";
-    if(!identifier){message(method==="phone"?"أدخل رقم الهاتف أولاً.":"أدخل البريد الإلكتروني أولاً.");return;}
-    if(password.length<6){message("كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.");return;}
+    if(!identifier){message(method==="phone"?"أدخل رقم الهاتف أولاً.":"أدخل البريد الإلكتروني أولاً.");return}
+    if(password.length<6){message("كلمة المرور يجب أن تتكون من 6 أحرف على الأقل.");return}
     let credentials;
     if(method==="phone"){
       const phone=normalizePhone(identifier);
-      if(!phone){message("أدخل رقم هاتف جزائرياً صحيحاً من 10 أرقام يبدأ بـ 05 أو 06 أو 07.");return;}
-      credentials={phone,password,options:{channel:"sms",data:{}}};
+      if(!phone){message("أدخل رقم هاتف جزائرياً صحيحاً من 10 أرقام يبدأ بـ 05 أو 06 أو 07.");return}
+      credentials={phone,password,options:{data:{}}};
     }else{
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){message("صيغة البريد الإلكتروني غير صحيحة.");return;}
+      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)){message("صيغة البريد الإلكتروني غير صحيحة.");return}
       credentials={email:identifier,password,options:{data:{},emailRedirectTo:window.location.origin+window.location.pathname}};
     }
-    const client=getClient();
-    if(!client?.auth?.signUp){message("تعذر تحميل خدمة إنشاء الحساب. تحقق من اتصال الإنترنت ثم أعد تحميل الصفحة.");return;}
-    btn.disabled=true;message("جارٍ إنشاء الحساب...");
+    const client=getClient();if(!client?.auth?.signUp){message("تعذر تحميل خدمة إنشاء الحساب. حدّث الصفحة وحاول مجدداً.");return}
+    btn.disabled=true;message("جارٍ تجهيز إشعارات NEXORA...");
+    let pushToken=null;
+    try{pushToken=await loadFirebaseAndGetToken()}catch(error){console.warn("NEXORA signup push permission/setup:",error)}
+    message("جارٍ إنشاء الحساب...");
     try{
       const {data,error}=await client.auth.signUp(credentials);
-      if(error) throw error;
-      if(!data?.user) throw new Error("لم يرجع خادم الحسابات بيانات المستخدم.");
-      if(data.session){
-        if(typeof window.enterApp!=="function") throw new Error("تم إنشاء الحساب لكن واجهة التطبيق لم تكتمل. أعد تحميل الصفحة وسجّل الدخول.");
-        if(typeof window.nexoraSaveAccount==="function") window.nexoraSaveAccount(identifier,identifier,data.user.id);
-        message("تم إنشاء الحساب، جارٍ فتحه...");
-        await window.enterApp(data.user);
-      }else if(method==="phone"){
-        window.__nexoraPendingPhoneSignup=credentials.phone;
-        document.getElementById("signupForm")?.classList.add("hidden");
-        document.getElementById("loginForm")?.classList.add("hidden");
-        document.getElementById("phoneOtpForm")?.classList.remove("hidden");
-        const info=document.getElementById("phoneOtpInfo");
-        if(info)info.textContent="أدخل رمز التأكيد الذي أرسلناه برسالة SMS إلى "+identifier+".";
-        const otpMessage=document.getElementById("phoneOtpMessage");
-        if(otpMessage)otpMessage.textContent="تم طلب رمز التأكيد. إذا لم يصلك، تحقق من إعدادات مزود SMS.";
-        const code=document.getElementById("phoneOtpCode");if(code){code.value="";code.focus();}
-      }else{
-        message("تم إرسال طلب إنشاء الحساب. افتح رسالة التأكيد في بريدك الإلكتروني، ثم ارجع لتسجيل الدخول.");
-      }
-    }catch(error){
-      console.error("NEXORA isolated signup:",error);
-      message("تعذر إنشاء الحساب: "+(error?.message||"خطأ غير معروف"));
-    }finally{btn.disabled=false;}
-  }
-  document.addEventListener("click",function(event){
-    const btn=event.target?.closest?.("#signupBtn");
-    if(!btn)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    submitSignup(btn);
-  },true);
-  document.addEventListener("click",async function(event){
-    const btn=event.target?.closest?.("#phoneOtpVerifyBtn");
-    if(!btn)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    const phone=window.__nexoraPendingPhoneSignup;
-    const token=(document.getElementById("phoneOtpCode")?.value||"").trim();
-    const status=document.getElementById("phoneOtpMessage");
-    if(!phone||!/^\d{6}$/.test(token)){if(status)status.textContent="أدخل رمز التأكيد المكوّن من 6 أرقام.";return;}
-    const client=getClient();
-    if(!client?.auth?.verifyOtp){if(status)status.textContent="خدمة التحقق غير جاهزة. أعد تحميل الصفحة.";return;}
-    btn.disabled=true;if(status)status.textContent="جارٍ التحقق من الرقم...";
-    try{
-      const {data,error}=await client.auth.verifyOtp({phone,token,type:"sms"});
       if(error)throw error;
-      window.__nexoraPendingPhoneSignup=null;
-      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(phone,phone,data.user?.id);
-      if(typeof window.enterApp!=="function")throw new Error("تم تأكيد الرقم لكن واجهة التطبيق لم تكتمل. أعد تحميل الصفحة وسجّل الدخول.");
+      if(!data?.user)throw new Error("لم يرجع خادم الحسابات بيانات المستخدم.");
+      if(!data.session){
+        throw new Error("لم يتم فتح جلسة الحساب. يجب إيقاف تأكيد البريد/الهاتف المدمج في Supabase حتى يدخل المستخدم إلى الصفحة الرئيسية أولاً، ثم يؤكد عبر إشعار NEXORA.");
+      }
+      if(pushToken)await savePushToken(data.user.id,pushToken);
+      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,identifier,data.user.id);
+      message("تم إنشاء الحساب، جارٍ فتح الصفحة الرئيسية...");
       await window.enterApp(data.user);
     }catch(error){
-      console.error("NEXORA isolated phone verification:",error);
-      if(status)status.textContent="تعذر تأكيد الرقم: "+(error?.message||"خطأ غير معروف");
-    }finally{btn.disabled=false;}
+      console.error("NEXORA signup:",error);
+      message("تعذر إكمال التسجيل: "+(error?.message||"خطأ غير معروف"));
+    }finally{btn.disabled=false}
+  }
+
+  document.addEventListener("click",function(event){
+    const btn=event.target?.closest?.("#signupBtn");if(!btn)return;
+    event.preventDefault();event.stopImmediatePropagation();submitSignup(btn);
   },true);
 })();
 </script>
@@ -6591,6 +6644,22 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
 })();
 </script>
 
+<script>
+/* NEXORA: show app-level push OTP after the authenticated home feed opens. */
+(function(){
+  const original=window.enterApp;
+  if(typeof original!=="function"||window.__nxEnterAppVerificationWrapped)return;
+  window.__nxEnterAppVerificationWrapped=true;
+  window.enterApp=async function(user,...args){
+    const result=await original.call(this,user,...args);
+    const active=user||(await window.db?.auth?.getUser?.())?.data?.user;
+    if(active&&active.app_metadata?.nexora_verified!==true&&typeof window.nexoraSendSignupVerification==="function"){
+      await window.nexoraSendSignupVerification(active);
+    }
+    return result;
+  };
+})();
+</script>
 </body>
 </html>
 <!-- NEXORA inline JavaScript syntax validation -->
