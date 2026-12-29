@@ -4716,7 +4716,7 @@ window.nexoraRefreshHome=async function(){
  const search=document.getElementById("nxPublicTrackingSearch");
  const result=document.getElementById("nxPublicTrackingResult");
  if(!modal||!open||!close||!codeInput||!search||!result)return;
- const labels={new:"تم استلام طلبك",under_review:"طلبك قيد المراجعة",accepted:"تم قبول الطلب",assigned:"طلبك قيد التجهيز",purchased:"تم شراء طلبك","in_transit":"في الطريق إليك",delivery_reported:"وصل إلى الموقع المتفق عليه",delivered:"تم التسليم",customer_refused:"تعذر التسليم",cancelled:"تم إلغاء الطلب",rejected:"تم رفض الطلب",return_requested:"تم طلب إرجاع الطلب",return_in_progress:"الطلب في طريق العودة",returned:"تم إرجاع الطلب"};
+ const labels={new:"تم استلام طلبك",under_review:"طلبك قيد المراجعة",accepted:"تم قبول الطلب",assigned:"تم تعيين مندوب لطلبك",picked_up:"تم استلام الطرد من المرسل",purchased:"تم شراء طلبك","in_transit":"في الطريق إليك",delivery_reported:"وصل إلى الموقع المتفق عليه",delivered:"تم التسليم",customer_refused:"تعذر التسليم",cancelled:"تم إلغاء الطلب",rejected:"تم رفض الطلب",return_requested:"تم طلب إرجاع الطلب",return_in_progress:"الطلب في طريق العودة",returned:"تم إرجاع الطلب"};
  const formatDate=value=>{if(!value)return "";const d=new Date(value);return Number.isNaN(d.getTime())?"":d.toLocaleString("ar-DZ",{dateStyle:"medium",timeStyle:"short"})};
  function show(){modal.classList.remove("hidden");result.replaceChildren();codeInput.value="";setTimeout(()=>codeInput.focus(),60)}
  function hide(){modal.classList.add("hidden")}
