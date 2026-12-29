@@ -5296,7 +5296,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier);
       if(typeof window.enterApp==="function"){
         if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
-        await window.enterApp(data.user);
+        await window.enterApp(data.user,true);
       }else{
         if(message)message.textContent="تم التحقق من الحساب لكن دالة فتح التطبيق غير جاهزة. التشخيص: enterApp="+typeof window.enterApp+"؛ db="+typeof window.db+"؛ boot="+(window.__nexoraBootError||"لا يوجد خطأ مسجل")+". أرسل هذه الرسالة للدعم.";
       }
