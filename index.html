@@ -2169,8 +2169,10 @@ async function renderNexoraOwnerPrivateList(host){
    const fmt=d=>nexoraFormatDate(d,{dateStyle:"medium",timeStyle:"short"});
    meta.textContent=(item.target_type==="account"?"حساب عضو":"صفحة")+" · البداية: "+fmt(start)+" · النهاية: "+fmt(end)+" · المدة: "+item.duration_days+" يوم · المنقضي: "+elapsed+" يوم · المتبقي: "+remaining+" يوم · "+(item.status==="active"&&remaining>0?"نشط":item.status==="paused"?"متوقف":"منتهٍ");
    row.append(name,meta);
-   const remove=document.createElement("button");remove.className="danger";remove.textContent="إزالة من قائمتي";remove.onclick=async()=>{if(!confirm("إزالة هذا العنصر من قائمتك الخاصة؟"))return;const {error}=await db.from("nexora_owner_saved_targets").delete().eq("id",item.id);if(error){alert("تعذر الإزالة: "+error.message);return}await renderList()};
-   row.append(remove);list.append(row);
+   const controls=document.createElement("div");controls.className="composer-row";
+   if(item.status==="active"&&remaining>0){const stop=document.createElement("button");stop.className="secondary";stop.textContent="إيقاف الامتياز";stop.onclick=async()=>{if(!confirm("إيقاف هذا الامتياز الآن؟"))return;const {error}=await db.from("nexora_owner_saved_targets").update({status:"completed",ends_at:new Date().toISOString()}).eq("id",item.id).eq("owner_id",NEXORA_OWNER_ID);if(error){alert("تعذر إيقاف الامتياز: "+error.message);return}await renderList()};controls.append(stop)}
+   const remove=document.createElement("button");remove.className="danger";remove.textContent="حذف من قائمتي";remove.onclick=async()=>{if(!confirm("حذف هذا العنصر من قائمتك الخاصة نهائياً؟"))return;const {error}=await db.from("nexora_owner_saved_targets").delete().eq("id",item.id).eq("owner_id",NEXORA_OWNER_ID);if(error){alert("تعذر الحذف: "+error.message);return}await renderList()};
+   controls.append(remove);row.append(controls);list.append(row);
   }
  };
  save.onclick=async()=>{
