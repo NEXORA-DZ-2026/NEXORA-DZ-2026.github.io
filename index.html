@@ -7298,23 +7298,3 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
 
 </body>
 </html>
-<!-- NEXORA inline JavaScript syntax validation -->
-
-<script>
-window.nexoraHomeTap=function(event){
- if(event){event.preventDefault();event.stopPropagation();}
- if(typeof window.showPage==='function')window.showPage('home');
- const ids=['homePage','profilePage','privacyPage','settingsPage','pagesPage','otherPage'];
- ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle('hidden',id!=='homePage');});
- document.querySelectorAll('.nav button,.bottom button').forEach(button=>button.classList.toggle('active',button.dataset.page==='home'));
- try{sessionStorage.setItem('nexora-last-page','home');}catch(e){}
- if(typeof closeDrawer==='function')closeDrawer();
- window.scrollTo({top:0,left:0,behavior:'instant'});
- if(typeof refreshNexoraNavBadges==='function')refreshNexoraNavBadges();
- if(typeof window.nexoraRefreshHome==='function')return window.nexoraRefreshHome();
- const jobs=[];
- if(typeof loadStories==='function')jobs.push(Promise.resolve().then(()=>loadStories({force:true})));
- if(typeof loadPosts==='function')jobs.push(Promise.resolve().then(()=>loadPosts({silent:true,force:true})));
- return Promise.allSettled(jobs);
-};
-</script>
