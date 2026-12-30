@@ -5268,8 +5268,17 @@ function nexoraLiveAttach(track,publication,participant){
  const identity=String(participant?.identity||"");const label=participant?.name||"مشارك";const tile=nexoraLiveTile(identity,label);
  const media=track.attach();media.autoplay=true;
  if(track.kind==="audio"){media.className="nl-audio-track";media.dataset.nexoraAudioUser=identity;media.muted=identity===nexoraLiveRoom?.localParticipant?.identity||nexoraLiveLocalMutedUsers.has(identity);tile.append(media);return}
- media.playsInline=true;media.muted=identity===nexoraLiveRoom?.localParticipant?.identity;
- tile.innerHTML="";tile.append(media);
+ media.className="nl-video-track";media.dataset.nexoraVideoUser=identity;media.playsInline=true;media.muted=identity===nexoraLiveRoom?.localParticipant?.identity;
+ const old=tile.querySelector("video");if(old)old.remove();
+ const avatar=tile.querySelector(".nl-avatar");if(avatar)avatar.style.display="none";
+ tile.append(media);
+}
+function nexoraLiveRestoreAvatar(identity,label){
+ const tile=el("nlStage").querySelector('[data-identity="'+CSS.escape(String(identity))+'"]');if(!tile)return;
+ tile.querySelectorAll("video").forEach(node=>node.remove());
+ let avatar=tile.querySelector(".nl-avatar");
+ if(!avatar){avatar=document.createElement("div");avatar.className="nl-avatar";avatar.textContent=(label||"N").trim().slice(0,1).toUpperCase();tile.prepend(avatar)}
+ avatar.style.display="flex";
 }
 function nexoraLiveSetLocalMute(userId,muted){
  const id=String(userId);if(muted)nexoraLiveLocalMutedUsers.add(id);else nexoraLiveLocalMutedUsers.delete(id);
@@ -5282,7 +5291,7 @@ async function nexoraLiveRefreshPeople(){
  const people=data||[],ids=people.map(x=>x.user_id),profiles=ids.length?(await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids)).data||[]:[];
  el("nlViewerCount").textContent=String(people.filter(x=>x.role==="viewer").length);
  const list=el("nlParticipants");list.innerHTML="";
- people.forEach(p=>{const profile=profiles.find(x=>x.id===p.user_id),label=profile?.display_name||profile?.username||"عضو";if(window.nexoraLiveAudioOnly&&p.role!=="viewer"){const tile=nexoraLiveTile(p.user_id,label,profile?.avatar_url);if(!tile.querySelector(".nl-person-label")){const tag=document.createElement("div");tag.className="nl-person-label";tag.textContent=label;tag.style.cssText="font-size:12px;color:#fff;margin-top:8px;text-align:center";tile.append(tag)}}
+ people.forEach(p=>{const profile=profiles.find(x=>x.id===p.user_id),label=profile?.display_name||profile?.username||"عضو";if(p.role!=="viewer"){const tile=nexoraLiveTile(p.user_id,label,profile?.avatar_url);if(!tile.querySelector(".nl-person-label")&&!tile.querySelector("video")){const tag=document.createElement("div");tag.className="nl-person-label";tag.textContent=label;tag.style.cssText="font-size:12px;color:#fff;margin-top:8px;text-align:center";tile.append(tag)}}
   const line=document.createElement("div");line.className="nl-person";const name=document.createElement("span");name.textContent=label+" · "+(p.role==="host"?"صاحب البث":p.role==="guest"?"ضيف":"متفرج");const actions=document.createElement("div");actions.style.display="flex";actions.style.gap="5px";actions.style.flexWrap="wrap";
   const state=document.createElement("span");state.className="nl-muted";state.textContent=p.role==="viewer"?"يشاهد":(p.camera_enabled?"كاميرا":"بدون كاميرا");actions.append(state);
   if(p.user_id!==currentUser.id){const locallyMuted=nexoraLiveLocalMutedUsers.has(String(p.user_id));const localMute=document.createElement("button");localMute.type="button";localMute.className="nl-small-btn nl-local-mute-icon";localMute.textContent=locallyMuted?"🔇":"🔊";localMute.title=locallyMuted?"تشغيل صوته عندي":"كتم صوته عندي";localMute.setAttribute("aria-label",localMute.title);localMute.style.cssText="width:30px;min-width:30px;height:30px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1";localMute.onclick=()=>{nexoraLiveToggleLocalMute(p.user_id);nexoraLiveRefreshPeople()};actions.append(localMute)}
@@ -5319,7 +5328,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
   const {Room,RoomEvent,Track}=nexoraLiveClient;
   nexoraLiveRoom=new Room({adaptiveStream:true,dynacast:true});
   nexoraLiveRoom.on(RoomEvent.TrackSubscribed,(track,publication,participant)=>nexoraLiveAttach(track,publication,participant));
-  nexoraLiveRoom.on(RoomEvent.TrackUnsubscribed,(track,publication,participant)=>{track.detach().forEach(node=>node.remove());if(track.kind==="video")nexoraLiveRefreshPeople()});
+  nexoraLiveRoom.on(RoomEvent.TrackUnsubscribed,(track,publication,participant)=>{track.detach().forEach(node=>node.remove());if(track.kind==="video")nexoraLiveRestoreAvatar(participant?.identity,participant?.name)});
   nexoraLiveRoom.on(RoomEvent.LocalTrackUnpublished,(publication,participant)=>{if(publication.track){publication.track.detach().forEach(node=>node.remove());if(publication.kind==="video")nexoraLiveRefreshPeople()}});
   nexoraLiveRoom.on(RoomEvent.ParticipantDisconnected,(participant)=>{const tile=el("nlStage").querySelector('[data-identity="'+CSS.escape(participant.identity)+'"]');if(tile)tile.remove();nexoraLiveRefreshPeople()});
   nexoraLiveRoom.on(RoomEvent.ParticipantConnected,()=>nexoraLiveRefreshPeople());
@@ -5327,11 +5336,11 @@ async function nexoraLiveConnect(sessionId,isHost=false){
   await nexoraLiveRoom.connect(credentials.server_url,credentials.token);
   nexoraLiveCanPublish=credentials.role==="host"||credentials.role==="guest";nexoraLiveHostMuted=false;el("nlMic").disabled=false;
   el("nlCamera").classList.toggle("hidden",!nexoraLiveCanPublish);el("nlMic").classList.toggle("hidden",!nexoraLiveCanPublish);
-  if(nexoraLiveCanPublish){await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(true);nexoraLiveLocalMic=true;if(!window.nexoraLiveAudioOnly){await nexoraLiveRoom.localParticipant.setCameraEnabled(true);nexoraLiveLocalCamera=true}else{nexoraLiveLocalCamera=false}await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:nexoraLiveLocalCamera,p_microphone:true})}
+  if(nexoraLiveCanPublish){nexoraLiveLocalMic=true;nexoraLiveLocalCamera=!window.nexoraLiveAudioOnly;await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(nexoraLiveLocalMic);await nexoraLiveRoom.localParticipant.setCameraEnabled(nexoraLiveLocalCamera);await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:nexoraLiveLocalCamera,p_microphone:nexoraLiveLocalMic})}
   el("nlTitle").textContent=(window.nexoraLiveAudioOnly?"🎙️ ":"")+(credentials.title||"بث NEXORA مباشر");
   nexoraLivePaused=false;el("nlPause").textContent="⏹ إيقاف البث";
   el("nlStatus").textContent=nexoraLiveCanPublish?"أنت متصل بالبث · الكاميرا والصوت يعملان":"أنت متصل بالبث · في وضع المشاهدة";
-  el("nlCamera").textContent=nexoraLiveLocalCamera?"🙈 إخفاء الكاميرا":"📷 تشغيل الكاميرا";el("nlMic").textContent=nexoraLiveLocalMic?"🎙️ إيقاف الصوت":"🔇 تشغيل الصوت";
+  el("nlCamera").textContent=nexoraLiveLocalCamera?"🙈 إخفاء الكاميرا":"📷 تشغيل الكاميرا";el("nlMic").textContent=nexoraLiveLocalMic?"🎙️ كتم الميكروفون":"🎙️ تشغيل الميكروفون";
   await nexoraLiveRefreshPeople();await nexoraLiveLoadComments();
   if(nexoraLiveChannel)await db.removeChannel(nexoraLiveChannel);
   nexoraLiveChannel=db.channel("nexora-live-"+sessionId)
