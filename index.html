@@ -4742,6 +4742,14 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    ]},
    {id:"desserts",label:"الحلويات",icon:"🍰",kind:"member",items:[["🍰","قطعة كعك","piece"],["🎂","كعكة كاملة","piece"],["🍩","دونات","piece"],["🥐","حلويات تقليدية","kg"],["🍪","بسكويت","pack"],["🍮","حلويات بالكؤوس","piece"],["🍫","شوكولاتة","piece"],["🍯","حلويات متنوعة","kg"]]}
   ];
+  const nxFoodFolders=purchaseCatalog.filter(x=>["vegetables","fruits","meat","drinks","supermarket"].includes(x.id));
+  const nxClothingFolder=purchaseCatalog.find(x=>x.id==="clothing");
+  const nxOtherFolders=purchaseCatalog.filter(x=>["pharmacy","foodplaces","desserts"].includes(x.id));
+  purchaseCatalog.splice(0,purchaseCatalog.length,
+   {id:"food",label:"المواد الغذائية",icon:"🛒",kind:"shop",children:nxFoodFolders},
+   {id:"clothing_bedding",label:"الملابس والأفرشة",icon:"👕",kind:"member",children:[nxClothingFolder]},
+   {id:"other_services",label:"خدمات أخرى",icon:"🧾",kind:"receive",children:nxOtherFolders}
+  );
   const unitNames={kg:"كغ",liter:"لتر",piece:"حبة / قطعة",portion:"وجبة",bottle:"قارورة",pack:"علبة / كيس",set:"طقم"};
   const selectedProducts=new Map();let activePurchaseFolder=null;const purchaseFolderStack=[];
   const nxMoney=n=>Number.isFinite(Number(n))&&Number(n)>0?Number(n).toLocaleString("en-US",{maximumFractionDigits:2}):"";
@@ -4883,7 +4891,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     detailsCreated=true;
     // The database trigger notifies the owner after the order is inserted; chat is secondary.
     createdOrderId=null;uploadedPhotoPath=null;
-    msg.textContent="تم حفظ طلبك وإرساله إلى إدارة NEXORA بنجاح. سيصلك كود التتبع في رسالة بعد تأكيد استلام الإدارة لطلبك.";
+    msg.textContent=isPurchase?"تم إرسال طلبك بنجاح! رقم الطلب: "+String(order.id).slice(0,8).toUpperCase()+" — كود التتبع: "+nxDeliveryCode(order.id)+". وصلك إشعار التأكيد الآن، ويمكنك متابعة الطلب مباشرة.":"تم حفظ طلبك وإرساله إلى إدارة NEXORA بنجاح. سيصلك كود التتبع بعد تأكيد استلام الإدارة لطلبك."
     msg.setAttribute("role","status");msg.setAttribute("aria-live","polite");
     msg.scrollIntoView({behavior:"smooth",block:"center"});
     try{
@@ -4913,12 +4921,12 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const {data:chatMessages}=thread?await db.from("nexora_delivery_messages").select("id,conversation_id,order_id,sender_role,message,created_at").eq("conversation_id",thread.id).order("created_at",{ascending:true}):{data:[]};
   body.innerHTML='<div class="nx-delivery-card"><strong>طلباتك</strong><p class="nx-muted">تابع حالة طلباتك ورسوم الخدمة من هنا.</p></div>';
   for(const o of orders){
-   const trackingAcknowledged=(chatMessages||[]).some(m=>m.order_id===o.id&&m.sender_role==="staff"&&m.message.includes("كود التتبع الخاص بك:"));
+   const trackingAcknowledged=(chatMessages||[]).some(m=>m.order_id===o.id&&m.sender_role==="staff"&&m.message.includes("كود التتبع الخاص بك:"));const showImmediateTracking=o.service_type==="purchase"||trackingAcknowledged;const visibleTrackingCode=o.tracking_code||nxDeliveryCode(o.id);
    const d=(details||[]).find(x=>x.order_id===o.id)||{};
    const evs=(events||[]).filter(x=>x.order_id===o.id);
    const fee=o.service_fee==null?"بانتظار تحديد رسوم الخدمة":nexoraFormatNumber(o.service_fee-(o.discount_amount||0))+" دج";
    const card=document.createElement("div");card.className="nx-delivery-card";
-   card.innerHTML='<div class="nx-row"><strong>طلب '+nxDeliveryEsc(o.service_type==="purchase"?"شراء وتوصيل":o.service_type==="transport"?"نقل غرض":"إرسال طرد")+'</strong><span class="nx-status">'+nxDeliveryEsc(nxDeliveryStatusLabel(o.status))+'</span></div><p>'+(trackingAcknowledged?('كود التتبع: <span class="nx-code">'+nxDeliveryEsc(o.tracking_code||nxDeliveryCode(o.id))+'</span>'):'<span class="nx-muted">سيصلك كود التتبع بعد تأكيد استلام الإدارة لطلبك.</span>')+'</p><p class="nx-muted">'+nxDeliveryEsc(nexoraFormatDate(o.created_at,{dateStyle:"medium",timeStyle:"short"}))+'</p><p>'+nxDeliveryEsc(d.item_description||"")+'</p><p>طريقة تسليمك للطرد: <strong>'+(d.pickup_method==="office"?"تسليمه في مقر NEXORA":"استلام من عنوانك")+'</strong></p><p>فتح الطرد قبل الدفع: <strong>'+(d.allow_recipient_open_before_payment?"مسموح بالمعاينة":"غير مسموح قبل الدفع")+'</strong></p><p>رسوم الخدمة: <strong>'+fee+'</strong></p><p class="nx-muted">طريقة الدفع: '+(o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام")+' • حالة الدفع: '+(o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يُسجل بعد")+' . لا تعرض هذه البطاقة بيانات المرسل أو المستلم.</p>'+
+   card.innerHTML='<div class="nx-row"><strong>طلب '+nxDeliveryEsc(o.service_type==="purchase"?"شراء وتوصيل":o.service_type==="transport"?"نقل غرض":"إرسال طرد")+'</strong><span class="nx-status">'+nxDeliveryEsc(nxDeliveryStatusLabel(o.status))+'</span></div><p>'+(showImmediateTracking?('رقم الطلب: <span class="nx-code">'+nxDeliveryEsc(String(o.id).slice(0,8).toUpperCase())+'</span><br>كود التتبع: <span class="nx-code">'+nxDeliveryEsc(visibleTrackingCode)+'</span>'):'<span class="nx-muted">سيصلك كود التتبع بعد تأكيد استلام الإدارة لطلبك.</span>')+'</p><p class="nx-muted">'+nxDeliveryEsc(nexoraFormatDate(o.created_at,{dateStyle:"medium",timeStyle:"short"}))+'</p><p>'+nxDeliveryEsc(d.item_description||"")+'</p><p>طريقة تسليمك للطرد: <strong>'+(d.pickup_method==="office"?"تسليمه في مقر NEXORA":"استلام من عنوانك")+'</strong></p><p>فتح الطرد قبل الدفع: <strong>'+(d.allow_recipient_open_before_payment?"مسموح بالمعاينة":"غير مسموح قبل الدفع")+'</strong></p><p>رسوم الخدمة: <strong>'+fee+'</strong></p><p class="nx-muted">طريقة الدفع: '+(o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام")+' • حالة الدفع: '+(o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يُسجل بعد")+' . لا تعرض هذه البطاقة بيانات المرسل أو المستلم.</p>'+
     (o.status==="under_review"&&o.service_fee!=null?'<div class="nx-actions">'+(o.payment_method==="baridimob"&&!["paid","pending_verification"].includes(o.payment_status)?(d.delivery_fee_payer==="sender"||o.service_type==="purchase"?'<p class="nx-muted">ادفع عبر بريدي موب وأرسل مرجع التحويل، ثم انتظر تأكيد الإدارة قبل الموافقة.</p><input class="field" id="nxAqdiliPayRef_'+o.id+'" placeholder="رقم عملية بريدي موب"><button class="primary" data-aqdili-pay="'+o.id+'">إرسال مرجع التحويل</button>':'<p class="nx-muted">المستلم هو من يدفع عبر بريدي موب. أرسل له كود التتبع ورابط الدفع.</p>'):"")+'<button class="primary" data-quote-accept="'+o.id+'" '+(o.payment_method==="baridimob"&&o.payment_status!=="paid"?"disabled":"")+'>أوافق على السعر وابدأ التنفيذ</button><button data-quote-decline="'+o.id+'">لا أوافق</button></div>':"")+
     (["new","under_review","accepted","assigned"].includes(o.status)?'<button data-cancel-order="'+o.id+'">إلغاء الطلب</button>':"")+
     (o.status==="delivery_reported"?'<button class="primary" data-confirm="'+o.id+'">أؤكد استلام الطرد</button>':"")+
