@@ -5455,15 +5455,18 @@ function nexoraLiveShowHeart(payload){
  if(heart.animate){const animation=heart.animate([{transform:"translate(-50%,0) scale(.45)",opacity:0},{transform:"translate(-50%,-25px) scale(1.25)",opacity:1,offset:.25},{transform:"translate(-50%,-125px) scale(.9)",opacity:0}],{duration:1500,easing:"ease-out"});animation.onfinish=()=>heart.remove();}
  else setTimeout(()=>heart.remove(),1500);
 }
-async function nexoraLiveSendHeart(){
+async function nexoraLiveSendHeart(times=1){
  if(!nexoraLiveSessionId)return;
- const payload={user_id:currentUser?.id,session_id:nexoraLiveSessionId,created_at:new Date().toISOString()};
  if(!nexoraLiveChannel){el("nlStatus").textContent="جارٍ تهيئة اتصال التفاعلات، حاول مجدداً";return}
- try{
-  const result=await nexoraLiveChannel.send({type:"broadcast",event:"heart",payload});
-  if(result==="ok"){nexoraLiveShowHeart(payload);}
-  else{el("nlStatus").textContent="لم يصل القلب للمشاركين ("+String(result)+")";}
- }catch(e){el("nlStatus").textContent="تعذر إرسال القلب: "+(e?.message||e);}
+ const count=Math.max(1,Math.min(2,Number(times)||1));
+ for(let i=0;i<count;i++){
+  const payload={user_id:currentUser?.id,session_id:nexoraLiveSessionId,created_at:new Date().toISOString(),tap_index:i+1};
+  try{
+   const result=await nexoraLiveChannel.send({type:"broadcast",event:"heart",payload});
+   if(result==="ok")nexoraLiveShowHeart(payload);
+   else{el("nlStatus").textContent="لم يصل القلب للمشاركين ("+String(result)+")";break}
+  }catch(e){el("nlStatus").textContent="تعذر إرسال القلب: "+(e?.message||e);break}
+ }
 }
 async function nexoraLiveSendComment(body){
  const text=String(body||"").trim();if(!text||!nexoraLiveSessionId)return;
@@ -5617,7 +5620,12 @@ el("nlFlipCamera").onclick=nexoraLiveFlipCamera;
 el("nlMic").onclick=nexoraLiveToggleMic;
 el("nlEnd").onclick=nexoraLiveEnd;
 el("nlHeart").onclick=nexoraLiveSendHeart;
-el("nlStage").addEventListener("click",event=>{if(!nexoraLiveIsHost&&nexoraLiveSessionId&&!event.target.closest("button,input,textarea,a"))nexoraLiveSendHeart()});
+el("nlStage").addEventListener("click",event=>{
+  if(nexoraLiveIsHost||!nexoraLiveSessionId||event.target.closest("button,input,textarea,a"))return;
+  const now=Date.now(),last=Number(el("nlStage").dataset.lastHeartTap||0);
+  if(last&&now-last<=420){el("nlStage").dataset.lastHeartTap="0";nexoraLiveSendHeart(2)}
+  else{el("nlStage").dataset.lastHeartTap=String(now)}
+ });
 el("nlSendComment").onclick=()=>{const input=el("nlCommentInput");nexoraLiveSendComment(input.value);input.value=""};
 el("nlCommentInput").addEventListener("keydown",e=>{if(e.key==="Enter")el("nlSendComment").click()});
 el("nlInviteBtn").onclick=nexoraLiveSearchGuest;
@@ -7807,5 +7815,13 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 #nexoraLiveModal #nlHeartCount{font-variant-numeric:tabular-nums;min-width:1ch;text-align:left}
 #nexoraLiveModal.nl-viewer-mode #nlStage{cursor:pointer!important;touch-action:manipulation}
 #nexoraLiveModal .nl-live-viewers span[aria-hidden="true"]:last-of-type{font-size:13px}
+/* Two-tap heart interaction and host-alone fullscreen polish */
+#nexoraLiveModal .nl-live-viewers{direction:ltr!important;white-space:nowrap!important}
+#nexoraLiveModal .nl-host-solo #nlStage,
+#nexoraLiveModal .nl-host-solo #nlStage>.nl-tile,
+#nexoraLiveModal .nl-host-solo #nlStage>.nl-tile video{width:100%!important;height:100%!important;min-height:0!important}
+#nexoraLiveModal .nl-host-solo #nlStage>.nl-tile video{object-fit:cover!important}
+#nexoraLiveModal.nl-viewer-mode #nlStage{-webkit-user-select:none!important;user-select:none!important}
+#nexoraLiveModal #nlHeartCount{font-weight:900!important;color:#ff8da5!important}
 
 </style>
