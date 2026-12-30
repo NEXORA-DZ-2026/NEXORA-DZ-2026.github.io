@@ -7321,7 +7321,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 (function(){
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
  const folders=[
-  {id:"delivery",icon:"🛵",name:"المندوبون",desc:"كل ما يخص المندوبين: الأعضاء المعتمدون وطلبات الانضمام والبطاقات والمستحقات والشكاوى",links:[]},
+  {id:"delivery",icon:"🚚",name:"إدارة الدليفري",desc:"مركز موحد لطلبات التوصيل واقضيلي وطلبات الانضمام والمندوبين والشكاوى والتسويات",links:[]},
   {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
   {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
   {id:"pages",icon:"📄",name:"إدارة الصفحات",desc:"الوصول إلى الصفحات ومراجعتها",links:[["فتح قسم الصفحات","pages"]]},
@@ -7718,7 +7718,23 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     const note=document.createElement("p");note.className="nx-owner-note";note.textContent="هذا سجل للدفعات المسجلة فقط؛ لا يتم تنفيذ تحويل مالي من داخل التطبيق.";body.append(note);
    }
   }
-  el("nxOwnerDeliveryRefresh").onclick=load;await load();
+  el("nxOwnerDeliveryRefresh").onclick=load;
+  let ownerDeliveryLoading=false,ownerDeliveryAgain=false,ownerDeliveryTimer=null;
+  const refreshOwnerDelivery=async()=>{
+   if(!body.isConnected){if(ownerDeliveryTimer)clearInterval(ownerDeliveryTimer);try{await db.removeChannel(ownerDeliveryChannel)}catch(_){}return}
+   if(ownerDeliveryLoading){ownerDeliveryAgain=true;return}
+   ownerDeliveryLoading=true;
+   try{do{ownerDeliveryAgain=false;await load()}while(ownerDeliveryAgain&&body.isConnected)}
+   finally{ownerDeliveryLoading=false}
+  };
+  const ownerDeliveryChannel=db.channel("nx-owner-delivery-"+currentUser.id+"-"+Date.now());
+  for(const table of ["nexora_delivery_orders","nexora_delivery_order_details","nexora_delivery_applications","nexora_delivery_couriers","nexora_delivery_assignments","nexora_delivery_complaints","nexora_delivery_courier_payouts","nexora_aqdili_owner_cards"]){
+   ownerDeliveryChannel.on("postgres_changes",{event:"*",schema:"public",table},()=>{clearTimeout(ownerDeliveryDebounce);ownerDeliveryDebounce=setTimeout(refreshOwnerDelivery,350)});
+  }
+  let ownerDeliveryDebounce=null;
+  ownerDeliveryChannel.subscribe();
+  await load();
+  ownerDeliveryTimer=setInterval(()=>{if(body.isConnected)refreshOwnerDelivery();else{clearInterval(ownerDeliveryTimer);db.removeChannel(ownerDeliveryChannel).catch(()=>{})}},15000);
  }
 
  async function renderOwnerTaxiManager(panel){
@@ -8006,7 +8022,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   if(f.id==="staff"){renderOwnerStaff(panel);return}
   if(f.id==="finance"){renderOwnerFinance(panel);return}
   if(f.id==="security"){renderOwnerSecurity(panel);return}
-  if(f.id==="delivery"){renderOwnerCourierFolders(panel);return}
+  if(f.id==="delivery"){renderOwnerDeliveryManager(panel,"orders",true);return}
   if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
   if(f.id==="ads"){renderOwnerAdsManager(panel);return}
   if(f.id==="content"){renderOwnerContentManager(panel);return}
