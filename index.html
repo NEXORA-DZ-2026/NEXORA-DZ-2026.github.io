@@ -1303,9 +1303,10 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
      <button id="nlHeart" class="secondary">❤️ إرسال قلب</button>
      <button id="nlPause" class="danger">⏹ إيقاف البث</button><button id="nlInviteToggle" class="secondary">👥 دعوة ضيف</button>
      <button id="nlMusic" class="secondary">🎵 تشغيل موسيقى</button>
-     <input id="nlMusicFile" type="file" accept="audio/*" hidden><div class="nl-muted" style="width:100%">شغّل فقط موسيقى تملك حقوق استخدامها أو مرخّصة للبث.</div>
+     <div class="nl-muted" style="width:100%">اختر موسيقى مرخّصة من مكتبة NEXORA لبثها للمشاركين.</div>
      <button id="nlEnd" class="danger">إنهاء البث</button>
     </div>
+    <div id="nlMusicPicker" class="nl-panel hidden"><div class="nl-person"><strong>مكتبة الموسيقى للبث المباشر</strong><button type="button" class="nl-small-btn" id="nlMusicPickerClose">إغلاق</button></div><div id="nlMusicPickerBody"></div></div>
     <div class="nl-panel">
      <strong>دعوة شخص للظهور معك</strong>
      <div class="nl-muted">ابحث بالاسم أو اسم المستخدم، ثم أرسل الدعوة. يمكنك كتم صوت الضيف أو إعادته.</div>
@@ -5370,6 +5371,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
   .on("postgres_changes",{event:"*",schema:"public",table:"nexora_live_comments",filter:"session_id=eq."+sessionId},()=>nexoraLiveLoadComments())
   .on("postgres_changes",{event:"*",schema:"public",table:"nexora_live_join_requests",filter:"session_id=eq."+sessionId},()=>nexoraLiveRefreshJoinRequests())
   .on("postgres_changes",{event:"*",schema:"public",table:"nexora_live_participants",filter:"session_id=eq."+sessionId},async payload=>{await nexoraLiveRefreshPeople();if(payload.new?.user_id===currentUser.id&&payload.new?.state==="left"){alert("غادرت أو تم إخراجك من هذا البث");await nexoraLiveClose();return}if(payload.new?.user_id===currentUser.id&&payload.new?.role==="viewer"&&nexoraLiveCanPublish&&!nexoraLiveRoleChangeHandling){nexoraLiveRoleChangeHandling=true;const sid=sessionId;try{if(nexoraLiveRoom){await nexoraLiveRoom.disconnect();nexoraLiveRoom=null}nexoraLiveCanPublish=false;await nexoraLiveConnect(sid,false)}finally{nexoraLiveRoleChangeHandling=false}}})
+  .on("broadcast",{event:"heart"},payload=>nexoraLiveShowHeart(payload.payload))
   .on("postgres_changes",{event:"UPDATE",schema:"public",table:"nexora_live_sessions",filter:"id=eq."+sessionId},payload=>nexoraLiveHandlePause(payload.new?.is_paused))
   .subscribe();
  }catch(e){
@@ -5407,6 +5409,23 @@ el("nlSetupClose").onclick=()=>el("nexoraLiveSetup").classList.add("hidden");
 el("nlSetupStart").onclick=nexoraLiveBeginFromSetup;
 el("nlSetupTitle").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();nexoraLiveBeginFromSetup() }});
 
+function nexoraLiveShowHeart(payload){
+ const stage=el("nlStage");if(!stage)return;
+ stage.style.position="relative";
+ const heart=document.createElement("span");heart.textContent="❤️";heart.setAttribute("aria-label","قلب");
+ heart.style.cssText="position:absolute;z-index:30;left:50%;top:48%;font-size:42px;pointer-events:none;filter:drop-shadow(0 3px 8px #0008);";
+ stage.append(heart);
+ if(heart.animate){const animation=heart.animate([{transform:"translate(-50%,0) scale(.45)",opacity:0},{transform:"translate(-50%,-25px) scale(1.25)",opacity:1,offset:.25},{transform:"translate(-50%,-125px) scale(.9)",opacity:0}],{duration:1500,easing:"ease-out"});animation.onfinish=()=>heart.remove();}
+ else setTimeout(()=>heart.remove(),1500);
+}
+async function nexoraLiveSendHeart(){
+ if(!nexoraLiveSessionId){return}
+ nexoraLiveShowHeart({user_id:currentUser?.id});
+ if(nexoraLiveChannel){
+  const result=await nexoraLiveChannel.send({type:"broadcast",event:"heart",payload:{user_id:currentUser?.id,created_at:new Date().toISOString()}});
+  if(result==="error")el("nlStatus").textContent="تعذر إرسال القلب إلى بقية المشاركين";
+ }
+}
 async function nexoraLiveSendComment(body){
  const text=String(body||"").trim();if(!text||!nexoraLiveSessionId)return;
  const {error}=await db.rpc("nexora_live_comment",{p_session_id:nexoraLiveSessionId,p_body:text});
@@ -5468,20 +5487,23 @@ async function nexoraLiveHandlePause(paused){
 async function nexoraLiveTogglePause(){
  if(!nexoraLiveIsHost||!nexoraLiveSessionId)return;
  const next=!nexoraLivePaused;
- const {error}=await db.rpc("nexora_live_set_paused",{p_session_id:nexoraLiveSessionId,p_paused:next});
- if(error){alert(error.message);return}
- 
+ const button=el("nlPause");button.disabled=true;
+ try{const {error}=await db.rpc("nexora_live_set_paused",{p_session_id:nexoraLiveSessionId,p_paused:next});if(error)throw error;}
+ catch(e){alert("تعذر "+(next?"إيقاف البث مؤقتاً":"استئناف البث")+": "+(e.message||e));}
+ finally{button.disabled=false;}
 }
 async function nexoraLiveChooseMusic(){
  if(!nexoraLiveIsHost||!nexoraLiveRoom)return;
- el("nlMusicFile").click();
+ const picker=el("nlMusicPicker"),body=el("nlMusicPickerBody");picker.classList.remove("hidden");body.innerHTML="<div class=\"nl-muted\">جارٍ تحميل مكتبة الموسيقى...</div>";
+ try{await renderJamendoMusic(body,track=>{picker.classList.add("hidden");nexoraLivePublishMusic(track.audio,track.name||"موسيقى NEXORA");});}
+ catch(e){body.textContent="تعذر تحميل مكتبة الموسيقى: "+(e.message||e);}
 }
-async function nexoraLivePublishMusic(file){
- if(!file||!nexoraLiveRoom||!nexoraLiveIsHost)return;
+async function nexoraLivePublishMusic(source,name="موسيقى NEXORA"){
+ if(!source||!nexoraLiveRoom||!nexoraLiveIsHost)return;
  try{
   if(nexoraLiveMusicAudio){nexoraLiveMusicAudio.pause();nexoraLiveMusicAudio.src="";nexoraLiveMusicAudio=null}
   if(nexoraLiveMusicTrack){await nexoraLiveRoom.localParticipant.unpublishTrack(nexoraLiveMusicTrack);nexoraLiveMusicTrack.stop();nexoraLiveMusicTrack=null}
-  const audio=new Audio();audio.src=URL.createObjectURL(file);audio.loop=true;audio.crossOrigin="anonymous";
+  const audio=new Audio();audio.crossOrigin="anonymous";audio.src=typeof source==="string"?source:URL.createObjectURL(source);audio.loop=true;
   const C=window.AudioContext||window.webkitAudioContext;if(!C)throw new Error("متصفحك لا يدعم تشغيل الموسيقى المباشرة");
   const ctx=new C();await ctx.resume();const source=ctx.createMediaElementSource(audio),dest=ctx.createMediaStreamDestination();source.connect(dest);
   const track=dest.stream.getAudioTracks()[0];await nexoraLiveRoom.localParticipant.publishTrack(track,{name:"NEXORA music",source:nexoraLiveClient.Track?.Source?.Microphone});
@@ -5518,11 +5540,11 @@ function nexoraLiveSubscribeInvites(){
  }).subscribe();
 }
 
-el("nlClose").onclick=()=>nexoraLiveIsHost?nexoraLiveEnd():nexoraLiveClose();el("nlPause").onclick=nexoraLiveEnd;el("nlMusic").onclick=nexoraLiveChooseMusic;el("nlMusicFile").onchange=()=>{const file=el("nlMusicFile").files?.[0];if(file)nexoraLivePublishMusic(file);el("nlMusicFile").value=""};
+el("nlClose").onclick=()=>nexoraLiveIsHost?nexoraLiveEnd():nexoraLiveClose();el("nlPause").onclick=nexoraLiveTogglePause;el("nlMusic").onclick=nexoraLiveChooseMusic;el("nlMusicPickerClose").onclick=()=>el("nlMusicPicker").classList.add("hidden");
 el("nlCamera").onclick=nexoraLiveToggleCamera;
 el("nlMic").onclick=nexoraLiveToggleMic;
 el("nlEnd").onclick=nexoraLiveEnd;
-el("nlHeart").onclick=()=>nexoraLiveSendComment("❤️");
+el("nlHeart").onclick=nexoraLiveSendHeart;
 el("nlSendComment").onclick=()=>{const input=el("nlCommentInput");nexoraLiveSendComment(input.value);input.value=""};
 el("nlCommentInput").addEventListener("keydown",e=>{if(e.key==="Enter")el("nlSendComment").click()});
 el("nlInviteBtn").onclick=nexoraLiveSearchGuest;
