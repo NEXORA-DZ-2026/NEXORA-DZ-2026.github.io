@@ -4555,10 +4555,10 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   body.innerHTML='<form class="nx-delivery-card" id="nxDeliveryOrderForm" novalidate><h3>إرسال طلب جديد</h3><p class="nx-muted">اختر الخدمة وأدخل بياناتك ومكان التسليم.</p>'+
    nxDeliverySelect("نوع الخدمة","nxService",'<option value="pickup_delivery">إرسال طرد</option><option value="purchase">شراء غرض وتوصيله</option><option value="transport">نقل غرض بين عنوانين</option>')+
    '<h3>بيانات صاحب الطلب ومكان التوصيل</h3><div class="nx-delivery-grid">'+
-   nxDeliveryInput("الاسم","nxSenderName")+nxDeliveryInput("اللقب","nxSenderSurname")+
+   nxDeliveryInput("الاسم","nxSenderName",true)+nxDeliveryInput("اللقب (اختياري)","nxSenderSurname",false)+
    nxDeliveryInput("رقم الهاتف","nxSenderPhone",true,"tel")+
-   nxDeliveryInput("الولاية","nxSenderWilaya")+nxDeliveryInput("البلدية","nxSenderMunicipality")+
-   nxDeliveryInput("عنوان السكن بالتفصيل","nxSenderAddress",true,"text","الحي والشارع والعلامة المميزة")+
+   nxDeliveryInput("الولاية (اختياري)","nxSenderWilaya",false)+nxDeliveryInput("البلدية","nxSenderMunicipality",true)+
+   nxDeliveryInput("عنوان السكن بالتفصيل (اختياري)","nxSenderAddress",false,"text","الحي والشارع والعلامة المميزة")+
    '<div class="wide"><button type="button" class="secondary" id="nxGetCustomerLocation">تحديد موقع سكني على الخريطة (اختياري)</button><small class="nx-muted" id="nxCustomerLocationMsg">يساعد هذا المندوب على الوصول إلى عنوانك بدقة.</small></div>'+
    '<div id="nxParcelOptions">'+
    nxDeliverySelect("طريقة تسليم الطرد إلى NEXORA","nxPickupMethod",'<option value="home">مندوب يستلمه من عنواني</option><option value="office">أحضره بنفسي إلى مقر NEXORA</option>')+
@@ -4677,6 +4677,9 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    ev.preventDefault();const form=el("nxDeliveryOrderForm");if(!form.reportValidity())return;const btn=ev.submitter||form.querySelector('button[type="submit"]');if(!btn){el("nxOrderMessage").textContent="تعذر بدء إرسال الطلب. أعد فتح الاستمارة وحاول مجدداً.";return}btn.disabled=true;const msg=el("nxOrderMessage");msg.textContent="جارٍ إرسال الطلب...";
    let createdOrderId=null,uploadedPhotoPath=null,detailsCreated=false;
    try{
+    el("nxCustomerLocationMsg").textContent="جارٍ تحديث موقعك تلقائياً قبل إرسال الاستمارة...";
+    const freshCustomerLocation=await new Promise(resolve=>{if(!navigator.geolocation){resolve(null);return}navigator.geolocation.getCurrentPosition(pos=>resolve({latitude:pos.coords.latitude,longitude:pos.coords.longitude}),()=>resolve(null),{enableHighAccuracy:true,timeout:12000,maximumAge:0})});
+    if(freshCustomerLocation){customerCoords=freshCustomerLocation;el("nxCustomerLocationMsg").textContent="تم تحديث موقعك تلقائياً وإرفاقه بالاستمارة."}else{el("nxCustomerLocationMsg").textContent="لم نتمكن من تحديث الموقع؛ يمكنك السماح بإذن الموقع والمحاولة مجدداً."}
     const service=el("nxService").value,isPurchase=service==="purchase";
     if(isPurchase&&!selectedProducts.size)throw new Error("اختر منتجاً واحداً على الأقل من الأقسام.");
         const parcelFile=el("nxParcelPhoto").files?.[0];
