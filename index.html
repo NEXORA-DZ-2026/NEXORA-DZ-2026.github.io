@@ -4845,7 +4845,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     currentUser=activeUser;
     if(customerCoords){el("nxCustomerLocationMsg").textContent="سيُرفق موقعك الذي تم تحديده مسبقاً بالطلب."}else{el("nxCustomerLocationMsg").textContent="لم يتم تحديد الموقع؛ سيتم إرسال الطلب دون إحداثيات."}
     const service=nxFieldValue("nxService"),isPurchase=service==="purchase";
-    if(isPurchase&&!selectedProducts.size)throw new Error("اختر منتجاً واحداً على الأقل من الأقسام.");
+    
     if(isPurchase){for(const item of selectedProducts.values()){if(Number(item.budget)>0&&!(Number(item.unitPrice)>0))throw new Error("أدخل سعر الوحدة لكل منتج تريد تحديد مبلغ شرائه.");if(!(Number(item.qty)>0))throw new Error("تحقق من كمية كل منتج قبل الإرسال.");}}
         const parcelFile=el("nxParcelPhoto")?.files?.[0];
     if(parcelFile&&(!["image/jpeg","image/png","image/webp"].includes(parcelFile.type)||parcelFile.size>5*1024*1024))throw new Error("الصورة يجب أن تكون JPG أو PNG أو WEBP وألا تتجاوز 5MB");
