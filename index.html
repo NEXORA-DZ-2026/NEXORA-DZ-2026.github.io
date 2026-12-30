@@ -5325,6 +5325,7 @@ async function nexoraLiveRefreshPeople(){
  if(!nexoraLiveSessionId)return;
  const {data}=await db.from("nexora_live_participants").select("user_id,role,state,camera_enabled,mic_enabled").eq("session_id",nexoraLiveSessionId).eq("state","active");
  const people=data||[],ids=people.map(x=>x.user_id),profiles=ids.length?(await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids)).data||[]:[];
+ const liveModal=el("nexoraLiveModal");if(liveModal){const onStage=people.filter(x=>x.role==="host"||x.role==="guest").length;liveModal.classList.toggle("nl-host-solo",nexoraLiveIsHost&&onStage<=1);liveModal.classList.toggle("nl-host-with-guests",nexoraLiveIsHost&&onStage>1);liveModal.classList.toggle("nl-viewer-mode",!nexoraLiveIsHost)}
  el("nlViewerCount").textContent=String(people.filter(x=>x.role==="viewer").length);
  const me=people.find(x=>x.user_id===currentUser.id);
  const requestBtn=el("nlRequestJoin");if(requestBtn)requestBtn.classList.toggle("hidden",nexoraLiveIsHost||!me||me.role!=="viewer");
@@ -5373,7 +5374,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
  const {data:liveMeta}=await db.from("nexora_live_sessions").select("audio_only").eq("id",sessionId).maybeSingle();
  window.nexoraLiveAudioOnly=!!liveMeta?.audio_only;
  el("nlStage").classList.toggle("nl-audio-only",window.nexoraLiveAudioOnly);
- const modal=el("nexoraLiveModal");if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.classList.remove("hidden");
+ const modal=el("nexoraLiveModal");if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.classList.remove("hidden");modal.classList.toggle("nl-host-mode",!!isHost);modal.classList.toggle("nl-viewer-mode",!isHost);modal.classList.remove("nl-host-solo","nl-host-with-guests");
  el("nlEnd").classList.toggle("hidden",!isHost);el("nlPause").classList.toggle("hidden",!isHost);el("nlPause").textContent="⏸";el("nlMusic").classList.toggle("hidden",!isHost);
  el("nlCamera").classList.add("hidden");
  el("nlMic").classList.add("hidden");
@@ -5490,7 +5491,7 @@ async function nexoraLiveToggleCamera(){
  try{
   await nexoraLiveRoom.localParticipant.setCameraEnabled(next,next?{facingMode:nexoraLiveCameraFacing}:undefined);
   nexoraLiveLocalCamera=next;
-  el("nlCamera").textContent=next?"🙈 إغلاق الكاميرا":"📷 تشغيل الكاميرا";
+  el("nlCamera").textContent=next?"◉":"📷";el("nlCamera").title=next?"إغلاق الكاميرا":"تشغيل الكاميرا";
   el("nlStatus").textContent=next?"الكاميرا تعمل · يمكنك إبقاء الميكروفون مستقلاً":"الكاميرا مغلقة — صوتك مستمر";
   const {error}=await db.rpc("nexora_live_set_media",{p_session_id:nexoraLiveSessionId,p_camera:next,p_microphone:nexoraLiveLocalMic});
   if(error)el("nlStatus").textContent=next?"الكاميرا تعمل، لكن تعذّر تحديث حالة الكاميرا على الخادم":"الكاميرا مغلقة · تعذّر تحديث الحالة على الخادم";
@@ -5524,7 +5525,7 @@ async function nexoraLiveHandlePause(paused){
  if(paused===undefined||paused===nexoraLivePaused||nexoraLivePauseHandling)return;
  nexoraLivePaused=!!paused;nexoraLivePauseHandling=true;
  const button=el("nlPause");
- if(button)button.textContent=paused?"▶":"⏸";
+ if(button){button.textContent=paused?"▶":"⏸";button.title=paused?"استئناف البث":"إيقاف البث مؤقتاً";}
  try{
   if(paused){
    el("nlStatus").textContent="⏸ البث متوقف مؤقتاً — بقيت داخل الغرفة";
@@ -5534,8 +5535,8 @@ async function nexoraLiveHandlePause(paused){
     await nexoraLiveRoom.localParticipant.setCameraEnabled(false);
     await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(false);
     nexoraLiveLocalCamera=false;nexoraLiveLocalMic=false;
-    el("nlCamera").textContent="📷 تشغيل الكاميرا";
-    el("nlMic").textContent="🎙️ تشغيل الميكروفون";
+    el("nlCamera").textContent="📷";el("nlCamera").title="تشغيل الكاميرا";
+    el("nlMic").textContent="🎙️";el("nlMic").title="تشغيل الميكروفون";
    }
    if(nexoraLiveMusicAudio)nexoraLiveMusicAudio.pause();
    if(nexoraLiveMusicTrack){try{nexoraLiveMusicTrack.stop()}catch(_){}nexoraLiveMusicTrack=null}
@@ -5546,8 +5547,8 @@ async function nexoraLiveHandlePause(paused){
     if(nexoraLivePauseMicBefore)await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(true);
     if(nexoraLivePauseCameraBefore)await nexoraLiveRoom.localParticipant.setCameraEnabled(true,{facingMode:nexoraLiveCameraFacing});
     nexoraLiveLocalMic=nexoraLivePauseMicBefore;nexoraLiveLocalCamera=nexoraLivePauseCameraBefore;
-    el("nlCamera").textContent=nexoraLiveLocalCamera?"🙈 إغلاق الكاميرا":"📷 تشغيل الكاميرا";
-    el("nlMic").textContent=nexoraLiveLocalMic?"🎙️ كتم الميكروفون":"🎙️ تشغيل الميكروفون";
+    el("nlCamera").textContent=nexoraLiveLocalCamera?"◉":"📷";el("nlCamera").title=nexoraLiveLocalCamera?"إغلاق الكاميرا":"تشغيل الكاميرا";
+    el("nlMic").textContent=nexoraLiveLocalMic?"🎙️":"🔇";el("nlMic").title=nexoraLiveLocalMic?"كتم الميكروفون":"فتح الميكروفون";
    }
   }
  }catch(e){el("nlStatus").textContent="تعذر تحديث الوسائط: "+(e?.message||e);}
@@ -7773,4 +7774,21 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 #nexoraLiveModal #nlMusicPicker{z-index:120!important}
 #nexoraLiveModal .nl-stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100dvh!important}
 #nexoraLiveModal .nl-card{padding:0!important}
+
+/* NEXORA LIVE — host alone: full-screen camera and compact floating controls */
+#nexoraLiveModal.nl-host-solo .nl-grid>div:nth-child(2){display:none!important}
+#nexoraLiveModal.nl-host-solo .nl-grid,#nexoraLiveModal.nl-host-solo .nl-grid>div:first-child{display:block!important;position:static!important;width:100%!important;height:100%!important;min-height:0!important}
+#nexoraLiveModal.nl-host-solo #nlStage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:100dvh!important;display:flex!important;overflow:hidden!important}
+#nexoraLiveModal.nl-host-solo #nlStage>.nl-tile{position:absolute!important;inset:0!important;flex:1 1 100%!important;width:100%!important;height:100%!important;min-height:0!important;border-radius:0!important}
+#nexoraLiveModal.nl-host-solo #nlStage>.nl-tile video{width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important}
+#nexoraLiveModal.nl-host-solo .nl-head{position:absolute!important;top:calc(8px + env(safe-area-inset-top))!important;left:10px!important;right:10px!important;z-index:80!important;background:transparent!important;border:0!important;box-shadow:none!important}
+#nexoraLiveModal.nl-host-solo .nl-live-viewers{display:flex!important}
+#nexoraLiveModal.nl-host-solo .nl-toolbar{position:absolute!important;z-index:90!important;left:8px!important;right:8px!important;bottom:calc(9px + env(safe-area-inset-bottom))!important;display:flex!important;flex-wrap:nowrap!important;justify-content:center!important;align-items:center!important;gap:7px!important;padding:8px!important;margin:0!important;background:#080d19c9!important;border:1px solid #ffffff24!important;border-radius:28px!important;backdrop-filter:blur(13px)!important}
+#nexoraLiveModal.nl-host-solo .nl-toolbar button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 1 44px!important;width:44px!important;min-width:38px!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;white-space:nowrap!important}
+#nexoraLiveModal.nl-host-solo #nlInviteToggle{display:inline-flex!important;font-size:18px!important}
+#nexoraLiveModal.nl-host-solo #nlEnd{flex:0 1 44px!important;width:44px!important;min-width:38px!important;height:44px!important;padding:0!important;border-radius:50%!important;font-size:19px!important}
+#nexoraLiveModal.nl-host-solo #nlComments{position:absolute!important;z-index:35!important;left:10px!important;right:10px!important;bottom:calc(72px + env(safe-area-inset-bottom))!important;max-height:22dvh!important;height:auto!important;overflow:auto!important;background:linear-gradient(0deg,#050914b8,transparent)!important}
+#nexoraLiveModal.nl-host-solo .nl-comment-form{position:absolute!important;z-index:55!important;left:10px!important;right:10px!important;bottom:calc(70px + env(safe-area-inset-bottom) + 22dvh)!important;max-width:100%!important;transform:none!important}
+@media(max-width:390px){#nexoraLiveModal.nl-host-solo .nl-toolbar{gap:4px!important;padding:6px!important}#nexoraLiveModal.nl-host-solo .nl-toolbar button{flex-basis:40px!important;width:40px!important;min-width:36px!important}}
+
 </style>
