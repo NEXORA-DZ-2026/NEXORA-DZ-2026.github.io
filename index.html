@@ -2394,6 +2394,9 @@ async function loadChatPeopleStrip(){
  const status=document.createElement("span");status.className="nx-chat-online-toggle "+(currentUser?.user_metadata?.show_online_status!==false?"is-on":"is-off");status.textContent=currentUser?.user_metadata?.show_online_status!==false?"نشط":"غير نشط";status.title="تغيير حالة النشاط";status.onclick=async(event)=>{event.stopPropagation();await nexoraSetOnlineVisibility(currentUser?.user_metadata?.show_online_status===false)};add.append(status,heart);
  const label=document.createElement("span");label.className="chat-person-name";label.textContent="ملاحظتي";add.append(label);
  add.onclick=()=>alert("إضافة الملاحظات ستُفعّل بعد تحديد من يستطيع رؤيتها.");strip.append(add);
+ const {data:discoveryEnabled,error:discoveryError}=await db.rpc("nexora_get_member_discovery_setting");
+ if(discoveryError){const msg=document.createElement("span");msg.className="muted";msg.textContent="تعذر تحميل إعداد ظهور الأشخاص.";strip.append(msg);return}
+ if(discoveryEnabled!==true){const msg=document.createElement("span");msg.className="muted";msg.textContent="تم إيقاف عرض الأشخاص تلقائياً. استخدم البحث للعثور على شخص وبدء محادثة.";strip.append(msg);return}
  const {data:members,error}=await db.from("conversation_members").select("conversation_id,user_id").eq("user_id",currentUser.id);
  if(error){const msg=document.createElement("span");msg.className="muted";msg.textContent="تعذر تحميل الأشخاص.";strip.append(msg);return}
  const convIds=[...new Set((members||[]).map(x=>x.conversation_id))];if(!convIds.length){const msg=document.createElement("span");msg.className="muted";msg.textContent="سيظهر الأشخاص الذين تتواصل معهم هنا.";strip.append(msg);return}
@@ -7433,7 +7436,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    else{
     const enabled=mk("input");enabled.type="checkbox";enabled.checked=discovery.data===true;
     const toggle=mk("label"," السماح بظهور الحسابات تلقائياً في الاقتراحات وقوائم الاكتشاف","nx-owner-note");toggle.prepend(enabled);
-    discoveryCard.append(toggle,mk("p","عند إيقاف الخيار لا تُعرض حسابات الأعضاء تلقائياً. يبقى البحث المقصود باسم الشخص أو اسم المستخدم متاحاً دائماً.","nx-owner-note"));
+    discoveryCard.append(toggle,mk("p","عند إيقاف الخيار لا تُعرض حسابات الأعضاء تلقائياً في شريط الأشخاص داخل المحادثات أو قوائم الاقتراحات. يبقى البحث اليدوي باسم الشخص أو اسم المستخدم متاحاً، ولا يتأثر ظهور المنشورات أو القصص بإعداد الاكتشاف هذا.","nx-owner-note"));
     const save=mk("button","حفظ إعداد ظهور الحسابات","primary");save.type="button";save.onclick=async()=>{save.disabled=true;const q=await db.rpc("nexora_owner_set_member_discovery",{p_enabled:enabled.checked});save.disabled=false;if(q.error){alert("تعذر حفظ إعداد ظهور الحسابات: "+q.error.message);return}alert(enabled.checked?"تم السماح باكتشاف الحسابات تلقائياً.":"تم إيقاف ظهور الحسابات تلقائياً. البحث بالاسم ما زال متاحاً.");await load()};discoveryCard.append(save);
    }
    body.append(discoveryCard);
