@@ -60,17 +60,25 @@ jobs:
             echo "Signing secrets are not configured; release AAB will be unsigned."
           fi
 
-      - name: Build debug APK and release AAB
-        run: gradle --no-daemon :android:app:assembleDebug :android:app:bundleRelease
+      - name: Build installable Android APK and release bundle
+        run: gradle --no-daemon :android:app:assembleDebug :android:app:assembleRelease :android:app:bundleRelease
 
       - name: Verify Android outputs and record release status
         shell: bash
         run: |
           set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="android/app/build/outputs/apk/release/app-release-unsigned.apk"
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
           test -s "$APK"
           test -s "$AAB"
+          mkdir -p dist
+          cp "$APK" dist/NEXORA-Android-testing.apk
+          if [ -n "${NEXORA_KEYSTORE_PATH:-}" ]; then
+            RELEASE_APK="android/app/build/outputs/apk/release/app-release.apk"
+            test -s "$RELEASE_APK"
+            cp "$RELEASE_APK" dist/NEXORA-Android.apk
+          fi
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
@@ -79,13 +87,14 @@ jobs:
             echo "Application ID: dz.nexora.app"
             echo "Version: 1.0.0 (1)"
             echo "Target SDK: 35"
-            echo "Debug APK: present; APK signature verification passed."
+            echo "Debug APK: present; APK signature verification passed (testing distribution only)."
             if [ -n "${NEXORA_KEYSTORE_PATH:-}" ]; then
+              "$APKSIGNER" verify --verbose "$RELEASE_APK"
               jarsigner -verify "$AAB" >/dev/null
-              echo "Release AAB: present; release signature verification passed."
+              echo "Release APK and AAB: signed and verified."
             else
-              echo "Release AAB: present but UNSIGNED."
-              echo "The unsigned AAB is a build artifact only and is not ready for Play Store upload."
+              echo "Release APK/AAB: unsigned; not suitable for public distribution or store upload."
+              echo "Configure the four NEXORA signing secrets to produce the stable public APK."
             fi
           } | tee android-build-report.txt
           cat android-build-report.txt >> "$GITHUB_STEP_SUMMARY"
@@ -96,7 +105,9 @@ jobs:
           name: nexora-android-build
           if-no-files-found: error
           path: |
+            dist/*.apk
             android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
             android-build-report.txt
-          retention-days: 14
+          retention-days: 90
