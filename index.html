@@ -4784,14 +4784,18 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    purchaseCatalog.forEach(folder=>{const wrap=document.createElement("div");const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover(folder.kind,folder.label,"","purchase-folder");const cover=holder.firstElementChild;const title=document.createElement("div");title.className="nx-delivery-home-intro";title.textContent=folder.label;cover.addEventListener("click",()=>openPurchaseFolder(folder));wrap.append(cover,title);grid.append(wrap)});
   };
   el("nxPurchaseFolderBack").onclick=()=>{if(purchaseFolderStack.length){const parent=purchaseFolderStack.pop();openPurchaseFolder(parent)}else{el("nxPurchaseFolderPage").classList.add("hidden");el("nxPurchaseFolderGrid").classList.remove("hidden");activePurchaseFolder=null}};
-  el("nxSavePurchaseFolder").addEventListener("click",()=>{updateProductSummary();el("nxPurchaseFolderStatus").textContent="تم حفظ اختياراتك مؤقتاً. يمكنك اختيار مجلد آخر أو إرسال الطلب.";el("nxPurchaseFolderPage").classList.add("hidden");el("nxPurchaseFolderGrid").classList.remove("hidden");activePurchaseFolder=null;purchaseFolderStack.length=0;});
-  el("nxPurchaseProductChoices").addEventListener("click",ev=>{
+  el("nxSavePurchaseFolder").onclick=()=>{updateProductSummary();el("nxPurchaseFolderStatus").textContent="تم تأكيد اختيارات هذا القسم وحفظها في قائمة الطلب.";el("nxPurchaseFolderPage").classList.add("hidden");el("nxPurchaseFolderGrid").classList.remove("hidden");activePurchaseFolder=null;purchaseFolderStack.length=0;};
+  el("nxPurchaseProductChoices").onclick=ev=>{
    const b=ev.target.closest("[data-purchase-item]");if(!b)return;
-   const folder=activePurchaseFolder?.children?activePurchaseFolder.children.find(x=>x.id===el("nxPurchaseProductChoices").dataset.folderId):activePurchaseFolder;
+   const folder=activePurchaseFolder;
    const item=folder?.items?.[Number(b.dataset.purchaseItem)];if(!item)return;
-   const place=el("nxPurchasePlaceName")?.value.trim()||"";addPurchaseProduct(folder.id+"_"+b.dataset.purchaseItem,item[0],item[1],item[2],place);
-   b.classList.toggle("primary",selectedProducts.has(folder.id+"_"+b.dataset.purchaseItem));b.classList.toggle("secondary",!selectedProducts.has(folder.id+"_"+b.dataset.purchaseItem));b.querySelector("small").textContent=selectedProducts.has(folder.id+"_"+b.dataset.purchaseItem)?"تمت الإضافة":"اضغط للإضافة";
-  });
+   const id=folder.id+"_"+b.dataset.purchaseItem;
+   const place=el("nxPurchasePlaceName")?.value.trim()||"";
+   addPurchaseProduct(id,item[0],item[1],item[2],place);
+   const chosen=selectedProducts.has(id);
+   b.classList.toggle("primary",chosen);b.classList.toggle("secondary",!chosen);
+   const small=b.querySelector("small");if(small)small.textContent=chosen?"تمت الإضافة":"اضغط للإضافة";
+  };
   el("nxAddCustomProduct").addEventListener("click",()=>{
    const name=el("nxCustomProductName").value.trim(),qty=Number(el("nxCustomProductQty").value),unit=el("nxCustomProductUnit").value,note=el("nxCustomProductMessage");
    if(!name){note.textContent="اكتب اسم الغرض أولاً.";return}if(!Number.isFinite(qty)||qty<=0){note.textContent="أدخل كمية صحيحة.";return}
@@ -4875,7 +4879,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    }catch(error){if(createdOrderId){const {error:cancelError}=await db.rpc("nexora_customer_cancel_delivery_order",{p_order_id:createdOrderId});if(cancelError)console.error("تعذر إغلاق الطلب الجزئي:",cancelError)}if(uploadedPhotoPath&&!detailsCreated){const {error:cleanupError}=await db.storage.from("nexora-delivery-files").remove([uploadedPhotoPath]);if(cleanupError)console.error("تعذر حذف صورة الطلب الجزئي:",cleanupError)}msg.textContent="تعذر إرسال الطلب: "+error.message+(createdOrderId?" — لم يكتمل الطلب، ويجري إغلاقه حتى لا يبقى طلب نشط ناقص.":"");msg.scrollIntoView({behavior:"smooth",block:"center"})}
    finally{btn.disabled=false}
   };
-  const deliveryForm=el("nxDeliveryOrderForm");let deliverySubmitting=false;const safeSubmit=async ev=>{if(deliverySubmitting){ev.preventDefault();return}deliverySubmitting=true;try{await handleDeliverySubmit(ev)}catch(e){const message=el("nxOrderMessage");if(message)message.textContent="تعذر إكمال إرسال الطلب: "+(e?.message||String(e))}finally{deliverySubmitting=false}};deliveryForm.addEventListener("submit",safeSubmit);if(orderSubmit){orderSubmit.addEventListener("click",ev=>{ev.preventDefault();void safeSubmit({preventDefault(){},submitter:orderSubmit})})}
+  const deliveryForm=el("nxDeliveryOrderForm");let deliverySubmitting=false;const safeSubmit=async ev=>{ev.preventDefault();if(deliverySubmitting)return;deliverySubmitting=true;try{await handleDeliverySubmit(ev)}catch(e){const message=el("nxOrderMessage");if(message)message.textContent="تعذر إكمال إرسال الطلب: "+(e?.message||String(e))}finally{deliverySubmitting=false}};deliveryForm.addEventListener("submit",safeSubmit);
  }
  async function renderCustomerOrders(serviceFilter=null){
   body.innerHTML='<div class="nx-delivery-card">جارٍ تحميل طلباتك...</div>';
