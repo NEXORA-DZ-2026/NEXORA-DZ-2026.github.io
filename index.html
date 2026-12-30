@@ -7615,7 +7615,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   window.enterApp=async function(user,...args){
     const result=await original.call(this,user,...args);
     const active=user||(await window.db?.auth?.getUser?.())?.data?.user;
-    if(active&&active.id!=="3ec455f7-810c-42db-a51c-534393ba2856"&&active.app_metadata?.nexora_verified===false&&typeof window.nexoraSendSignupVerification==="function"){
+    if(active&&active.app_metadata?.nexora_verified===false&&typeof window.nexoraSendSignupVerification==="function"){
       await window.nexoraSendSignupVerification(active);
     }
     return result;
