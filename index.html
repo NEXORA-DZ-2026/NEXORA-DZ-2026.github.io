@@ -6332,6 +6332,13 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
 
   async function invokeVerification(action,code){
     const client=getClient();if(!client?.functions?.invoke)throw new Error("خدمة التحقق غير جاهزة.");
+    if(action==="send"){
+      const latest=await client.auth.getUser();
+      if(latest?.error)throw latest.error;
+      if(latest?.data?.user?.app_metadata?.nexora_verified===true){
+        return {ok:true,verified:true,already_verified:true,user:latest.data.user};
+      }
+    }
     const {data,error}=await client.functions.invoke("nexora-signup-verification",{body:{action,...(code?{code}:{})}});
     if(error)throw error;
     if(data?.error)throw new Error(data.error);
@@ -6383,16 +6390,32 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
         const result=await invokeVerification("verify",code);
         if(!result?.verified)throw new Error("لم يتم اعتماد التأكيد.");
         status.textContent="تم تأكيد حسابك بنجاح. جارٍ تحديث الجلسة...";
-        await window.db.auth.refreshSession();
-        setTimeout(()=>location.reload(),700);
+        const refreshed=await window.db.auth.refreshSession();
+        if(refreshed?.error)throw refreshed.error;
+        let verifiedUser=refreshed?.data?.user||refreshed?.data?.session?.user||null;
+        if(verifiedUser?.app_metadata?.nexora_verified!==true){
+          const latest=await window.db.auth.getUser();
+          if(latest?.error)throw latest.error;
+          verifiedUser=latest?.data?.user||verifiedUser;
+        }
+        if(verifiedUser?.app_metadata?.nexora_verified!==true)throw new Error("تم قبول الرمز لكن لم تتحدث حالة الحساب بعد. حدّث الجلسة وحاول مرة أخرى.");
+        panel.remove();
+        if(typeof window.enterApp==="function")await window.enterApp(verifiedUser,true);
       }catch(error){status.textContent=error?.message||"الرمز غير صحيح أو انتهت صلاحيته."}
       finally{button.disabled=false}
     };
     panel.querySelector("#nxSignupResendButton").onclick=async()=>{
       const button=panel.querySelector("#nxSignupResendButton"),status=panel.querySelector("#nxSignupVerificationStatus");
       button.disabled=true;status.textContent="جارٍ طلب رمز جديد...";
-      try{await invokeVerification("send");await window.nexoraLoadSignupVerificationNotice()}
-      catch(error){status.textContent=error?.message||"تعذر إرسال رمز جديد."}
+      try{
+        const delivery=await invokeVerification("send");
+        if(delivery?.already_verified){
+          panel.remove();
+          if(delivery.user&&typeof window.enterApp==="function")await window.enterApp(delivery.user,true);
+          return;
+        }
+        await window.nexoraLoadSignupVerificationNotice();
+      }catch(error){status.textContent=error?.message||"تعذر إرسال رمز جديد."}
       finally{button.disabled=false}
     };
     return panel;
@@ -6405,6 +6428,11 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     const status=panel.querySelector("#nxSignupVerificationStatus");
     try{
       const delivery=await invokeVerification("send");
+      if(delivery?.already_verified){
+        user.app_metadata={...(delivery.user?.app_metadata||user.app_metadata||{}),nexora_verified:true};
+        panel.remove();
+        return;
+      }
       const refreshed=await window.db.auth.refreshSession();
       if(refreshed?.error)throw refreshed.error;
       await window.nexoraLoadSignupVerificationNotice();
