@@ -4418,7 +4418,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    if(folder.children){
     folder.children.forEach(child=>{const wrap=document.createElement("div");wrap.innerHTML=nxDeliveryCover(child.kind,child.label,"","purchase-child");const card=wrap.firstElementChild;const title=document.createElement("div");title.className="nx-delivery-home-intro";title.textContent=child.label;wrap.append(title);card.addEventListener("click",()=>{purchaseFolderStack.push(folder);openPurchaseFolder(child)});el("nxPurchaseSubfolderGrid").append(wrap)});
    }else if(folder.text){showPurchaseTextFolder(folder)}
-   else{renderPurchaseItems(folder.items,folder.id);if(folder.place){const place=document.createElement("div");place.className="nx-delivery-card";place.innerHTML='<label for="nxPizzaPlace">اسم أو موقع محل البيتزا (اختياري)</label><input class="field" id="nxPizzaPlace" placeholder="اسم المحل أو عنوانه">';el("nxPurchaseProductChoices").append(place)}}
+   else{renderPurchaseItems(folder.items,folder.id)}
   };
   const renderPurchaseFolders=()=>{
    const grid=el("nxPurchaseFolderGrid");grid.innerHTML="";
