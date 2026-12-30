@@ -6365,20 +6365,21 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     return null;
   }
   window.nexoraPromptSaveAccount=async function(identifier,label,userId){
-    return new Promise(resolve=>{
-      if(document.getElementById("nxSaveAccountPrompt")){resolve(false);return;}
-      const overlay=document.createElement("div");overlay.id="nxSaveAccountPrompt";
-      overlay.style.cssText="position:fixed;inset:0;z-index:1000000;background:#0009;display:flex;align-items:center;justify-content:center;padding:20px";
-      const card=document.createElement("div");card.dir="rtl";card.style.cssText="width:min(100%,360px);background:var(--card,#fff);color:var(--text,#111);border-radius:18px;padding:22px;box-shadow:0 16px 50px #0004;text-align:center";
-      const title=document.createElement("h3");title.textContent="حفظ هذا الحساب؟";title.style.margin="0 0 8px";
-      const desc=document.createElement("p");desc.textContent="يمكنك حفظ الحساب في قائمة الحسابات على هذا الهاتف لتسهيل الدخول لاحقاً. لن نحفظ كلمة المرور.";desc.style.cssText="font-size:14px;line-height:1.7;margin:0 0 18px;color:var(--muted,#777)";
-      const save=document.createElement("button");save.type="button";save.textContent="حفظ";save.className="primary";save.style.cssText="width:100%;margin-bottom:9px";
-      const later=document.createElement("button");later.type="button";later.textContent="لاحقاً";later.className="secondary";later.style.width="100%";
-      let finished=false;const done=async keep=>{if(finished)return;finished=true;if(keep){try{const {data:{session},error}=await window.db.auth.getSession();if(error)throw error;await window.nexoraPersistAccountSession(session,session?.user,identifier,label)}catch(saveError){console.error("NEXORA save account session:",saveError);alert("تعذر حفظ جلسة الحساب على هذا الجهاز. يمكنك تسجيل الدخول لاحقاً بكلمة المرور.");keep=false}}overlay.remove();resolve(keep)};
-      save.addEventListener("click",()=>done(true));later.addEventListener("click",()=>done(false));
-      overlay.addEventListener("keydown",e=>{if(e.key==="Escape")done(false)});
-      card.append(title,desc,save,later);overlay.appendChild(card);document.body.appendChild(overlay);later.focus();
-    });
+    const safeLabel=String(label||"حساب محفوظ").includes("@")?"حساب محفوظ":String(label||"حساب محفوظ");
+    try{
+      const client=window.db;
+      if(!client?.auth)throw new Error("خدمة الجلسات غير جاهزة.");
+      const {data,error}=await client.auth.getSession();
+      if(error)throw error;
+      const session=data?.session;
+      if(!session?.refresh_token||session.user?.id!==String(userId))throw new Error("جلسة الحساب غير مكتملة.");
+      await window.nexoraPersistAccountSession(session,session.user,identifier,safeLabel);
+      return true;
+    }catch(error){
+      console.warn("NEXORA automatic session persistence:",error);
+      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,safeLabel,userId);
+      return false;
+    }
   };
   document.addEventListener("click",async function(event){
     const loginButton=event.target&&event.target.closest?event.target.closest("#loginBtn"):null;
