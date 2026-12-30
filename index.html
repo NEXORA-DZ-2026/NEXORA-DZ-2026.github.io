@@ -7542,7 +7542,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    body.textContent="جارٍ تحميل البيانات...";
    const [o,a,c,cp,p]=await Promise.all([
     db.from("nexora_delivery_orders").select("id,customer_id,service_type,status,price,service_fee,created_at,tracking_code").order("created_at",{ascending:false}).limit(150),
-    db.from("nexora_delivery_applications").select("id,user_id,full_name,phone,gender,wilaya,municipality,address,transport_type,has_transport,experience,availability,status,created_at").order("created_at",{ascending:false}).limit(150),
+    db.from("nexora_delivery_applications").select("*").order("created_at",{ascending:false}).limit(150),
     db.from("nexora_delivery_couriers").select("id,application_id,user_id,full_name,phone,gender,wilaya,municipality,transport_type,status,is_online,created_at").order("created_at",{ascending:false}).limit(250),
     db.from("nexora_delivery_complaints").select("id,order_id,submitted_by,complainant_role,complaint_type,description,photo_url,status,admin_decision,created_at").order("created_at",{ascending:false}).limit(150),
     db.from("nexora_delivery_courier_payouts").select("id,courier_id,amount,payment_method,transfer_reference,paid_at,paid_by,notes").order("paid_at",{ascending:false}).limit(150)
@@ -7562,7 +7562,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   function paint(){
    if(!owner()||!body.isConnected)return;
    nav.innerHTML="";
-   tabs.forEach(([id,label])=>{const b=button(label,()=>{active=id;paint() },active===id?"primary":"secondary");nav.append(b)});
+   tabs.forEach(([id,label])=>{const b=button(label,async()=>{active=id;if(id==="applications"){body.textContent="جارٍ تحديث طلبات الانضمام...";const fresh=await db.from("nexora_delivery_applications").select("*").order("created_at",{ascending:false}).limit(150);if(cache){cache.applications=fresh.data||[];cache.errors.applications=fresh.error}}paint()},active===id?"primary":"secondary");nav.append(b)});
    body.innerHTML="";
    const rows=cache?.[active]||[],err=cache?.errors?.[active];
    if(err){body.textContent="تعذر تحميل القسم: "+err.message;return}
