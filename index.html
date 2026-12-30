@@ -4317,11 +4317,8 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   target.append(section);
  }
  async function renderDeliveryMembership(){
-  body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>طلب العضوية</h3><p>مجلد عضوية التاجر وإدارة المتجر.</p></div><div class="nx-delivery-cover-grid" id="nxMembershipCovers"></div></div>';
-  const grid=el("nxMembershipCovers");
-  if(!isMerchant&&!owner)grid.insertAdjacentHTML("beforeend",nxDeliveryCover("merchant","استمارة عضوية تاجر","التسجيل كتاجر أو صاحب مشروع","merchantApply"));
-  if(isMerchant)grid.insertAdjacentHTML("beforeend",nxDeliveryCover("merchant","حساب التاجر","الدخول إلى لوحة متجرك","merchant"));
-  grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
+  await renderCustomerMembership();
+  nxWrapCurrentPanel("العضوية الدائمة","member");
  }
  async function renderCourierWorkHome(){
   const {data:approvedCourier,error}=await db.from("nexora_delivery_couriers").select("id").eq("user_id",currentUser.id).maybeSingle();
@@ -5022,7 +5019,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(o.service_type==="purchase"){
       addLine("مشترياتك",d.item_description||d.purchase_item||"تفاصيل المشتريات محفوظة في الطلب");
       if(d.purchase_quantity)addLine("الكميات",d.purchase_quantity);
-      if(!invoice)addLine("السعر الحالي",o.service_fee==null?"بانتظار تحديده من المالك":nexoraFormatNumber(o.service_fee-(o.discount_amount||0))+" دج");
+      
       addLine("طريقة الدفع",o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام");
       addLine("حالة الدفع",o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يسجل بعد");
       const track=document.createElement("div");track.style.margin="10px 0";track.style.padding="9px";track.style.borderRadius="10px";track.style.background="var(--surface-2, rgba(127,127,127,.08))";
@@ -5033,7 +5030,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
       if(invoice){
         const invoiceBox=document.createElement("div");invoiceBox.style.marginTop="10px";invoiceBox.style.padding="10px";invoiceBox.style.border="1px solid var(--border, #ddd)";invoiceBox.style.borderRadius="10px";
         const invoiceHead=document.createElement("div");invoiceHead.className="nx-row";const invoiceTitle=document.createElement("strong");invoiceTitle.textContent="الفاتورة النهائية";const finalTag=document.createElement("span");finalTag.className="nx-status";finalTag.textContent="معتمدة";invoiceHead.append(invoiceTitle,finalTag);invoiceBox.append(invoiceHead);
-        for(const item of invoice.items||[]){const row=document.createElement("div");row.style.display="flex";row.style.justifyContent="space-between";row.style.gap="8px";row.style.padding="5px 0";row.style.borderBottom="1px solid var(--border, #ddd)";const name=document.createElement("span");name.textContent=(item.name||"منتج")+" × "+item.quantity;const amount=document.createElement("strong");amount.textContent=nexoraFormatNumber(item.line_total??(Number(item.quantity)*Number(item.unit_price)))+" دج";row.append(name,amount);invoiceBox.append(row)}
+        for(const item of invoice.items||[]){const row=document.createElement("div");row.style.display="flex";row.style.justifyContent="space-between";row.style.gap="8px";row.style.padding="5px 0";row.style.borderBottom="1px solid var(--border, #ddd)";const name=document.createElement("span");name.textContent=(item.name||"منتج")+" × "+item.quantity+" — سعر الوحدة: "+nexoraFormatNumber(item.unit_price)+" دج";const amount=document.createElement("strong");amount.textContent=nexoraFormatNumber(item.line_total??(Number(item.quantity)*Number(item.unit_price)))+" دج";row.append(name,amount);invoiceBox.append(row)}
         const totalLine=(label,value,bold=false)=>{const row=document.createElement("div");row.style.display="flex";row.style.justifyContent="space-between";row.style.gap="8px";row.style.padding="4px 0";const l=document.createElement(bold?"strong":"span");l.textContent=label;const v=document.createElement(bold?"strong":"span");v.textContent=nexoraFormatNumber(value)+" دج";row.append(l,v);invoiceBox.append(row)};
         totalLine("مجموع المشتريات",invoice.items_total);
         totalLine("رسوم الخدمة",invoice.service_fee);
@@ -5640,7 +5637,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     verifyActions.append(approvePayment,rejectPayment);card.append(verifyActions);
    }
    const cashState=document.createElement("p");cashState.className="nx-muted";cashState.textContent="حالة تحصيل المبلغ النقدي: "+(o.cash_collection_status==="received"?"تم تأكيد الاستلام لدى الإدارة":o.cash_collection_status==="courier_collected"?"استلمه المندوب — بانتظار تأكيد الإدارة":"لم يستلمه المندوب بعد");card.append(cashState);
-   if(o.service_type==="purchase"&&isPlatformOwner===true){
+   if(o.service_type==="purchase"&&isPlatformOwner===true&&["purchased","in_transit","delivery_reported","delivered"].includes(o.status)){
     const existingInvoice=(purchaseInvoices||[]).find(x=>x.order_id===o.id);
     const invoiceEditor=document.createElement("div");invoiceEditor.className="nx-delivery-card";invoiceEditor.style.marginTop="10px";
     const invoiceTitle=document.createElement("strong");invoiceTitle.textContent="إعداد الفاتورة النهائية — المالك فقط";invoiceEditor.append(invoiceTitle);
@@ -5666,7 +5663,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
       renderAdminPanel();
     };
     invoiceEditor.append(finalizeInvoice);card.append(invoiceEditor);
-   }
+   }else if(o.service_type==="purchase"&&isPlatformOwner===true){const wait=document.createElement("p");wait.className="nx-muted";wait.textContent="تظهر استمارة الفاتورة بعد تأكيد المندوب إتمام الشراء فعلياً.";card.append(wait)}
    if(o.payment_method==="cash_on_delivery"&&o.cash_collection_status!=="received"&&["delivery_reported","delivered"].includes(o.status)){const cashButton=document.createElement("button");cashButton.className="primary";cashButton.textContent="تأكيد استلام المبلغ نقداً";cashButton.onclick=async()=>{if(!confirm("هل تحققت فعلياً من استلام المبلغ النقدي؟"))return;cashButton.disabled=true;const {error}=await db.rpc("nexora_confirm_delivery_cash",{p_order_id:o.id});if(error){alert(error.message);cashButton.disabled=false}else renderAdminPanel()};card.append(cashButton)}
    orderList.append(card);
    if(d.photo_url){const {data:photo}=await db.storage.from("nexora-delivery-files").createSignedUrl(d.photo_url,3600);if(photo?.signedUrl){const img=document.createElement("img");img.src=photo.signedUrl;img.alt="صورة الطرد";img.style.maxWidth="100%";img.style.maxHeight="220px";img.style.objectFit="contain";card.append(img)}}
