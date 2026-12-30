@@ -4524,7 +4524,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  async function renderDeliveryNotifications(target,isOwner){
   const section=document.createElement("div");section.className="nx-delivery-card nx-delivery-notifications";
   const title=document.createElement("h3");title.textContent="🔔 إشعارات Delivery";section.append(title);
-  const types=isOwner?["delivery_new_order","delivery_completed"]:["delivery_staff_new_order","delivery_staff_status"];
+  const types=isOwner?["delivery_new_order","delivery_completed","delivery_membership_request"]:["delivery_staff_new_order","delivery_staff_status"];
   const {data:items,error}=await db.from("notifications").select("id,type,content,is_read,created_at").in("type",types).order("created_at",{ascending:false}).limit(30);
   if(error){const note=document.createElement("p");note.className="nx-muted";note.textContent="تعذر تحميل الإشعارات: "+error.message;section.append(note)}
   else if(!items?.length){const note=document.createElement("p");note.className="nx-muted";note.textContent="لا توجد إشعارات Delivery حالياً.";section.append(note)}
