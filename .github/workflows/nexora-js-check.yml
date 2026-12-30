@@ -153,7 +153,7 @@ jobs:
           from pathlib import Path
           source = Path("index.html").read_text(encoding="utf-8")
           routes = {
-              "home feed": 'if(p==="home")',
+              "home feed": 'if(p==="home"&&!window.__nxInitialHomeLoaded)',
               "profile": 'if(p==="profile")',
               "privacy": 'if(p==="privacy")',
               "settings": 'if(p==="settings")',
