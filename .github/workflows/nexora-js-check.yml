@@ -4,6 +4,7 @@ on:
     paths:
       - 'index.html'
       - '.github/workflows/nexora-js-check.yml'
+      - ".github/workflows/nexora-android-check.yml"
   workflow_dispatch:
 jobs:
   syntax:
