@@ -5403,9 +5403,22 @@ async function nexoraLiveEnd(){
  await nexoraLiveClose();
 }
 async function nexoraLiveToggleCamera(){
- if(!nexoraLiveRoom||!nexoraLiveCanPublish)return;
+ if(!nexoraLiveRoom||!nexoraLiveCanPublish){el("nlStatus").textContent="الكاميرا متاحة للمضيف والضيف بعد الانضمام كمتحدث";return}
  const next=!nexoraLiveLocalCamera;
- try{await nexoraLiveRoom.localParticipant.setCameraEnabled(next);const {error}=await db.rpc("nexora_live_set_media",{p_session_id:nexoraLiveSessionId,p_camera:next,p_microphone:nexoraLiveLocalMic});if(error)throw error;nexoraLiveLocalCamera=next;el("nlCamera").textContent=next?"🙈 إغلاق الكاميرا":"📷 تشغيل الكاميرا";el("nlStatus").textContent=next?"الكاميرا مفتوحة":"الكاميرا مغلقة — صوتك مستمر"}catch(e){try{await nexoraLiveRoom.localParticipant.setCameraEnabled(nexoraLiveLocalCamera)}catch(_){}alert(e.message)}
+ if(next&&(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)){alert("المتصفح لا يتيح الوصول إلى الكاميرا. افتح NEXORA عبر Chrome وحدّثه.");return}
+ el("nlCamera").disabled=true;
+ try{
+  await nexoraLiveRoom.localParticipant.setCameraEnabled(next,next?{facingMode:"user"}:undefined);
+  nexoraLiveLocalCamera=next;
+  el("nlCamera").textContent=next?"🙈 إغلاق الكاميرا":"📷 تشغيل الكاميرا";
+  el("nlStatus").textContent=next?"الكاميرا تعمل · يمكنك إبقاء الميكروفون مستقلاً":"الكاميرا مغلقة — صوتك مستمر";
+  const {error}=await db.rpc("nexora_live_set_media",{p_session_id:nexoraLiveSessionId,p_camera:next,p_microphone:nexoraLiveLocalMic});
+  if(error)el("nlStatus").textContent=next?"الكاميرا تعمل، لكن تعذّر تحديث حالة الكاميرا على الخادم":"الكاميرا مغلقة · تعذّر تحديث الحالة على الخادم";
+ }catch(e){
+  const msg=String(e?.message||e||"تعذّر تشغيل الكاميرا");
+  el("nlStatus").textContent="تعذّر تشغيل الكاميرا";
+  alert("لم يتم تشغيل الكاميرا: "+msg+"\nتأكد من السماح للمتصفح باستخدام الكاميرا، وأنها غير مستخدمة في تطبيق آخر.");
+ }finally{el("nlCamera").disabled=false}
 }
 async function nexoraLiveToggleMic(){
  if(!nexoraLiveRoom||!nexoraLiveCanPublish)return;
