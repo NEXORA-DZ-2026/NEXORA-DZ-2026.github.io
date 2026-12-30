@@ -5339,7 +5339,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
   if(nexoraLiveCanPublish){nexoraLiveLocalMic=true;nexoraLiveLocalCamera=!window.nexoraLiveAudioOnly;await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(nexoraLiveLocalMic);await nexoraLiveRoom.localParticipant.setCameraEnabled(nexoraLiveLocalCamera);await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:nexoraLiveLocalCamera,p_microphone:nexoraLiveLocalMic})}
   el("nlTitle").textContent=(window.nexoraLiveAudioOnly?"🎙️ ":"")+(credentials.title||"بث NEXORA مباشر");
   nexoraLivePaused=false;el("nlPause").textContent="⏹ إيقاف البث";
-  el("nlStatus").textContent=nexoraLiveCanPublish?"أنت متصل بالبث · الكاميرا والصوت يعملان":"أنت متصل بالبث · في وضع المشاهدة";
+  el("nlStatus").textContent=nexoraLiveCanPublish?(nexoraLiveLocalCamera?"أنت متصل · الفيديو والصوت متاحان ويمكنك إغلاق أيٍّ منهما":"أنت متصل · الصوت يعمل والكاميرا مغلقة ويمكنك تشغيلها"):"أنت متصل بالبث · في وضع المشاهدة";
   el("nlCamera").textContent=nexoraLiveLocalCamera?"🙈 إخفاء الكاميرا":"📷 تشغيل الكاميرا";el("nlMic").textContent=nexoraLiveLocalMic?"🎙️ كتم الميكروفون":"🎙️ تشغيل الميكروفون";
   await nexoraLiveRefreshPeople();await nexoraLiveLoadComments();
   if(nexoraLiveChannel)await db.removeChannel(nexoraLiveChannel);
