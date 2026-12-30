@@ -6433,22 +6433,25 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     }finally{btn.disabled=false}
   }
 
-  // Bind directly to the actual button after legacy signup scripts have run.
-  // This replaces the older onclick handler that called a different signup flow.
+  // One click path only: let the browser synthesize click after touch.
+  // Capture phase prevents older signup handlers from replacing this flow.
   const signupButton=document.getElementById("signupBtn");
   if(signupButton){
     signupButton.type="button";
-    signupButton.onclick=function(event){
-      if(event){event.preventDefault();event.stopPropagation();}
-      if(signupButton.disabled)return false;
-      submitSignup(signupButton);
+    signupButton.style.pointerEvents="auto";
+    signupButton.style.touchAction="manipulation";
+    signupButton.disabled=false;
+    window.nexoraSubmitSignup=function(){
+      const button=document.getElementById("signupBtn");
+      if(!button||button.disabled)return false;
+      submitSignup(button);
       return false;
     };
-    signupButton.addEventListener("touchend",function(event){
-      if(event.cancelable)event.preventDefault();
-      if(signupButton.disabled)return;
-      submitSignup(signupButton);
-    },{passive:false});
+    signupButton.addEventListener("click",function(event){
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      window.nexoraSubmitSignup();
+    },true);
   }
 })();
 </script>
