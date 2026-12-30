@@ -1178,9 +1178,19 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 <body>
 <script>
 (function(){
-  const standalone = !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
-  window.__NEXORA_STANDALONE__ = standalone;
-  if (!standalone) document.documentElement.classList.add("nx-install-gate");
+  const displayModes = ["standalone","minimal-ui","fullscreen"];
+  const launchedAsInstalledApp = displayModes.some(mode =>
+    !!(window.matchMedia && window.matchMedia("(display-mode: " + mode + ")").matches)
+  ) || navigator.standalone === true || /^android-app:\/\//i.test(document.referrer);
+  let previouslyInstalled = false;
+  try { previouslyInstalled = localStorage.getItem("nx-installed-v1") === "1"; } catch (_) {}
+  const installed = launchedAsInstalledApp || previouslyInstalled;
+  window.__NEXORA_STANDALONE__ = installed;
+  if (installed) {
+    document.documentElement.classList.remove("nx-install-gate");
+  } else {
+    document.documentElement.classList.add("nx-install-gate");
+  }
 })();
 </script>
 <script>
@@ -6082,7 +6092,7 @@ if(nxLandingInstallBtn){
  });
 }
 window.addEventListener("load",()=>{const standalone=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(installAppBtn&&!standalone&&!deferredInstallPrompt)installAppBtn.classList.remove("hidden")});
-window.addEventListener("appinstalled",()=>{if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null;const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم تثبيت NEXORA. افتح أيقونة التطبيق من شاشة هاتفك لتسجيل الدخول أو إنشاء حساب.";});
+window.addEventListener("appinstalled",()=>{try{localStorage.setItem("nx-installed-v1","1")}catch(_){}window.__NEXORA_STANDALONE__=true;document.documentElement.classList.remove("nx-install-gate");if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null;const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم تثبيت NEXORA. افتح أيقونة التطبيق من شاشة هاتفك لتسجيل الدخول أو إنشاء حساب.";});
 if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>{window.dispatchEvent(new CustomEvent("nexora:serviceworker-updated"))});window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{const checkForUpdate=()=>registration.update().catch(()=>{});checkForUpdate();window.addEventListener("focus",checkForUpdate);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdate()});window.setInterval(checkForUpdate,60*60*1000)}).catch(error=>console.warn("NEXORA offline support unavailable:",error))})}
 function nexoraUpdateNetworkStatus(state){
  const bar=document.getElementById("nxNetworkStatus");if(!bar)return;
