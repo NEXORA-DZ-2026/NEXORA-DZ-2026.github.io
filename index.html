@@ -7244,7 +7244,7 @@ window.nexoraRefreshHome=async function(){
 
 <!-- NEXORA OWNER CONTROL CENTER -->
 <style>
-#nxOwnerHub{direction:rtl;color:var(--text)}#nxOwnerHub .nx-owner-hero{padding:20px;border-radius:18px;background:linear-gradient(125deg,#101d38,#254f85 58%,#7655df);color:#fff;margin-bottom:14px}#nxOwnerHub .nx-owner-hero h2{margin:0 0 7px;font-size:22px}#nxOwnerHub .nx-owner-hero p{margin:0;color:#e1eaff;font-size:13px;line-height:1.7}#nxOwnerHub .nx-owner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#nxOwnerHub .nx-owner-folder{min-height:120px;padding:14px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:right;display:flex;flex-direction:column;gap:7px;box-shadow:0 3px 12px #0000000b}#nxOwnerHub .nx-owner-folder:active{transform:scale(.985)}#nxOwnerHub .nx-owner-folder .art{font-size:25px}#nxOwnerHub .nx-owner-folder strong{font-size:14px}#nxOwnerHub .nx-owner-folder small{font-size:11px;color:var(--muted);line-height:1.5}#nxOwnerHub .nx-owner-inner{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}#nxOwnerHub .nx-owner-inner button{display:block;width:100%;text-align:right;margin:8px 0;padding:13px;border-radius:10px;background:var(--bg);color:var(--text);border:1px solid var(--line)}#nxOwnerHub .nx-owner-inner button.primary{background:linear-gradient(110deg,var(--blue),var(--purple));color:#fff}#nxOwnerHub .nx-owner-back{margin-bottom:12px}#nxOwnerHub .nx-owner-note{font-size:12px;color:var(--muted);line-height:1.7}@media(min-width:650px){#nxOwnerHub .nx-owner-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#nxOwnerHub{direction:rtl;color:var(--text)}#nxOwnerHub .nx-owner-hero{padding:20px;border-radius:18px;background:linear-gradient(125deg,#101d38,#254f85 58%,#7655df);color:#fff;margin-bottom:14px}#nxOwnerHub .nx-owner-hero h2{margin:0 0 7px;font-size:22px}#nxOwnerHub .nx-owner-hero p{margin:0;color:#e1eaff;font-size:13px;line-height:1.7}#nxOwnerHub .nx-owner-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#nxOwnerHub .nx-owner-folder{min-height:120px;padding:14px;border-radius:15px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:right;display:flex;flex-direction:column;gap:7px;box-shadow:0 3px 12px #0000000b}#nxOwnerHub .nx-owner-folder:active{transform:scale(.985)}#nxOwnerHub .nx-owner-folder .art{font-size:25px}#nxOwnerHub .nx-owner-folder strong{font-size:14px}#nxOwnerHub .nx-owner-folder small{font-size:11px;color:var(--muted);line-height:1.5}#nxOwnerHub .nx-owner-inner{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px}#nxOwnerHub .nx-owner-inner button{display:block;width:100%;text-align:right;margin:8px 0;padding:13px;border-radius:10px;background:var(--bg);color:var(--text);border:1px solid var(--line)}#nxOwnerHub .nx-owner-inner button.primary{background:linear-gradient(110deg,var(--blue),var(--purple));color:#fff}#nxOwnerHub .nx-owner-back{margin-bottom:12px}#nxOwnerHub .nx-owner-note{font-size:12px;color:var(--muted);line-height:1.7}@media(min-width:650px){#nxOwnerHub .nx-owner-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Final spacing-only adjustment: keep composer dimensions unchanged */
 #homePage .composer-card{margin-bottom:0!important}
@@ -7318,11 +7318,11 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 (function(){
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
  const folders=[
+  {id:"delivery",icon:"🛵",name:"إدارة المندوبين",desc:"المندوبون وطلبات الانضمام وبطاقاتهم ومتابعتهم",links:[]},
   {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
   {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
   {id:"pages",icon:"📄",name:"إدارة الصفحات",desc:"الوصول إلى الصفحات ومراجعتها",links:[["فتح قسم الصفحات","pages"]]},
   {id:"stores",icon:"🏬",name:"إدارة المتاجر",desc:"المتاجر والطلبات التجارية",links:[["فتح إدارة المتاجر","marketplace"]]},
-  {id:"delivery",icon:"🛵",name:"إدارة الدليفري",desc:"طلبات التوصيل وإعدادات الخدمة",links:[["فتح إدارة الدليفري","delivery"]]},
   {id:"taxi",icon:"🚕",name:"إدارة التاكسي",desc:"طلبات الرحلات وتسجيل السائقين",links:[["فتح إدارة التاكسي","taxi"]]},
   {id:"ads",icon:"📢",name:"الترويج والإعلانات",desc:"مراجعة حملات الترويج وإدارتها",links:[["فتح قسم الترويج","ads"]]},
   {id:"content",icon:"📰",name:"المنشورات والمحتوى",desc:"الوصول إلى المحتوى المنشور",links:[["الفيديوهات والمنشورات","videos"]]},
@@ -7337,12 +7337,40 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  function showHub(){
   if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}
   const box=el("otherContent"),title=el("otherTitle");if(!box||!title)return;
-  title.textContent="مركز مالك تطبيق NEXORA";
-  box.className="";box.innerHTML='<section id="nxOwnerHub"><div class="nx-owner-hero"><h2>مركز التحكم الرئيسي</h2><p>إدارة أقسام NEXORA من مكان واحد. صلاحية الدخول محصورة بحساب مالك التطبيق.</p></div><div class="nx-owner-grid" id="nxOwnerGrid"></div><div class="nx-owner-note" style="margin-top:12px">تفتح الأقسام المتاحة داخل التطبيق. الأقسام التي لم تُربط بوظائف إدارية بعد ستظهر بوضوح دون إظهار أدوات وهمية.</div></section>';
+  title.textContent="مالك تطبيق NEXORA";
+  box.className="";box.innerHTML='<section id="nxOwnerHub"><div class="nx-owner-hero"><h2>مالك تطبيق NEXORA</h2><p>مركز واحد لإدارة جميع أقسام المنصة. اختر مجلداً لعرض مجلداته الفرعية.</p></div><div class="nx-owner-grid" id="nxOwnerGrid"></div></section>';
   const grid=el("nxOwnerGrid");
   folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b)});
  }
 
+ function renderOwnerCourierFolders(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🛵 إدارة المندوبين</h3><p class="nx-owner-note">كل ما يخص المندوبين في مكان واحد، وكل مجلد يفتح صفحة مستقلة.</p><div id="nxCourierSubfolders" class="nx-owner-grid"></div>';
+  const grid=el("nxCourierSubfolders");
+  const items=[
+   ["couriers","🛵","المندوبون المعتمدون","بطاقات المندوبين وحالاتهم واتصالهم"],
+   ["applications","📝","طلبات الانضمام","طلبات العضوية الجديدة ومراجعة وقبول المتقدمين"],
+   ["profile","🪪","بطاقة المندوب","البيانات الكاملة والملف المرتبط بكل مندوب"],
+   ["payouts","💳","مستحقات المندوبين","سجل التسويات والمدفوعات المسجلة"],
+   ["complaints","⚠️","شكاوى المندوبين","متابعة الشكاوى ومعالجة الحالات"]
+  ];
+  items.forEach(([tab,icon,name,desc])=>{
+   const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";
+   const a=document.createElement("span");a.className="art";a.textContent=icon;
+   const n=document.createElement("strong");n.textContent=name;
+   const d=document.createElement("small");d.textContent=desc;b.append(a,n,d);
+   b.onclick=async()=>{
+    if(!owner())return;
+    panel.innerHTML="";
+    const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المندوبين";back.onclick=()=>renderOwnerCourierFolders(panel);panel.append(back);
+    const content=document.createElement("div");content.className="nx-owner-inner";panel.append(content);
+    await renderOwnerDeliveryManager(content,tab==="profile"?"couriers":tab,false);
+    const heading=document.createElement("p");heading.className="nx-owner-note";heading.textContent=tab==="profile"?"بطاقة المندوب: افتح بطاقة المندوب المعتمد من قائمة المندوبين لعرض بياناته.":name;
+    content.prepend(heading);
+   };
+   grid.append(b);
+  });
+ }
  async function ownerCount(table){
   try{
    if(table==="__auth_users__"||table==="__install_count__"){
@@ -7586,11 +7614,11 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  }
 
 
- async function renderOwnerDeliveryManager(panel){
+ async function renderOwnerDeliveryManager(panel,initialTab="orders",showTabs=true){
   if(!owner())return;
   panel.innerHTML='<h3>🚚 إدارة الدليفري المركزية</h3><p class="nx-owner-note">إدارة الطلبات وطلبات المندوبين والمندوبين والشكاوى وسجل التسويات. كل العمليات محمية بصلاحية مالك التطبيق.</p><div id="nxOwnerDeliveryTabs" style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0"></div><div id="nxOwnerDeliveryBody" class="nx-owner-inner">جارٍ تحميل بيانات الدليفري...</div><button type="button" id="nxOwnerDeliveryRefresh" style="margin-top:10px">↻ تحديث البيانات</button>';
   const tabs=[["orders","📦 الطلبات"],["applications","📝 طلبات الانضمام"],["couriers","🛵 المندوبون"],["complaints","⚠️ الشكاوى"],["payouts","💳 سجل التسويات"]];
-  const nav=el("nxOwnerDeliveryTabs"),body=el("nxOwnerDeliveryBody");let active="orders",cache=null;
+  const nav=el("nxOwnerDeliveryTabs"),body=el("nxOwnerDeliveryBody");let active=initialTab,cache=null;if(!showTabs)nav.style.display="none";
   const statuses={new:"جديد",under_review:"قيد المراجعة",accepted:"مقبول",assigned:"تم تعيين مندوب",picked_up:"تم الاستلام",purchased:"تم الشراء",in_transit:"قيد التوصيل",delivery_reported:"تم التبليغ بالتسليم",delivered:"تم التسليم",customer_refused:"رفض العميل",return_requested:"طلب إرجاع",return_in_progress:"الإرجاع جارٍ",returned:"تم الإرجاع",rejected:"مرفوض",cancelled:"ملغى"};
   const complaintStatuses={pending:"جديدة",under_review:"قيد المعالجة",resolved:"تم الحل",rejected:"مرفوضة"};
   const appStatuses={pending:"قيد الانتظار",approved:"مقبول",rejected:"مرفوض"};
@@ -7975,7 +8003,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   if(f.id==="staff"){renderOwnerStaff(panel);return}
   if(f.id==="finance"){renderOwnerFinance(panel);return}
   if(f.id==="security"){renderOwnerSecurity(panel);return}
-  if(f.id==="delivery"){renderOwnerDeliveryManager(panel);return}
+  if(f.id==="delivery"){renderOwnerCourierFolders(panel);return}
   if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
   if(f.id==="ads"){renderOwnerAdsManager(panel);return}
   if(f.id==="content"){renderOwnerContentManager(panel);return}
