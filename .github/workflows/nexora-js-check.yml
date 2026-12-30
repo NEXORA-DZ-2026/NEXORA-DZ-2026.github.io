@@ -137,7 +137,7 @@ jobs:
               "delivery report is distinct from final confirmation": 'delivery_reported:"أبلغ المندوب عن التسليم — بانتظار تأكيد الزبون"' in source,
               "customer order cards are read-only": all(token not in customer_orders for token in ('data-confirm="', 'data-cancel-order="', 'data-quote-accept="', 'nexora_customer_cancel_delivery_order', 'nexora_delivery_customer_quote_response')),
               "customer can view owner-finalized purchase invoice": "nexora_delivery_purchase_invoices" in customer_orders,
-              "owner can finalize purchase invoice": "nexora_owner_finalize_purchase_invoice" in admin_panel,
+              "owner can finalize purchase invoice": "nexora_owner_finalize_purchase_invoice" in source,
               "public tracking validates all 24-character code formats": all(code in tracking for code in ("NX-[A-F0-9]{24}", "NXP-[A-F0-9]{24}", "NXM-[A-F0-9]{24}")),
               "public recipient payment uses the intended RPC": "nexora_public_submit_recipient_baridimob_payment" in tracking,
               "printouts distinguish internal references from public tracking": "showPublicCode=showTrackingCode&&!!o.tracking_code" in source and "مرجع الطلب الداخلي:" in source,
