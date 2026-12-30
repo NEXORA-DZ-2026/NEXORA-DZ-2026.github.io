@@ -6248,7 +6248,7 @@ window.nexoraRefreshHome=async function(){
   window.nexoraNavigate=async function(page){setPage(page);return originalNavigate(page)};
  }
  async function refresh(){
-  if(busy||!window.currentUser)return;
+  if(busy||typeof currentUser==="undefined"||!currentUser)return;
   busy=true;
   try{
    if(activePage==="home"){
@@ -6299,7 +6299,7 @@ window.nexoraRefreshHome=async function(){
   return Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);
  }
  function beginPull(target,y){
-  if(!app||app.classList.contains("hidden")||!window.currentUser)return;
+  if(!app||app.classList.contains("hidden")||typeof currentUser==="undefined"||!currentUser)return;
   if(target?.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,.nx-reels-viewer"))return;
   if(scrollTopFor(target)>6)return;
   pullY=y;pullTarget=target;pullDone=false;
