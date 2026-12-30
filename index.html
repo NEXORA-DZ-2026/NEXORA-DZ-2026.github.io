@@ -6456,7 +6456,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
         pushToken=await loadFirebaseAndGetToken();
         if(pushToken)await savePushToken(user.id,pushToken);
       }catch(pushError){console.warn("NEXORA signup push setup skipped:",pushError)}
-      if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,identifier,user.id);
+      if(typeof window.nexoraPromptSaveAccount==="function")await window.nexoraPromptSaveAccount(identifier,user.user_metadata?.full_name||user.email||user.phone||identifier,user.id);
       message("تم إنشاء الحساب، جارٍ فتح الصفحة الرئيسية...");
       await window.enterApp(user,true);
       if(typeof window.nexoraSendSignupVerification==="function"){
