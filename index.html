@@ -4771,8 +4771,8 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    el("nxPurchaseTextEntry").dataset.folderId=folder.id;el("nxPurchaseTextEntry").dataset.unit=folder.unit||"piece";
   };
   const openPurchaseFolder=(folder)=>{
-   activePurchaseFolder=folder;el("nxPurchaseFolderGrid").classList.add("hidden");el("nxPurchaseFolderPage").classList.remove("hidden");
-   el("nxPurchaseFolderTitle").textContent=folder.label;el("nxPurchaseSubfolderGrid").innerHTML="";el("nxPurchaseProductChoices").innerHTML="";el("nxPurchaseTextEntry").classList.add("hidden");
+   activePurchaseFolder=folder;el("nxPurchaseFolderGrid")?.classList?.add("hidden");el("nxPurchaseFolderPage")?.classList?.remove("hidden");
+   const folderTitle=el("nxPurchaseFolderTitle"),subGrid=el("nxPurchaseSubfolderGrid"),choices=el("nxPurchaseProductChoices"),textEntry=el("nxPurchaseTextEntry");if(folderTitle)folderTitle.textContent=folder.label;if(subGrid)subGrid.innerHTML="";if(choices)choices.innerHTML="";textEntry?.classList?.add("hidden");
    if(folder.children){
     folder.children.forEach(child=>{const wrap=document.createElement("div");wrap.innerHTML=nxDeliveryCover(child.kind,child.label,"","purchase-child");const card=wrap.firstElementChild;const title=document.createElement("div");title.className="nx-delivery-home-intro";title.textContent=child.label;wrap.append(title);card.addEventListener("click",()=>{purchaseFolderStack.push(folder);openPurchaseFolder(child)});el("nxPurchaseSubfolderGrid").append(wrap)});
    }else if(folder.text){showPurchaseTextFolder(folder)}
@@ -4780,11 +4780,11 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const saveFolder=el("nxSavePurchaseFolder");saveFolder.hidden=false;el("nxPurchaseFolderStatus").textContent=folder.children?"اختر مجلداً فرعياً أو احفظ وارجع إلى المجلدات.":"اختر المنتجات ثم احفظ وارجع إلى المجلدات.";
   };
   const renderPurchaseFolders=()=>{
-   const grid=el("nxPurchaseFolderGrid");grid.innerHTML="";
+   const grid=el("nxPurchaseFolderGrid");if(!grid)return;grid.innerHTML="";
    purchaseCatalog.forEach(folder=>{const wrap=document.createElement("div");const holder=document.createElement("div");holder.innerHTML=nxDeliveryCover(folder.kind,folder.label,"","purchase-folder");const cover=holder.firstElementChild;const title=document.createElement("div");title.className="nx-delivery-home-intro";title.textContent=folder.label;cover.addEventListener("click",()=>openPurchaseFolder(folder));wrap.append(cover,title);grid.append(wrap)});
   };
-  el("nxPurchaseFolderBack").onclick=()=>{if(purchaseFolderStack.length){const parent=purchaseFolderStack.pop();openPurchaseFolder(parent)}else{el("nxPurchaseFolderPage").classList.add("hidden");el("nxPurchaseFolderGrid").classList.remove("hidden");activePurchaseFolder=null}};
-  el("nxSavePurchaseFolder").onclick=()=>{updateProductSummary();el("nxPurchaseFolderStatus").textContent="تم تأكيد اختيارات هذا القسم وحفظها في قائمة الطلب.";el("nxPurchaseFolderPage").classList.add("hidden");el("nxPurchaseFolderGrid").classList.remove("hidden");activePurchaseFolder=null;purchaseFolderStack.length=0;};
+  el("nxPurchaseFolderBack").onclick=()=>{if(purchaseFolderStack.length){const parent=purchaseFolderStack.pop();openPurchaseFolder(parent)}else{el("nxPurchaseFolderPage")?.classList?.add("hidden");el("nxPurchaseFolderGrid")?.classList?.remove("hidden");activePurchaseFolder=null}};
+  el("nxSavePurchaseFolder").onclick=()=>{updateProductSummary();el("nxPurchaseFolderStatus").textContent="تم تأكيد اختيارات هذا القسم وحفظها في قائمة الطلب.";el("nxPurchaseFolderPage")?.classList?.add("hidden");el("nxPurchaseFolderGrid")?.classList?.remove("hidden");activePurchaseFolder=null;purchaseFolderStack.length=0;};
   el("nxPurchaseProductChoices").onclick=ev=>{
    const b=ev.target.closest("[data-purchase-item]");if(!b)return;
    const folder=activePurchaseFolder;
@@ -4793,7 +4793,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const place=el("nxPurchasePlaceName")?.value.trim()||"";
    addPurchaseProduct(id,item[0],item[1],item[2],place);
    const chosen=selectedProducts.has(id);
-   b.classList.toggle("primary",chosen);b.classList.toggle("secondary",!chosen);
+   b.classList?.toggle("primary",chosen);b.classList?.toggle("secondary",!chosen);
    const small=b.querySelector("small");if(small)small.textContent=chosen?"تمت الإضافة":"اضغط للإضافة";
   };
   el("nxAddCustomProduct").addEventListener("click",()=>{
@@ -4877,7 +4877,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
      const {error:messageError}=await db.from("nexora_delivery_messages").insert({conversation_id:conversation.id,order_id:order.id,sender_id:currentUser.id,sender_role:"customer",message:(service==="purchase"?"طلب شراء جديد — ":service==="transport"?"طلب نقل غرض جديد — ":"طلب إرسال طرد جديد — ")+nxFieldValue("nxItem").trim()});
      if(messageError)throw messageError;
     }catch(chatError){console.warn("تم حفظ طلب NEXORA لكن تعذر إنشاء رسالة المحادثة:",chatError);msg.textContent+=" يمكنك متابعة الطلب من «متابعة طلباتي»."}
-    customerCoords=null;purchaseCoords=null;recipientCoords=null;selectedProducts.clear();activePurchaseFolder=null;purchaseFolderStack.length=0;const purchasePage=el("nxPurchaseFolderPage"),purchaseGrid=el("nxPurchaseFolderGrid");purchasePage?.classList.add("hidden");purchaseGrid?.classList.remove("hidden");renderPurchaseFolders();updateProductSummary();toggleService();
+    customerCoords=null;purchaseCoords=null;recipientCoords=null;selectedProducts.clear();activePurchaseFolder=null;purchaseFolderStack.length=0;const purchasePage=el("nxPurchaseFolderPage"),purchaseGrid=el("nxPurchaseFolderGrid");purchasePage?.classList?.add("hidden");purchaseGrid?.classList?.remove("hidden");renderPurchaseFolders();updateProductSummary();toggleService();
    }catch(error){if(createdOrderId){const {error:cancelError}=await db.rpc("nexora_customer_cancel_delivery_order",{p_order_id:createdOrderId});if(cancelError)console.error("تعذر إغلاق الطلب الجزئي:",cancelError)}if(uploadedPhotoPath&&!detailsCreated){const {error:cleanupError}=await db.storage.from("nexora-delivery-files").remove([uploadedPhotoPath]);if(cleanupError)console.error("تعذر حذف صورة الطلب الجزئي:",cleanupError)}msg.textContent="تعذر إرسال الطلب: "+error.message+(createdOrderId?" — لم يكتمل الطلب، ويجري إغلاقه حتى لا يبقى طلب نشط ناقص.":"");msg.scrollIntoView({behavior:"smooth",block:"center"})}
    finally{btn.disabled=false;btn.textContent=originalButtonText}
   };
