@@ -1123,7 +1123,40 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 @media(min-width:620px){.nx-market-hub{grid-template-columns:repeat(2,minmax(0,1fr))}.nx-market-hub-card{min-height:180px}}
 </style>
 <style id="nx-boot-splash-fix">html,body{min-height:100%;}#nxBootSplash{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;box-sizing:border-box!important;z-index:2147483000!important;display:flex;align-items:center;justify-content:center;flex-direction:column;background:radial-gradient(ellipse at 50% 35%,#15295a 0%,#07122f 62%,#030817 100%)!important;color:#dceaff!important;}#nxBootSplash.hidden{display:none!important;}#nxBootSplash .nx-boot-brand{width:min(82vw,390px)!important;max-height:42vh!important;object-fit:contain!important;}#authScreen{position:relative;z-index:1;}</style>
-<link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin><link rel="preconnect" href="https://i.ytimg.com" crossorigin></head>
+<link rel="preconnect" href="https://www.youtube-nocookie.com" crossorigin><link rel="preconnect" href="https://i.ytimg.com" crossorigin><style id="nexora-live-immersive-v2">
+/* NEXORA LIVE — immersive full-screen room */
+#nexoraLiveModal{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;display:block!important;background:#050914!important}
+#nexoraLiveModal.hidden{display:none!important}
+#nexoraLiveModal .nl-card{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;background:#050914!important;box-sizing:border-box!important}
+#nexoraLiveModal .nl-head{position:absolute!important;z-index:40!important;top:env(safe-area-inset-top,0px)!important;left:0!important;right:0!important;height:54px!important;margin:0!important;padding:8px 14px!important;box-sizing:border-box!important;background:linear-gradient(180deg,#050914bb,transparent)!important;direction:ltr!important}
+#nexoraLiveModal .nl-live-brand,#nexoraLiveModal .nl-title,#nexoraLiveModal .nl-sub{display:none!important}
+#nexoraLiveModal .nl-live-viewers{display:flex!important;align-items:center!important;gap:6px!important;color:#fff!important;font-weight:800!important;font-size:15px!important;background:#111827aa!important;border:1px solid #ffffff30!important;border-radius:22px!important;padding:7px 12px!important}
+#nexoraLiveModal #nlClose{margin-left:auto!important;width:36px!important;height:36px!important;border-radius:50%!important;background:#111827aa!important;font-size:23px!important;padding:0!important}
+#nexoraLiveModal .nl-grid{display:block!important;width:100%!important;height:100%!important}
+#nexoraLiveModal .nl-grid>div:first-child,#nexoraLiveModal .nl-grid>.nl-panel:last-child{display:contents!important}
+#nexoraLiveModal #nlStage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;display:flex!important;align-items:stretch!important;justify-content:stretch!important;gap:0!important;background:#050914!important;z-index:1!important}
+#nexoraLiveModal #nlStage .nl-tile{position:relative!important;flex:1 1 100%!important;width:100%!important;height:100%!important;min-height:0!important;border-radius:0!important;background:#101827!important}
+#nexoraLiveModal #nlStage .nl-tile video{width:100%!important;height:100%!important;min-height:0!important;object-fit:cover!important}
+#nexoraLiveModal .nl-toolbar{position:absolute!important;z-index:50!important;left:0!important;right:0!important;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:center!important;gap:10px!important;margin:0!important;padding:10px 12px!important;background:linear-gradient(0deg,#050914dd,transparent)!important}
+#nexoraLiveModal .nl-toolbar button{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:44px!important;width:46px!important;height:46px!important;padding:0!important;border-radius:50%!important;font-size:20px!important;box-shadow:0 4px 16px #0006!important}
+#nexoraLiveModal #nlInviteToggle,#nexoraLiveModal #nlMusic,#nexoraLiveModal .nl-toolbar .nl-muted{display:none!important}
+#nexoraLiveModal #nlEnd{width:auto!important;min-width:74px!important;border-radius:24px!important;padding:0 13px!important;font-size:12px!important}
+#nexoraLiveModal #nlCamera{font-size:19px!important}
+#nexoraLiveModal #nlFlipCamera{font-size:20px!important}
+#nexoraLiveModal #nlMic{font-size:20px!important}
+#nexoraLiveModal #nlHeart{font-size:21px!important}
+#nexoraLiveModal #nlPause{font-size:20px!important}
+#nexoraLiveModal #nlParticipants,#nexoraLiveModal #nlJoinRequestArea,#nexoraLiveModal .nl-grid>.nl-panel:last-child>.nl-person{display:none!important}
+#nexoraLiveModal #nlComments{position:absolute!important;z-index:35!important;left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;height:150px!important;max-height:24vh!important;overflow:auto!important;background:linear-gradient(0deg,#050914aa,transparent)!important;padding:8px 4px!important;pointer-events:auto!important}
+#nexoraLiveModal #nlComments .nl-comment{width:fit-content!important;max-width:88%!important;background:#101827b8!important;border:1px solid #ffffff18!important;border-radius:16px!important;color:#fff!important}
+#nexoraLiveModal .nl-comment-form{position:absolute!important;z-index:55!important;left:12px!important;right:12px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 70px)!important;margin:0!important;transform:translateY(-150px)!important;max-width:72%!important}
+#nexoraLiveModal .nl-comment-form input{background:#101827d9!important;border:1px solid #ffffff30!important;border-radius:22px!important;color:#fff!important}
+#nexoraLiveModal .nl-comment-form button{border-radius:22px!important;padding:8px 12px!important}
+#nexoraLiveModal #nlMusicPicker{position:absolute!important;z-index:80!important;left:10px!important;right:10px!important;bottom:75px!important;max-height:60vh!important;overflow:auto!important;background:#101827!important}
+#nexoraLiveModal .nl-grid>div:first-child>.nl-panel{display:none!important}
+@media(max-width:640px){#nexoraLiveModal .nl-toolbar{gap:7px!important;padding-left:7px!important;padding-right:7px!important}#nexoraLiveModal .nl-toolbar button{min-width:40px!important;width:42px!important;height:42px!important}#nexoraLiveModal #nlEnd{min-width:62px!important}}
+</style>
+</head>
 <body>
 <div id="nxNetworkStatus" role="status" aria-live="polite" aria-atomic="true" data-state="offline"></div>
 <div id="nxBootSplash" class="hidden" role="status" aria-live="polite"><img src="./brand.svg" alt="NEXORA" class="nx-boot-brand"><div>جارٍ استعادة الجلسة…</div></div>
@@ -5524,7 +5557,7 @@ async function nexoraLiveTogglePause(){
  if(!nexoraLiveIsHost||!nexoraLiveSessionId)return;
  const next=!nexoraLivePaused;
  const button=el("nlPause");button.disabled=true;
- try{const {error}=await db.rpc("nexora_live_set_paused",{p_session_id:nexoraLiveSessionId,p_paused:next});if(error)throw error;}
+ try{const {error}=await db.rpc("nexora_live_set_paused",{p_session_id:nexoraLiveSessionId,p_paused:next});if(error)throw error;await nexoraLiveHandlePause(next);}
  catch(e){alert("تعذر "+(next?"إيقاف البث مؤقتاً":"استئناف البث")+": "+(e.message||e));}
  finally{button.disabled=false;}
 }
