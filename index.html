@@ -1563,22 +1563,22 @@ el("nxOtpResendBtn").onclick=async()=>{
 };
 async function enterApp(user,skipProfileSetup=false){
  currentUser=user;
- await loadProfile();
- if(!skipProfileSetup&&!String(currentProfile.display_name||"").trim()){
-  el("nxBootSplash").classList.add("hidden");el("app").classList.add("hidden");el("authScreen").classList.remove("hidden");el("loginForm").classList.add("hidden");el("signupForm").classList.add("hidden");el("returningUserPanel").classList.add("hidden");el("profileSetupForm").classList.remove("hidden");
-  el("setupDisplayName").value=currentProfile.display_name||user?.user_metadata?.full_name||"";el("setupUsername").value=currentProfile.username||"";el("setupBio").value=currentProfile.bio||"";el("setupCountry").value=currentProfile.country||user?.user_metadata?.country||"";
-  return;
- }
- el("profileSetupForm").classList.add("hidden");
- nexoraStartLiveSounds();
  el("authScreen").classList.add("hidden");el("app").classList.remove("hidden");el("nxBootSplash").classList.add("hidden");
- // Do not block the interface on presence or feed rendering. Start independent loads together.
- Promise.allSettled([
+ const profileReady=loadProfile().catch(error=>{console.warn("NEXORA profile bootstrap:",error);currentProfile=currentProfile||{}});
+ const startupTasks=Promise.allSettled([
   Promise.resolve().then(()=>nexoraStartPresence()),
   loadPosts({silent:true,force:true}),
   loadStats(),
   loadStories()
- ]).then(results=>{results.forEach((r,i)=>{if(r.status==="rejected")console.warn("NEXORA startup task failed",i,r.reason)})});
+ ]);
+ await profileReady;
+ if(!skipProfileSetup&&!String(currentProfile.display_name||"").trim()){
+  el("app").classList.add("hidden");el("authScreen").classList.remove("hidden");el("loginForm").classList.add("hidden");el("signupForm").classList.add("hidden");el("returningUserPanel").classList.add("hidden");el("profileSetupForm").classList.remove("hidden");
+  el("setupDisplayName").value=currentProfile.display_name||user?.user_metadata?.full_name||"";el("setupUsername").value=currentProfile.username||"";el("setupBio").value=currentProfile.bio||"";el("setupCountry").value=currentProfile.country||user?.user_metadata?.country||"";
+  return;
+ }
+ el("profileSetupForm").classList.add("hidden");nexoraStartLiveSounds();
+ startupTasks.then(results=>{results.forEach((r,i)=>{if(r.status==="rejected")console.warn("NEXORA startup task failed",i,r.reason)})});
  nexoraLiveSubscribeInvites();nexoraLiveCheckInvites();
  const sharedProfileId=new URLSearchParams(window.location.search).get("profile");
  if(sharedProfileId&&/^[0-9a-f-]{36}$/i.test(sharedProfileId))setTimeout(()=>openMemberProfile(sharedProfileId),350);
@@ -6340,18 +6340,15 @@ window.nexoraRefreshHome=async function(){
   if(!app||app.classList.contains("hidden")||typeof currentUser==="undefined"||!currentUser)return;
   if(target?.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,.nx-reels-viewer"))return;
   if(scrollTopFor(target)>6)return;
-  pullY=y;pullTarget=target;pullDone=false;
+  pullY=y;pullTarget=target;pullLastY=y;pullDone=false;
  }
  function movePull(y){
   if(pullY===null||pullDone)return;
-  const delta=y-pullY;
-  if(delta<0){pullY=null;pullTarget=null;return}
-  if(delta>=76&&scrollTopFor(pullTarget)<=6){
-   pullDone=true;pullY=null;pullTarget=null;
-   refreshCurrentPage();
-  }
+  pullLastY=y;const delta=y-pullY;
+  if(delta<0){pullY=null;pullTarget=null;pullLastY=null;return}
+  if(delta>=64&&scrollTopFor(pullTarget)<=6){pullDone=true;pullY=null;pullTarget=null;pullLastY=null;refreshCurrentPage()}
  }
- const resetPull=()=>{pullY=null;pullTarget=null;pullDone=false};
+ const resetPull=()=>{if(pullY!==null&&!pullDone&&pullLastY!==null&&pullLastY-pullY>=64&&scrollTopFor(pullTarget)<=6){pullDone=true;refreshCurrentPage()}pullY=null;pullTarget=null;pullLastY=null;pullDone=false};
  document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")beginPull(e.target,e.clientY)},{passive:true,capture:true});
  document.addEventListener("pointermove",e=>{if(e.pointerType==="touch")movePull(e.clientY)},{passive:true,capture:true});
  document.addEventListener("pointerup",resetPull,{passive:true,capture:true});
