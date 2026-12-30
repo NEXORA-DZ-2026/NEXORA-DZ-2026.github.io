@@ -2,7 +2,7 @@
   "id": "./",
   "name": "NEXORA",
   "short_name": "NEXORA",
-  "description": "NEXORA — منصة اجتماعية عالمية للتواصل ومشاركة المنشورات والقصص والمحادثات والخدمات.",
+  "description": "NEXORA — منصة جزائرية للتواصل والمجتمع والمتاجر والخدمات في مكان واحد.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -13,16 +13,16 @@
   "theme_color": "#07122f",
   "icons": [
     {
-      "src": "./icon.svg?v=3",
-      "sizes": "192x192",
+      "src": "./icon.svg?v=4",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./icon.svg?v=3",
-      "sizes": "512x512",
+      "src": "./icon.svg?v=4",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ],
   "display_override": [
