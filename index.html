@@ -1187,11 +1187,9 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
   try { previouslyInstalled = localStorage.getItem("nx-installed-v1") === "1"; } catch (_) {}
   const installed = launchedAsInstalledApp || previouslyInstalled;
   window.__NEXORA_STANDALONE__ = installed;
-  if (installed) {
-    document.documentElement.classList.remove("nx-install-gate");
-  } else {
-    document.documentElement.classList.add("nx-install-gate");
-  }
+  // NEXORA remains usable in the browser even when installation is unavailable
+  // or the user opens the public link instead of the installed app icon.
+  document.documentElement.classList.remove("nx-install-gate");
 })();
 </script>
 <script>
