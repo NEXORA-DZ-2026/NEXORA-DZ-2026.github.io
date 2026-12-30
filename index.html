@@ -6805,6 +6805,10 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 }
 
 </style>
+<style>
+#nxOwnerDrawerEntry{font-weight:800!important;background:linear-gradient(110deg,#101d38,#254f85 58%,#7655df)!important;color:#fff!important;border:1px solid #8bbdff66!important;border-radius:12px!important;margin:4px 0 8px!important;box-shadow:0 6px 18px #07122f24!important}
+#nxOwnerDrawerEntry[hidden]{display:none!important}
+</style>
 <script>
 (function(){
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
@@ -7468,7 +7472,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  const originalShowOther=window.showOther;
  window.showOther=async function(page){if(page==="owner"){showHub();return}return originalShowOther.apply(this,arguments)};
  const drawer=el("sideDrawer");const menu=drawer?.querySelector(".drawer-menu");
- if(menu&&!el("nxOwnerDrawerEntry")){const b=document.createElement("button");b.id="nxOwnerDrawerEntry";b.type="button";b.textContent="👑 مركز مالك التطبيق";b.hidden=true;b.onclick=()=>{if(!owner())return;drawerGo("owner")};const divider=document.createElement("div");divider.className="drawer-divider";menu.append(divider,b)}
+ if(menu&&!el("nxOwnerDrawerEntry")){const b=document.createElement("button");b.id="nxOwnerDrawerEntry";b.type="button";b.textContent="👑 إدارة NEXORA";b.setAttribute("aria-label","فتح لوحة إدارة NEXORA");b.title="لوحة إدارة المنصة الخاصة بالمالك";b.hidden=true;b.onclick=()=>{if(!owner())return;drawerGo("owner")};const divider=document.createElement("div");divider.className="drawer-divider";menu.insertBefore(b,menu.firstChild);menu.insertBefore(divider,b.nextSibling)}
  function sync(){const b=el("nxOwnerDrawerEntry");if(b)b.hidden=!owner()}
  const wait=setInterval(()=>{if(typeof currentUser!=="undefined"){sync();clearInterval(wait)}},250);
  if(window.db?.auth?.onAuthStateChange)window.db.auth.onAuthStateChange(()=>setTimeout(sync,0));
