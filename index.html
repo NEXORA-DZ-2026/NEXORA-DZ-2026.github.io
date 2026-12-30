@@ -5203,7 +5203,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const accept=document.createElement("button");accept.className="primary";accept.textContent="قبول الطلب";
     const decline=document.createElement("button");decline.className="danger";decline.textContent="رفض الإسناد";
     accept.onclick=async()=>{accept.disabled=true;decline.disabled=true;const {error}=await db.rpc("nexora_delivery_courier_update_status",{p_assignment_id:a.id,p_status:"accepted",p_details:null});if(error){alert("تعذر قبول الطلب: "+error.message);accept.disabled=false;decline.disabled=false}else renderCourierPanel()};
-    decline.onclick=async()=>{if(!confirm("هل تريد رفض هذا الإسناد؟ سيعود الطلب إلى إدارة NEXORA لإسناده إلى مندوب آخر."))return;accept.disabled=true;decline.disabled=true;const {error}=await db.rpc("nexora_courier_decline_assignment",{p_assignment_id:a.id});if(error){alert("تعذر رفض الإسناد: "+error.message);accept.disabled=false;decline.disabled=false}else renderCourierPanel()};
+    decline.onclick=async()=>{if(!confirm("هل تريد رفض هذا الإسناد؟ سيُحوّل الطلب تلقائياً إلى مندوب آخر متاح. وإذا لم يتوفر مندوب، يعود إلى لوحة الإدارة."))return;accept.disabled=true;decline.disabled=true;const {error}=await db.rpc("nexora_courier_decline_assignment",{p_assignment_id:a.id});if(error){alert("تعذر رفض الإسناد: "+error.message);accept.disabled=false;decline.disabled=false}else renderCourierPanel()};
     actions.append(accept,decline);card.append(actions);
     const hint=document.createElement("p");hint.className="nx-muted";hint.textContent="ستظهر بيانات التوصيل بعد قبولك الطلب.";card.append(hint);
     body.append(card);continue;
@@ -5285,7 +5285,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const accept=document.createElement("button");accept.className="primary";accept.textContent="تأكيد استلام الطلب";
     accept.onclick=async()=>{accept.disabled=true;decline.disabled=true;const {error}=await db.rpc("nexora_delivery_courier_update_status",{p_assignment_id:a.id,p_status:"accepted",p_details:null});if(error){alert("تعذر تأكيد الاستلام: "+error.message);accept.disabled=false;decline.disabled=false}else renderCourierPanel()};
     const decline=document.createElement("button");decline.className="danger";decline.textContent="إلغاء الطلب";
-    decline.onclick=async()=>{if(!confirm("هل تريد إلغاء استلام هذا الطلب؟ سيعود إلى إدارة NEXORA لإسناده إلى مندوب آخر."))return;accept.disabled=true;decline.disabled=true;const {error}=await db.rpc("nexora_courier_decline_assignment",{p_assignment_id:a.id});if(error){alert("تعذر إلغاء الطلب: "+error.message);accept.disabled=false;decline.disabled=false}else renderCourierPanel()};
+    decline.onclick=async()=>{if(!confirm("هل تريد إلغاء استلام هذا الطلب؟ سيُحوّل الطلب تلقائياً إلى مندوب آخر متاح. وإذا لم يتوفر مندوب، يعود إلى لوحة الإدارة."))return;accept.disabled=true;decline.disabled=true;const {error}=await db.rpc("nexora_courier_decline_assignment",{p_assignment_id:a.id});if(error){alert("تعذر إلغاء الطلب: "+error.message);accept.disabled=false;decline.disabled=false}else renderCourierPanel()};
     actions.append(accept,decline);card.append(actions);
     const hint=document.createElement("p");hint.className="nx-muted";hint.textContent="اختر تأكيد الاستلام إذا كنت ستنفذ الطلب، أو إلغاء إذا لم تستطع تنفيذه. يمكنك قبول عدة طلبات في الوقت نفسه.";card.append(hint);
    }else if(o.service_type==="purchase"){
