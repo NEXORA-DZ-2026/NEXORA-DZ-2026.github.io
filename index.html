@@ -450,6 +450,19 @@ body.dark .nx-permission-option[aria-pressed="true"]{background:#202f49}
 @media(max-width:520px){.nx-service-grid{gap:8px}.nx-service-card{min-height:158px;border-radius:15px}.nx-service-caption{font-size:13px;min-height:49px;padding:7px 9px}.nx-service-card.courier{min-height:140px}.nx-service-card.courier .nx-service-caption{width:78%;margin-top:54px}}
 @media(min-width:800px){.nx-service-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.nx-service-card{min-height:220px}}
 
+/* NEXORA live setup */
+#nexoraLiveSetup{position:fixed;inset:0;z-index:10060;background:#070b16f5;display:flex;align-items:center;justify-content:center;padding:14px;color:#fff}
+#nexoraLiveSetup.hidden{display:none!important}
+.nls-card{width:min(460px,100%);max-height:94dvh;overflow:auto;background:#101827;border:1px solid #ffffff20;border-radius:22px;padding:16px;direction:rtl}
+.nls-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.nls-preview{height:210px;border-radius:16px;background:linear-gradient(145deg,#1b3152,#182139);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;margin-bottom:16px;color:#c9dcf7}
+.nls-label{display:block;font-weight:800;margin:0 0 8px}
+#nlSetupTitle{width:100%;box-sizing:border-box;min-height:48px;border:1px solid #40516a;border-radius:12px;background:#0c1626;color:#fff;padding:12px;font:inherit;outline:none}
+#nlSetupTitle:focus{border-color:#65b7ff}
+.nls-hint{font-size:12px;color:#9eafc8;margin:7px 0 14px}
+.nls-start{width:100%;border:0;border-radius:14px;padding:14px;background:linear-gradient(90deg,#1678e8,#6554d9);color:#fff;font-weight:800;font-size:15px}
+.nls-cancel{border:0;background:transparent;color:#b8c7dc;padding:10px}
+
 /* NEXORA live room */
 #nexoraLiveModal{position:fixed;inset:0;z-index:10050;background:#070b16f5;display:flex;align-items:center;justify-content:center;padding:10px;color:#fff}
 #nexoraLiveModal.hidden{display:none!important}
@@ -1260,6 +1273,16 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 
 </div>
 
+<div id="nexoraLiveSetup" class="hidden" role="dialog" aria-modal="true" aria-label="إعداد البث المباشر">
+ <div class="nls-card">
+  <div class="nls-head"><strong>إعداد البث المباشر</strong><button type="button" class="nls-cancel" id="nlSetupClose">إغلاق</button></div>
+  <div class="nls-preview"><div style="font-size:42px">◉</div><strong>NEXORA LIVE</strong><span style="font-size:12px">ستُفتح الكاميرا عند بدء البث</span></div>
+  <label class="nls-label" for="nlSetupTitle">عنوان البث</label>
+  <input id="nlSetupTitle" maxlength="100" placeholder="اكتب عنوان البث المباشر..." autocomplete="off">
+  <div class="nls-hint">يمكنك تغيير العنوان في كل بث جديد.</div>
+  <button type="button" class="nls-start" id="nlSetupStart">بدء البث المباشر</button>
+ </div>
+</div>
 <div id="nexoraLiveModal" class="hidden" role="dialog" aria-modal="true" aria-label="البث المباشر">
  <div class="nl-card">
   <div class="nl-head"><div><div class="nl-title" id="nlTitle">بث NEXORA مباشر</div><div class="nl-sub" id="nlStatus">جارٍ التحضير</div></div><button class="nl-btn secondary" id="nlClose">إغلاق</button></div>
@@ -5281,7 +5304,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
   if(nexoraLiveCanPublish){await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(true);nexoraLiveLocalMic=true;await nexoraLiveRoom.localParticipant.setCameraEnabled(true);nexoraLiveLocalCamera=true;await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:true,p_microphone:true})}
   el("nlTitle").textContent=credentials.title||"بث NEXORA مباشر";
   nexoraLivePaused=false;el("nlPause").textContent="⏹ إيقاف البث";
-  el("nlStatus").textContent="أنت متصل بالبث · الكاميرا مخفية افتراضياً";
+  el("nlStatus").textContent=nexoraLiveCanPublish?"أنت متصل بالبث · الكاميرا والصوت يعملان":"أنت متصل بالبث · في وضع المشاهدة";
   el("nlCamera").textContent="🙈 إخفاء الكاميرا";el("nlMic").textContent="🎙️ إيقاف الصوت";
   await nexoraLiveRefreshPeople();await nexoraLiveLoadComments();
   if(nexoraLiveChannel)await db.removeChannel(nexoraLiveChannel);
@@ -5300,10 +5323,28 @@ async function nexoraLiveConnect(sessionId,isHost=false){
 }
 async function openNexoraLiveComposer(){
  if(!currentUser){alert("سجّل الدخول أولاً");return}
- const {data,error}=await db.rpc("nexora_live_start",{p_title:"بث مباشر"});
- if(error){alert(error.message);return}
- await nexoraLiveConnect(data,true);
+ const setup=el("nexoraLiveSetup"),input=el("nlSetupTitle");
+ input.value="";
+ setup.classList.remove("hidden");
+ setTimeout(()=>input.focus(),50);
 }
+async function nexoraLiveBeginFromSetup(){
+ const input=el("nlSetupTitle"),title=(input.value||"").trim()||"بث مباشر";
+ const start=el("nlSetupStart");
+ if(start.disabled)return;
+ start.disabled=true;start.textContent="جارٍ بدء البث...";
+ try{
+  const {data,error}=await db.rpc("nexora_live_start",{p_title:title});
+  if(error)throw error;
+  el("nexoraLiveSetup").classList.add("hidden");
+  await nexoraLiveConnect(data,true);
+ }catch(e){alert(e.message||String(e))}
+ finally{start.disabled=false;start.textContent="بدء البث المباشر"}
+}
+el("nlSetupClose").onclick=()=>el("nexoraLiveSetup").classList.add("hidden");
+el("nlSetupStart").onclick=nexoraLiveBeginFromSetup;
+el("nlSetupTitle").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();nexoraLiveBeginFromSetup() }});
+
 async function nexoraLiveSendComment(body){
  const text=String(body||"").trim();if(!text||!nexoraLiveSessionId)return;
  const {error}=await db.rpc("nexora_live_comment",{p_session_id:nexoraLiveSessionId,p_body:text});
