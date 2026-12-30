@@ -4826,6 +4826,17 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    ev.preventDefault();const form=el("nxDeliveryOrderForm");const msg=el("nxOrderMessage");if(!form.reportValidity()){const invalid=form.querySelector(":invalid");msg.textContent="يرجى إكمال الحقول المطلوبة قبل إرسال الطلب."+(invalid?" الحقل: "+(invalid.labels?.[0]?.textContent||invalid.getAttribute("aria-label")||invalid.placeholder||"بيانات مطلوبة"):"");invalid?.scrollIntoView({behavior:"smooth",block:"center"});invalid?.focus?.();return}const btn=ev.submitter||form.querySelector('button[type="submit"]');if(!btn){msg.textContent="تعذر بدء إرسال الطلب. أعد فتح الاستمارة وحاول مجدداً.";return}const originalButtonText=btn.textContent;btn.disabled=true;btn.textContent="جارٍ إرسال الطلب...";msg.textContent="جارٍ إرسال الطلب...";msg.scrollIntoView({behavior:"smooth",block:"center"});
    let createdOrderId=null,uploadedPhotoPath=null,detailsCreated=false;
    try{
+    const refreshedAuth=await db.auth.refreshSession();
+    if(refreshedAuth?.error)throw refreshedAuth.error;
+    const activeUser=refreshedAuth?.data?.user||refreshedAuth?.data?.session?.user||currentUser;
+    if(!activeUser?.id||activeUser.id!==currentUser?.id)throw new Error("انتهت جلسة الدخول. أعد تسجيل الدخول ثم حاول إرسال الطلب.");
+    if(activeUser.id!=="3ec455f7-810c-42db-a51c-534393ba2856"&&activeUser.app_metadata?.nexora_verified!==true){
+     msg.textContent="يجب تأكيد حسابك أولاً حتى نستطيع حفظ طلب اقضيلي وإرساله. افتح إشعار التأكيد داخل NEXORA.";
+     if(typeof window.nexoraSendSignupVerification==="function")await window.nexoraSendSignupVerification(activeUser);
+     else throw new Error("حسابك غير مؤكد بعد. أعد تسجيل الدخول وأكمل تأكيد الحساب.");
+     return;
+    }
+    currentUser=activeUser;
     if(customerCoords){el("nxCustomerLocationMsg").textContent="سيُرفق موقعك الذي تم تحديده مسبقاً بالطلب."}else{el("nxCustomerLocationMsg").textContent="لم يتم تحديد الموقع؛ سيتم إرسال الطلب دون إحداثيات."}
     const service=el("nxService").value,isPurchase=service==="purchase";
     if(isPurchase&&!selectedProducts.size)throw new Error("اختر منتجاً واحداً على الأقل من الأقسام.");
@@ -4847,17 +4858,24 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const {error:detailError}=await db.from("nexora_delivery_order_details").insert(details);
     if(detailError)throw detailError
     detailsCreated=true;
-    const {data:thread,error:threadError}=await db.from("nexora_delivery_conversations").select("id").eq("customer_id",currentUser.id).maybeSingle();
-    let conversation=thread;if(!conversation){const {data:newThread,error:newThreadError}=await db.from("nexora_delivery_conversations").insert({customer_id:currentUser.id}).select("id").single();if(newThreadError)throw newThreadError;conversation=newThread}
-    const {error:messageError}=await db.from("nexora_delivery_messages").insert({conversation_id:conversation.id,order_id:order.id,sender_id:currentUser.id,sender_role:"customer",message:(service==="purchase"?"طلب شراء جديد — ":service==="transport"?"طلب نقل غرض جديد — ":"طلب إرسال طرد جديد — ")+el("nxItem").value.trim()});
-    if(messageError)throw messageError;
+    // The database trigger notifies the owner after the order is inserted; chat is secondary.
     createdOrderId=null;uploadedPhotoPath=null;
-    msg.textContent="تم استلام طلبك بنجاح من NEXORA. سيصلك كود التتبع في رسالة بعد تأكيد استلام الإدارة لطلبك.";msg.scrollIntoView({behavior:"smooth",block:"center"});
+    msg.textContent="تم حفظ طلبك وإرساله إلى إدارة NEXORA بنجاح. سيصلك إشعار وكود التتبع بعد تأكيد استلام الإدارة.";
+    msg.setAttribute("role","status");msg.setAttribute("aria-live","polite");
+    msg.scrollIntoView({behavior:"smooth",block:"center"});
+    try{
+     const {data:thread,error:threadError}=await db.from("nexora_delivery_conversations").select("id").eq("customer_id",currentUser.id).maybeSingle();
+     if(threadError)throw threadError;
+     let conversation=thread;
+     if(!conversation){const {data:newThread,error:newThreadError}=await db.from("nexora_delivery_conversations").insert({customer_id:currentUser.id}).select("id").single();if(newThreadError)throw newThreadError;conversation=newThread}
+     const {error:messageError}=await db.from("nexora_delivery_messages").insert({conversation_id:conversation.id,order_id:order.id,sender_id:currentUser.id,sender_role:"customer",message:(service==="purchase"?"طلب شراء جديد — ":service==="transport"?"طلب نقل غرض جديد — ":"طلب إرسال طرد جديد — ")+el("nxItem").value.trim()});
+     if(messageError)throw messageError;
+    }catch(chatError){console.warn("تم حفظ طلب NEXORA لكن تعذر إنشاء رسالة المحادثة:",chatError);msg.textContent+=" يمكنك متابعة الطلب من «متابعة طلباتي»."}
     el("nxDeliveryOrderForm").reset();customerCoords=null;purchaseCoords=null;recipientCoords=null;selectedProducts.clear();activePurchaseFolder=null;purchaseFolderStack.length=0;el("nxPurchaseFolderPage").classList.add("hidden");el("nxPurchaseFolderGrid").classList.remove("hidden");renderPurchaseFolders();updateProductSummary();toggleService();
    }catch(error){if(createdOrderId){const {error:cancelError}=await db.rpc("nexora_customer_cancel_delivery_order",{p_order_id:createdOrderId});if(cancelError)console.error("تعذر إغلاق الطلب الجزئي:",cancelError)}if(uploadedPhotoPath&&!detailsCreated){const {error:cleanupError}=await db.storage.from("nexora-delivery-files").remove([uploadedPhotoPath]);if(cleanupError)console.error("تعذر حذف صورة الطلب الجزئي:",cleanupError)}msg.textContent="تعذر إرسال الطلب: "+error.message+(createdOrderId?" — لم يكتمل الطلب، ويجري إغلاقه حتى لا يبقى طلب نشط ناقص.":"");msg.scrollIntoView({behavior:"smooth",block:"center"})}
    finally{btn.disabled=false}
   };
-  const deliveryForm=el("nxDeliveryOrderForm");let deliverySubmitting=false;const safeSubmit=async ev=>{if(deliverySubmitting){ev.preventDefault();return}deliverySubmitting=true;try{await handleDeliverySubmit(ev)}catch(e){const message=el("nxOrderMessage");if(message)message.textContent="تعذر إكمال إرسال الطلب: "+(e?.message||String(e))}finally{deliverySubmitting=false}};deliveryForm.addEventListener("submit",safeSubmit);
+  const deliveryForm=el("nxDeliveryOrderForm");let deliverySubmitting=false;const safeSubmit=async ev=>{if(deliverySubmitting){ev.preventDefault();return}deliverySubmitting=true;try{await handleDeliverySubmit(ev)}catch(e){const message=el("nxOrderMessage");if(message)message.textContent="تعذر إكمال إرسال الطلب: "+(e?.message||String(e))}finally{deliverySubmitting=false}};deliveryForm.addEventListener("submit",safeSubmit);if(orderSubmit){orderSubmit.addEventListener("click",ev=>{ev.preventDefault();void safeSubmit({preventDefault(){},submitter:orderSubmit})})}
  }
  async function renderCustomerOrders(serviceFilter=null){
   body.innerHTML='<div class="nx-delivery-card">جارٍ تحميل طلباتك...</div>';
