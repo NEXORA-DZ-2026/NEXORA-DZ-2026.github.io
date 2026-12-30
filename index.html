@@ -6401,7 +6401,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     const status=document.getElementById("nxSignupVerificationStatus");
     try{
       const notice=await invokeVerification("get");
-      if(notice?.found&&/^\\d{6}$/.test(String(notice.code||""))){
+      if(notice?.found&&/^\d{6}$/.test(String(notice.code||""))){
         const field=document.getElementById("nxSignupVerificationCode");
         if(field)field.value=notice.code;
         if(status)status.textContent="تم تحميل رمز تأكيد حسابك بأمان داخل NEXORA. أدخله لتأكيد الحساب.";
