@@ -4002,6 +4002,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   (owner?nxDeliveryTabButton("new","طلب جديد",tab==="new"):"")+
   (owner?nxDeliveryTabButton("join","طلبات المندوبين",tab==="join"):"")+
   (owner?nxDeliveryTabButton("merchantApply","طلبات التجار",tab==="merchantApply"):"")+
+  (owner?nxDeliveryTabButton("customerMembershipAdmin","عضويات الزبائن",tab==="customerMembershipAdmin"):"")+
   (standaloneStores?"":'</div>')+'<button type="button" class="nx-delivery-back" id="nxDeliveryBack" hidden>‹ العودة إلى الأقسام الرئيسية</button><div id="nxDeliveryBody"></div></div>';
  const body=el("nxDeliveryBody");
  function nxServiceIllustration(kind){
@@ -4257,7 +4258,8 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    ["send","إرسال طرد","أرسل شحنتك بسهولة وتابعها","services"],
    ["shop","اقضيلي","خدمة قضاء وشراء الأغراض","aqdili"],
    ["member","العضوية الدائمة","سجّل مرة واحدة وأرسل طرودك دون إعادة بياناتك","customerMembership"],
-   ["courier","طلب العمل كمندوب ديليفري","التسجيل كمندوب وفتح مجلدات حسابك بعد الموافقة","courierWork"]
+   ["courier","طلب العمل كمندوب ديليفري","التسجيل كمندوب وفتح مجلدات حسابك بعد الموافقة","courierWork"],
+  ["receive","طلباتي والتتبع","كل طلباتك وأكواد التتبع في مكان واحد","customer"]
   ];
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
@@ -4305,9 +4307,9 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
     const actions=document.createElement("div");actions.className="nx-actions";
     const decision=row.status==="pending"?"active":row.status==="active"?"suspended":"active";
     const action=document.createElement("button");action.className=decision==="active"?"primary":"secondary";action.textContent=decision==="active"?(row.status==="pending"?"قبول وتفعيل العضوية":"إعادة تفعيل العضوية"):"إيقاف العضوية";
-    action.onclick=async()=>{if(!confirm("تأكيد هذا الإجراء على عضوية "+row.full_name+"؟"))return;action.disabled=true;const {error}=await db.rpc("nexora_delivery_review_customer_membership",{p_membership_id:row.id,p_decision:decision});if(error){alert("تعذر تحديث العضوية: "+error.message);action.disabled=false;return}await renderAdminPanel()};
+    action.onclick=async()=>{if(!confirm("تأكيد هذا الإجراء على عضوية "+row.full_name+"؟"))return;action.disabled=true;const {error}=await db.rpc("nexora_delivery_review_customer_membership",{p_membership_id:row.id,p_decision:decision});if(error){alert("تعذر تحديث العضوية: "+error.message);action.disabled=false;return}await changeTab("customerMembershipAdmin")};
     actions.append(action);
-    if(row.status==="pending"){const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض الطلب";reject.onclick=async()=>{if(!confirm("هل تريد رفض طلب العضوية؟"))return;reject.disabled=true;const {error}=await db.rpc("nexora_delivery_review_customer_membership",{p_membership_id:row.id,p_decision:"rejected"});if(error){alert(error.message);reject.disabled=false}else await renderAdminPanel()};actions.append(reject)}
+    if(row.status==="pending"){const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض الطلب";reject.onclick=async()=>{if(!confirm("هل تريد رفض طلب العضوية؟"))return;reject.disabled=true;const {error}=await db.rpc("nexora_delivery_review_customer_membership",{p_membership_id:row.id,p_decision:"rejected"});if(error){alert(error.message);reject.disabled=false}else await changeTab("customerMembershipAdmin")};actions.append(reject)}
     card.append(actions);
    }
    section.append(card);
@@ -4498,6 +4500,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="home"){if(standaloneStores){renderStandaloneStoresHome();return}await renderDeliveryHome();return}
   if(next==="membership"){await renderDeliveryMembership();return}
   if(next==="customerMembership"){await renderCustomerMembership();nxWrapCurrentPanel("العضوية الدائمة","member");return}
+  if(next==="customerMembershipAdmin"){await renderCustomerMembershipAdmin(body);nxWrapCurrentPanel("إدارة عضويات الزبائن","admin");return}
   if(next==="courierWork"){await renderCourierWorkHome();return}
   if(next==="stores"){await renderMarketplaceStores();return}
   if(next==="marketOrders"){await renderMarketplaceCustomerOrders();nxWrapCurrentPanel("مشترياتي من المتاجر","receive");return}
