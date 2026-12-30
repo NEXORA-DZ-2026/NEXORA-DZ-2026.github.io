@@ -3981,7 +3981,6 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  let tab=initialTab||"home";
  let requestedDeliveryService="pickup_delivery";
  box.innerHTML='<div class="nx-delivery"><div class="nx-delivery-head"><div class="nx-row"><div><h2>'+(standaloneStores?"🏪 متاجر NEXORA":"🚚 NEXORA Delivery")+'</h2><p>'+(standaloneStores?"تصفح المتاجر والمنتجات وسجّل متجرك من قسم المتاجر المستقل.":"خدمة إرسال الطرود والشراء والتوصيل.")+'</p></div>'+(standaloneStores?"":"")+'</div></div>'+(standaloneStores?"":'<div class="nx-delivery-tabs" id="nxDeliveryTabs">')+
-  (owner?nxDeliveryTabButton("admin","لوحة الإدارة",tab==="admin"):"")+
   (isCourier?nxDeliveryTabButton("courier","حساب المندوب",tab==="courier"):"")+
   (isDeliveryStaff?nxDeliveryTabButton("staff","خانة الموظفين",tab==="staff"):"")+
   (staff?.can_manage_merchants?nxDeliveryTabButton("marketplaceAdmin","طلبات المتاجر",tab==="marketplaceAdmin"):"")+
@@ -4243,7 +4242,6 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>NEXORA Delivery</h3><p>اختر أحد الأقسام الرئيسية لفتح مجلداته.</p></div><div class="nx-delivery-cover-grid" id="nxDeliveryHomeCovers"></div></div>';
   const grid=el("nxDeliveryHomeCovers");
   const cards=[
-   ...(owner?[["admin","مالك التطبيق","لوحة إدارة NEXORA Delivery وملفاتها ومجلداتها","admin"]]:[]),
    ["send","توصيل الطرود","إرسال الطرود واستلامها","services"],
    ["shop","اقضيلي","خدمة قضاء وشراء الأغراض","aqdili"],
    ["member","طلب العضوية","طلب عضوية التاجر ومتابعة حساب التاجر","membership"],
@@ -8022,7 +8020,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   if(f.id==="staff"){renderOwnerStaff(panel);return}
   if(f.id==="finance"){renderOwnerFinance(panel);return}
   if(f.id==="security"){renderOwnerSecurity(panel);return}
-  if(f.id==="delivery"){renderOwnerDeliveryManager(panel,"orders",true);return}
+  if(f.id==="delivery"){renderNexoraDelivery(panel,"admin");return}
   if(f.id==="taxi"){renderOwnerTaxiManager(panel);return}
   if(f.id==="ads"){renderOwnerAdsManager(panel);return}
   if(f.id==="content"){renderOwnerContentManager(panel);return}
