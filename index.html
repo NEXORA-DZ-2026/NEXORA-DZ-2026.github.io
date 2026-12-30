@@ -4946,6 +4946,9 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(o.service_type==="purchase"){
       addLine("مشترياتك",d.item_description||d.purchase_item||"تفاصيل المشتريات محفوظة في الطلب");
       if(d.purchase_quantity)addLine("الكميات",d.purchase_quantity);
+      if(!invoice)addLine("السعر الحالي",o.service_fee==null?"بانتظار تحديده من المالك":nexoraFormatNumber(o.service_fee-(o.discount_amount||0))+" دج");
+      addLine("طريقة الدفع",o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام");
+      addLine("حالة الدفع",o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يسجل بعد");
       const track=document.createElement("div");track.style.margin="10px 0";track.style.padding="9px";track.style.borderRadius="10px";track.style.background="var(--surface-2, rgba(127,127,127,.08))";
       const trackTitle=document.createElement("strong");trackTitle.textContent="مراحل الطلب";track.append(trackTitle);
       const steps=[["تم شراء الطلب",["purchased","in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="purchased")],["في الطريق إليك",["in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="in_transit")],["وصل إلى الموقع",["delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="delivery_reported")],["تم التسليم",o.status==="delivered"||evs.some(x=>x.event_type==="delivered")]];
