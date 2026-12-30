@@ -6477,8 +6477,10 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     try{
       const delivery=await invokeVerification("send");
       if(delivery?.already_verified){
-        user.app_metadata={...(delivery.user?.app_metadata||user.app_metadata||{}),nexora_verified:true};
+        const verifiedUser=delivery.user||user;
+        verifiedUser.app_metadata={...(delivery.user?.app_metadata||user.app_metadata||{}),nexora_verified:true};
         panel.remove();
+        if(typeof window.enterApp==="function")await window.enterApp(verifiedUser,true);
         return;
       }
       try{await window.db.auth.refreshSession()}catch(refreshError){console.warn("NEXORA verification refresh deferred:",refreshError)}
