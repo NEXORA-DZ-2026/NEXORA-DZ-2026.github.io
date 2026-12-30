@@ -40,6 +40,16 @@
 <title>NEXORA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
 <style>
+html.nx-install-gate,html.nx-install-gate body{min-height:100%;background:#07122f!important}
+html.nx-install-gate #authScreen,html.nx-install-gate #app{display:none!important}
+html.nx-install-gate #nxInstallLanding{display:flex!important}
+#nxInstallLanding{display:none;position:fixed;inset:0;z-index:10001;min-height:100dvh;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 15%,#18366b 0%,#0b1837 48%,#050b1d 100%);color:#fff;font-family:Arial,Tahoma,sans-serif;text-align:center;direction:rtl}
+.nx-install-card{width:min(420px,100%);padding:30px 22px;border:1px solid #8baaff44;border-radius:26px;background:linear-gradient(155deg,#14264aee,#0b1530f5);box-shadow:0 22px 70px #0008}
+.nx-install-brand{display:block;width:min(230px,75%);max-height:100px;object-fit:contain;margin:0 auto 22px}
+.nx-install-card h1{font-size:25px;margin:0 0 12px;color:#fff}
+.nx-install-card p{color:#d3def7;line-height:1.8;font-size:15px}
+#nxLandingInstallBtn{display:block;width:100%;margin:24px 0 12px;padding:16px 18px;border:0;border-radius:14px;background:linear-gradient(110deg,#08bce9,#7655df);color:#fff;font-size:18px;font-weight:800;box-shadow:0 8px 24px #1877f255}
+.nx-install-hint{font-size:12px!important;color:#aebfe4!important;margin:12px 0 0}
 :root{--blue:#08bce9;--purple:#8b35ee;--bg:#f0f2f5;--card:#fff;--text:#202124;--muted:#65676b;--line:#e4e6eb;--nx-navy:#07122f;--nx-cyan:#08d8f4;--nx-magenta:#d52cff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Tahoma,sans-serif}body.dark{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--line:#3e4042}
 button,input,textarea,select{font:inherit}button{cursor:pointer;border:0}.hidden{display:none!important}
@@ -1166,6 +1176,22 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 </style>
 </head>
 <body>
+<script>
+(function(){
+  const standalone = !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  window.__NEXORA_STANDALONE__ = standalone;
+  if (!standalone) document.documentElement.classList.add("nx-install-gate");
+})();
+</script>
+<div id="nxInstallLanding" role="main" aria-labelledby="nxInstallTitle">
+  <div class="nx-install-card">
+    <img src="./brand.svg" alt="NEXORA" class="nx-install-brand">
+    <h1 id="nxInstallTitle">مرحباً بك في NEXORA</h1>
+    <p>ثبّت التطبيق على هاتفك للوصول إلى المنصة.</p>
+    <button id="nxLandingInstallBtn" type="button">تثبيت NEXORA</button>
+    <p id="nxInstallHint" class="nx-install-hint">بعد التثبيت، افتح أيقونة NEXORA لتسجيل الدخول أو إنشاء حساب جديد.</p>
+  </div>
+</div>
 <div id="nxNetworkStatus" role="status" aria-live="polite" aria-atomic="true" data-state="offline"></div>
 <div id="nxBootSplash" class="hidden" role="status" aria-live="polite"><img src="./brand.svg" alt="NEXORA" class="nx-boot-brand"><div>جارٍ استعادة الجلسة…</div></div>
 <section id="authScreen"><div class="auth-card">
@@ -5976,8 +6002,16 @@ const installAppBtn=document.getElementById("installAppBtn");
 window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();deferredInstallPrompt=event;if(installAppBtn)installAppBtn.classList.remove("hidden")});
 function nexoraInstallHelp(){const ua=navigator.userAgent||"";const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);const isSafari=/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);if(ios&&isSafari){alert("لتثبيت NEXORA على iPhone أو iPad: اضغط زر المشاركة في Safari، ثم اختر «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».");return}if(/Firefox/i.test(ua)){alert("لتثبيت NEXORA في Firefox: افتح قائمة المتصفح وابحث عن «Install» أو «Add to Home screen» إذا كان الخيار متاحاً.");return}alert("افتح قائمة المتصفح وابحث عن «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». يجب فتح NEXORA عبر HTTPS.");}
 if(installAppBtn)installAppBtn.addEventListener("click",async()=>{if(!deferredInstallPrompt){nexoraInstallHelp();return}deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice&&choice.outcome==="accepted")installAppBtn.classList.add("hidden");deferredInstallPrompt=null});
+const nxLandingInstallBtn=document.getElementById("nxLandingInstallBtn");
+if(nxLandingInstallBtn)nxLandingInstallBtn.addEventListener("click",async()=>{
+ if(deferredInstallPrompt){
+  try{deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice?.outcome==="accepted"){const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم قبول التثبيت. بعد اكتماله، افتح أيقونة NEXORA من شاشة هاتفك.";} }
+  catch(error){console.warn("NEXORA install prompt:",error);nexoraInstallHelp();}
+  finally{deferredInstallPrompt=null;}
+ }else{nexoraInstallHelp();}
+});
 window.addEventListener("load",()=>{const standalone=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(installAppBtn&&!standalone&&!deferredInstallPrompt)installAppBtn.classList.remove("hidden")});
-window.addEventListener("appinstalled",()=>{if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null});
+window.addEventListener("appinstalled",()=>{if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null;const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم تثبيت NEXORA. افتح أيقونة التطبيق من شاشة هاتفك لتسجيل الدخول أو إنشاء حساب.";});
 if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>{window.dispatchEvent(new CustomEvent("nexora:serviceworker-updated"))});window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{const checkForUpdate=()=>registration.update().catch(()=>{});checkForUpdate();window.addEventListener("focus",checkForUpdate);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdate()});window.setInterval(checkForUpdate,60*60*1000)}).catch(error=>console.warn("NEXORA offline support unavailable:",error))})}
 function nexoraUpdateNetworkStatus(state){
  const bar=document.getElementById("nxNetworkStatus");if(!bar)return;
