@@ -7456,4 +7456,35 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 @media(min-width:601px){
  .nx-bottom-controls{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:min(100%,980px)!important;padding-inline:18px!important}
 }
+
+/* NEXORA Live — vertical short-video live experience */
+#nexoraLiveModal{padding:0!important;align-items:stretch!important;justify-content:center!important;background:#05070df7!important;overflow:hidden}
+#nexoraLiveModal .nl-card{position:relative;width:min(100%,560px)!important;height:100dvh!important;max-height:100dvh!important;overflow:hidden!important;padding:0!important;border:0!important;border-radius:0!important;background:#080b14!important;display:flex;flex-direction:column;box-shadow:0 0 50px #0008}
+#nexoraLiveModal .nl-head{position:absolute;z-index:8;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;margin:0;padding:9px 11px;border:1px solid #ffffff20;border-radius:16px;background:linear-gradient(90deg,#080b14c9,#111827a8);backdrop-filter:blur(12px)}
+#nexoraLiveModal .nl-title{font-size:15px;color:#fff}
+#nexoraLiveModal .nl-sub{font-size:11px;color:#e0e7f5}
+#nexoraLiveModal .nl-head #nlClose{padding:8px 12px;border-radius:22px}
+#nexoraLiveModal .nl-grid{display:block!important;flex:1;min-height:0;position:relative}
+#nexoraLiveModal .nl-grid>div:first-child{height:100%;min-height:0;display:flex;flex-direction:column}
+#nexoraLiveModal .nl-stage{position:absolute;inset:0;display:flex!important;flex-direction:column;gap:0!important;background:radial-gradient(ellipse at center,#1b2942,#05070d 75%);border-radius:0}
+#nexoraLiveModal .nl-tile{position:absolute;inset:0;min-height:0!important;border-radius:0!important;background:transparent}
+#nexoraLiveModal .nl-tile video{width:100%;height:100%;min-height:0!important;object-fit:cover;background:#05070d}
+#nexoraLiveModal .nl-avatar{width:100%;height:100%;display:grid;place-items:center;font-size:72px;background:radial-gradient(circle,#273b60,#080b14 70%)}
+#nexoraLiveModal .nl-toolbar{position:absolute;z-index:9;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:7px;padding:9px;border:1px solid #ffffff20;border-radius:18px;background:#080b14c9;backdrop-filter:blur(14px)}
+#nexoraLiveModal .nl-toolbar button{flex:1 1 auto;min-width:42px;padding:10px 11px;border-radius:22px;font-size:12px}
+#nexoraLiveModal .nl-toolbar .nl-muted{display:none!important}
+#nexoraLiveModal .nl-grid>div:nth-child(2){position:absolute;z-index:7;left:10px;right:10px;bottom:calc(90px + env(safe-area-inset-bottom));width:auto;max-height:38dvh;overflow:hidden;padding:0;background:transparent;pointer-events:none}
+#nexoraLiveModal .nl-grid>div:nth-child(2)>.nl-person:first-child,
+#nexoraLiveModal .nl-grid>div:nth-child(2)>#nlParticipants{display:none!important}
+#nexoraLiveModal .nl-grid>div:nth-child(2)>.nl-person:nth-of-type(2){display:none!important}
+#nexoraLiveModal .nl-comments{height:auto;max-height:27dvh;overflow:auto;display:flex;flex-direction:column;justify-content:flex-end;mask-image:linear-gradient(transparent,#000 12%)}
+#nexoraLiveModal .nl-comment{width:fit-content;max-width:min(88%,420px);background:#101827c9;border:1px solid #ffffff12;color:#fff;border-radius:16px;padding:7px 11px;backdrop-filter:blur(8px)}
+#nexoraLiveModal .nl-comment-form{pointer-events:auto;display:flex;gap:7px;margin-top:8px}
+#nexoraLiveModal .nl-comment-form input{background:#111827e8;border:1px solid #ffffff35;border-radius:22px;color:#fff;padding:11px 14px}
+#nexoraLiveModal .nl-comment-form button{border-radius:22px;padding:9px 15px}
+#nexoraLiveModal .nl-grid>div:first-child>.nl-panel{position:absolute;z-index:10;top:68px;right:10px;left:10px;max-height:28dvh;overflow:auto;background:#101827ed;border:1px solid #ffffff22;backdrop-filter:blur(12px)}
+#nexoraLiveModal .nl-grid>div:first-child>.nl-panel[hidden]{display:none!important}
+@media(min-width:700px){#nexoraLiveModal .nl-card{border-left:1px solid #ffffff20;border-right:1px solid #ffffff20}}
+@media(max-width:420px){#nexoraLiveModal .nl-toolbar{gap:5px;padding:7px}#nexoraLiveModal .nl-toolbar button{font-size:11px;padding:9px 8px}#nexoraLiveModal .nl-grid>div:nth-child(2){bottom:calc(100px + env(safe-area-inset-bottom))}}
+
 </style>
