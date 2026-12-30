@@ -1183,6 +1183,48 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
   if (!standalone) document.documentElement.classList.add("nx-install-gate");
 })();
 </script>
+<script>
+/* NEXORA install button: early, independent click handler */
+(function(){
+  let installEvent=null;
+  window.addEventListener("beforeinstallprompt",function(event){
+    event.preventDefault();
+    installEvent=event;
+    window.__nxInstallEvent=event;
+  });
+  document.addEventListener("click",async function(event){
+    const button=event.target && event.target.closest ? event.target.closest("#nxLandingInstallBtn") : null;
+    if(!button)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const hint=document.getElementById("nxInstallHint");
+    button.disabled=true;
+    button.textContent="جارٍ تجهيز التثبيت…";
+    try{
+      const promptEvent=installEvent||window.__nxInstallEvent;
+      if(promptEvent && typeof promptEvent.prompt==="function"){
+        promptEvent.prompt();
+        const choice=await promptEvent.userChoice;
+        if(hint)hint.textContent=choice && choice.outcome==="accepted"
+          ?"تم قبول تثبيت NEXORA. انتظر اكتماله ثم افتح أيقونة التطبيق."
+          :"لم يتم تأكيد التثبيت. يمكنك المحاولة مجدداً من قائمة Chrome.";
+        installEvent=null;window.__nxInstallEvent=null;
+      }else{
+        const ua=navigator.userAgent||"";
+        if(hint)hint.textContent=/Android/i.test(ua)
+          ?"الزر يعمل، لكن Chrome لم يرسل نافذة التثبيت التلقائية. اضغط ⋮ في Chrome ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». إذا لم يظهر الخيار، افتح الرابط مباشرة في Chrome خارج أي تطبيق مراسلة."
+          :"لم تتوفر نافذة التثبيت التلقائية في هذا المتصفح. افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».";
+      }
+    }catch(error){
+      console.warn("NEXORA early install handler:",error);
+      if(hint)hint.textContent="تعذر فتح نافذة التثبيت. افتح قائمة Chrome ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
+    }finally{
+      button.disabled=false;
+      button.textContent="تثبيت NEXORA";
+    }
+  },true);
+})();
+</script>
 <div id="nxInstallLanding" role="main" aria-labelledby="nxInstallTitle">
   <div class="nx-install-card">
     <img src="./brand.svg" alt="NEXORA" class="nx-install-brand">
