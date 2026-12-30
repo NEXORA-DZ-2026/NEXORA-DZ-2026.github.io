@@ -7318,7 +7318,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 (function(){
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
  const folders=[
-  {id:"delivery",icon:"🛵",name:"إدارة المندوبين",desc:"المندوبون وطلبات الانضمام وبطاقاتهم ومتابعتهم",links:[]},
+  {id:"delivery",icon:"🛵",name:"المندوبون",desc:"كل ما يخص المندوبين: الأعضاء المعتمدون وطلبات الانضمام والبطاقات والمستحقات والشكاوى",links:[]},
   {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
   {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
   {id:"pages",icon:"📄",name:"إدارة الصفحات",desc:"الوصول إلى الصفحات ومراجعتها",links:[["فتح قسم الصفحات","pages"]]},
@@ -7338,7 +7338,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}
   const box=el("otherContent"),title=el("otherTitle");if(!box||!title)return;
   title.textContent="مالك تطبيق NEXORA";
-  box.className="";box.innerHTML='<section id="nxOwnerHub"><div class="nx-owner-hero"><h2>مالك تطبيق NEXORA</h2><p>مركز واحد لإدارة جميع أقسام المنصة. اختر مجلداً لعرض مجلداته الفرعية.</p></div><div class="nx-owner-grid" id="nxOwnerGrid"></div></section>';
+  box.className="";box.innerHTML='<section id="nxOwnerHub"><div class="nx-owner-hero"><h2>مالك تطبيق NEXORA</h2><p>مركز إدارة واحد. تظهر الأقسام في مجلدات مرتبة بعمودين، وتفتح مجلدات كل قسم عند اختياره.</p></div><div class="nx-owner-grid" id="nxOwnerGrid"></div></section>';
   const grid=el("nxOwnerGrid");
   folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b)});
  }
@@ -7348,9 +7348,9 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   panel.innerHTML='<h3>🛵 إدارة المندوبين</h3><p class="nx-owner-note">كل ما يخص المندوبين في مكان واحد، وكل مجلد يفتح صفحة مستقلة.</p><div id="nxCourierSubfolders" class="nx-owner-grid"></div>';
   const grid=el("nxCourierSubfolders");
   const items=[
-   ["couriers","🛵","المندوبون المعتمدون","بطاقات المندوبين وحالاتهم واتصالهم"],
-   ["applications","📝","طلبات الانضمام","طلبات العضوية الجديدة ومراجعة وقبول المتقدمين"],
-   ["profile","🪪","بطاقة المندوب","البيانات الكاملة والملف المرتبط بكل مندوب"],
+   ["couriers","🛵","المندوبون المعتمدون","قائمة الأعضاء الذين تم قبولهم وتفعيلهم"],
+   ["applications","📝","طلبات الانضمام كمندوب","مراجعة الطلبات الجديدة وقبولها أو رفضها"],
+   ["profile","🪪","بطاقات المندوبين","فتح بطاقة كل مندوب وعرض بياناته الكاملة"],
    ["payouts","💳","مستحقات المندوبين","سجل التسويات والمدفوعات المسجلة"],
    ["complaints","⚠️","شكاوى المندوبين","متابعة الشكاوى ومعالجة الحالات"]
   ];
@@ -7362,7 +7362,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    b.onclick=async()=>{
     if(!owner())return;
     panel.innerHTML="";
-    const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المندوبين";back.onclick=()=>renderOwnerCourierFolders(panel);panel.append(back);
+    const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلد المندوبين";back.onclick=()=>renderOwnerCourierFolders(panel);panel.append(back);
     const content=document.createElement("div");content.className="nx-owner-inner";panel.append(content);
     await renderOwnerDeliveryManager(content,tab==="profile"?"couriers":tab,false);
     const heading=document.createElement("p");heading.className="nx-owner-note";heading.textContent=tab==="profile"?"بطاقة المندوب: افتح بطاقة المندوب المعتمد من قائمة المندوبين لعرض بياناته.":name;
@@ -7633,7 +7633,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    const [o,a,c,cp,p]=await Promise.all([
     db.from("nexora_delivery_orders").select("id,customer_id,service_type,status,price,service_fee,created_at,tracking_code").order("created_at",{ascending:false}).limit(150),
     db.from("nexora_delivery_applications").select("*").order("created_at",{ascending:false}).limit(150),
-    db.from("nexora_delivery_couriers").select("id,application_id,user_id,full_name,phone,gender,wilaya,municipality,transport_type,status,is_online,created_at").order("created_at",{ascending:false}).limit(250),
+    db.from("nexora_delivery_couriers").select("*").order("created_at",{ascending:false}).limit(250),
     db.from("nexora_delivery_complaints").select("id,order_id,submitted_by,complainant_role,complaint_type,description,photo_url,status,admin_decision,created_at").order("created_at",{ascending:false}).limit(150),
     db.from("nexora_delivery_courier_payouts").select("id,courier_id,amount,payment_method,transfer_reference,paid_at,paid_by,notes").order("paid_at",{ascending:false}).limit(150)
    ]);
@@ -8019,6 +8019,14 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  function ensureOwnerEntry(){
   const drawer=el("sideDrawer"),menu=drawer?.querySelector(".drawer-menu");
   if(!menu)return;
+  menu.querySelectorAll("button").forEach(old=>{
+   if(old.id==="nxOwnerDrawerEntry")return;
+   const label=(old.textContent||"").replace(/\s+/g," ").trim();
+   const action=String(old.getAttribute("onclick")||"");
+   const legacyLabel=label.includes("مالك التطبيق")||label.includes("مركز المالك")||label.includes("إدارة المالك")||label.includes("إدارة NEXORA");
+   const legacyAction=action.includes("showPage('owner')")||action.includes('showPage("owner")')||action.includes("drawerGo('owner')")||action.includes('drawerGo("owner")');
+   if((legacyLabel||legacyAction)&&old.parentElement===menu)old.remove();
+  });
   let b=el("nxOwnerDrawerEntry");
   if(!b){
    b=document.createElement("button");b.id="nxOwnerDrawerEntry";b.type="button";
