@@ -6533,6 +6533,10 @@ window.nexoraRefreshHome=async function(){
     window.scrollTo(0,0);
    }else if(activePage==="profile"){
     await Promise.allSettled([loadProfile(),loadStats(),loadProfilePosts(),loadProfileFriends()]);
+   }else if(activePage==="privacy"){
+    await loadProfile();
+   }else if(activePage==="settings"){
+    showPage("settings");
    }else if(activePage==="pages"){
     await initPagesHome();
    }else{
@@ -7652,6 +7656,92 @@ body.dark .nx-delivery .nx-delivery-card .field::placeholder{color:#aeb7c5!impor
 
 <script>
 (()=>{const button=document.getElementById("nxRefreshFeedBtn");if(!button)return;button.addEventListener("click",async()=>{if(button.getAttribute("aria-busy")==="true")return;button.setAttribute("aria-busy","true");const old=button.textContent;button.textContent="⟳ جارٍ التحديث";try{if(typeof window.nexoraRefreshHome==="function")await window.nexoraRefreshHome();else if(typeof window.loadPosts==="function")await window.loadPosts({silent:true,force:true});}catch(error){console.warn("NEXORA manual feed refresh:",error)}finally{button.removeAttribute("aria-busy");button.textContent=old}})})();
+</script>
+
+<script>
+/* NEXORA instant section navigation, explicit feed refresh, and universal section refresh. */
+(function(){
+ "use strict";
+ const dedicated=new Set(["home","profile","privacy","settings","pages"]);
+ const loadingMarkup='<div class="card empty nx-instant-loading" role="status" aria-live="polite"><span aria-hidden="true">◌</span> يتم فتح القسم…</div>';
+ function showSectionLoading(page){
+  if(dedicated.has(page))return;
+  const box=document.getElementById("otherContent");
+  const title=document.getElementById("otherTitle");
+  if(title)title.textContent=(window.pageNames&&window.pageNames[page])||title.textContent||"NEXORA";
+  if(box){box.className="empty";box.replaceChildren();box.insertAdjacentHTML("afterbegin",loadingMarkup);box.dataset.nxLoadingPage=page}
+ }
+ const oldShowPage=window.showPage;
+ if(typeof oldShowPage==="function"&&!oldShowPage.__nxInstantWrapped){
+  const wrapped=function(page){showSectionLoading(page);return oldShowPage.apply(this,arguments)};
+  wrapped.__nxInstantWrapped=true;window.showPage=wrapped;
+ }
+ const oldNavigate=window.nexoraNavigate;
+ if(typeof oldNavigate==="function"&&!oldNavigate.__nxInstantWrapped){
+  const wrapped=async function(page){
+   showSectionLoading(page);
+   const result=oldNavigate.apply(this,arguments);
+   syncRefreshButton(page);
+   return result;
+  };
+  wrapped.__nxInstantWrapped=true;window.nexoraNavigate=wrapped;
+ }
+ let refreshButton=null;
+ function activeSection(){
+  const ids=["home","profile","privacy","settings","pages"];
+  for(const id of ids){const node=document.getElementById(id+"Page");if(node&&!node.classList.contains("hidden"))return id}
+  const active=document.querySelector(".nav button.active[data-page],.bottom button.active[data-page]");
+  return active?.dataset.page||"home";
+ }
+ function syncRefreshButton(page){
+  if(!refreshButton)return;
+  const current=page||activeSection();
+  refreshButton.hidden=current==="home";
+ }
+ async function refreshSection(){
+  const page=activeSection();
+  if(refreshButton){refreshButton.disabled=true;refreshButton.textContent="◌"}
+  try{
+   if(page==="home"){await window.nexoraHomeTap?.();return}
+   if(page==="profile"){await Promise.allSettled([loadProfile(),loadStats(),loadProfilePosts(),loadProfileFriends()]);return}
+   if(page==="privacy"){await loadProfile();return}
+   if(page==="settings"){showPage("settings");return}
+   if(page==="pages"){await initPagesHome();return}
+   showSectionLoading(page);
+   await showOther(page);
+  }catch(error){console.error("NEXORA section refresh:",error)}
+  finally{if(refreshButton){refreshButton.disabled=false;refreshButton.textContent="↻"}}
+ }
+ function install(){
+  if(!document.body)return;
+  refreshButton=document.getElementById("nxGlobalSectionRefresh");
+  if(!refreshButton){
+   refreshButton=document.createElement("button");
+   refreshButton.id="nxGlobalSectionRefresh";
+   refreshButton.type="button";
+   refreshButton.className="secondary";
+   refreshButton.textContent="↻";
+   refreshButton.title="إعادة تحميل هذا القسم";
+   refreshButton.setAttribute("aria-label","إعادة تحميل هذا القسم");
+   refreshButton.style.cssText="position:fixed;z-index:9000;top:calc(72px + env(safe-area-inset-top));right:12px;width:42px;height:42px;border-radius:50%;padding:0;font-size:22px;box-shadow:0 4px 16px #0002";
+   refreshButton.addEventListener("click",refreshSection);
+   document.body.append(refreshButton);
+  }
+  syncRefreshButton();
+  const homeRefresh=document.getElementById("nxRefreshFeedBtn");
+  if(homeRefresh&&!homeRefresh.dataset.nxBound){
+   homeRefresh.dataset.nxBound="1";
+   homeRefresh.addEventListener("click",event=>{event.preventDefault();window.nexoraHomeTap?.(event)});
+  }
+  document.addEventListener("click",event=>{
+   const home=event.target?.closest?.(".nx-bottom-home,[data-page='home']");
+   if(home)syncRefreshButton("home");
+  },true);
+  const observer=new MutationObserver(()=>syncRefreshButton());
+  ["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"].forEach(id=>{const node=document.getElementById(id);if(node)observer.observe(node,{attributes:true,attributeFilter:["class"]})});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
+})();
 </script>
 </body>
 </html>
