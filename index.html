@@ -6220,204 +6220,107 @@ window.nexoraRefreshHome=async function(){
 </script>
 <script>
 (function(){
- let activePage="home",startY=0,tracking=false,refreshing=false,hideControlsTimer=null,startTarget=null;
  const app=document.getElementById("app");
- const flash=document.getElementById("nexoraRefreshFlash");
- const bottomControls=document.querySelector(".nx-bottom-controls");
  const navBar=document.querySelector(".nav-bar");
- let hideNavTimer=null;
- function hideNavBar(){
-   if(!navBar)return;
-   if(hideNavTimer)clearTimeout(hideNavTimer);
-   if(activePage==="home"){
-     navBar.classList.remove("nx-nav-hidden");
-     return;
-   }
-   navBar.classList.add("nx-nav-hidden");
+ const bottom=document.querySelector(".nx-bottom-controls");
+ let activePage="home",busy=false,navTimer=null,pullY=null,pullTarget=null,pullDone=false;
+ try{activePage=sessionStorage.getItem("nexora-last-page")||"home"}catch(e){}
+ function setPage(page){
+  activePage=page||"home";
+  try{sessionStorage.setItem("nexora-last-page",activePage)}catch(e){}
+  if(navBar)navBar.classList.toggle("nx-nav-hidden",activePage!=="home");
  }
- function revealNavBar(){
-   if(!navBar)return;
-   navBar.classList.remove("nx-nav-hidden");
-   if(hideNavTimer)clearTimeout(hideNavTimer);
-   if(activePage!=="home")hideNavTimer=setTimeout(hideNavBar,2600);
+ function showNav(){
+  if(!navBar)return;
+  navBar.classList.remove("nx-nav-hidden");
+  if(navTimer)clearTimeout(navTimer);
+  if(activePage!=="home")navTimer=setTimeout(()=>navBar.classList.add("nx-nav-hidden"),2600);
  }
- if(navBar){
-   if(activePage==="home")navBar.classList.remove("nx-nav-hidden");
-   else navBar.classList.add("nx-nav-hidden");
-   ["touchstart","pointerdown","mousemove","keydown","scroll"].forEach(type=>{
-     document.addEventListener(type,revealNavBar,{passive:true});
-   });
- }
-
- function showBottomControls(){
-   if(!bottomControls)return;
-   bottomControls.classList.remove("is-hidden");
- }
- if(bottomControls){
-   bottomControls.classList.remove("is-hidden");
-   bottomControls.style.pointerEvents="auto";
-   const homeControl=bottomControls.querySelector(".nx-bottom-home");
-   if(homeControl){homeControl.style.pointerEvents="auto";homeControl.style.touchAction="manipulation";}
+ document.addEventListener("touchstart",showNav,{passive:true});
+ document.addEventListener("pointerdown",showNav,{passive:true});
+ if(bottom){bottom.classList.remove("is-hidden");bottom.style.pointerEvents="auto"}
+ const originalShowPage=window.showPage;
+ if(typeof originalShowPage==="function"){
+  window.showPage=function(page){setPage(page);return originalShowPage(page)};
  }
  const originalNavigate=window.nexoraNavigate;
- const originalShowPage=window.showPage;
- if(typeof originalShowPage==="function"){window.showPage=function(page){activePage=page||"home";try{sessionStorage.setItem("nexora-last-page",activePage)}catch(e){}hideNavBar();return originalShowPage(page)}}
  if(typeof originalNavigate==="function"){
-   window.nexoraNavigate=async function(page){activePage=page||"home";try{sessionStorage.setItem("nexora-last-page",activePage)}catch(e){}hideNavBar();return originalNavigate(page)};
+  window.nexoraNavigate=async function(page){setPage(page);return originalNavigate(page)};
  }
- let nxHomeRefreshPromise=null;
-  window.nexoraRefreshHome=async function(){
-   if(nxHomeRefreshPromise)return nxHomeRefreshPromise;
-   activePage="home";
-   const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
-   ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
-   document.querySelectorAll(".nav button,.bottom button").forEach(b=>b.classList.toggle("active",b.dataset.page==="home"));
-   nxHomeRefreshPromise=Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})])
-    .finally(()=>{nxHomeRefreshPromise=null;if(typeof refreshNexoraNavBadges==="function")refreshNexoraNavBadges()});
-   return nxHomeRefreshPromise;
-  };
- function getScrollTopFor(target){
-   let node=target&&target.nodeType===1?target:target&&target.parentElement;
-   while(node&&node!==document.body&&node!==document.documentElement){
-     const style=getComputedStyle(node);
-     const scrollable=/(auto|scroll|overlay)/.test(style.overflowY)&&node.scrollHeight>node.clientHeight+2;
-     if(scrollable)return {top:node.scrollTop,element:node};
-     node=node.parentElement;
+ async function refresh(){
+  if(busy||!window.currentUser)return;
+  busy=true;
+  try{
+   if(activePage==="home"){
+    const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
+    ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
+    window.scrollTo(0,0);
+    await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})]);
+    window.scrollTo(0,0);
+   }else if(activePage==="videos"){
+    const box=document.getElementById("otherContent");
+    if(box)box.scrollTop=0;
+    document.querySelectorAll("#otherContent video,.nx-reels-section video").forEach(v=>{try{v.pause();v.currentTime=0}catch(e){}});
+    await showOther("videos");
+    window.scrollTo(0,0);
+   }else if(activePage==="profile"){
+    await Promise.allSettled([loadProfile(),loadStats(),loadProfilePosts(),loadProfileFriends()]);
+   }else if(activePage==="pages"){
+    await initPagesHome();
+   }else{
+    await showOther(activePage);
    }
-   const root=document.scrollingElement||document.documentElement;
-   return {top:Math.max(window.scrollY||0,root.scrollTop||0,document.body.scrollTop||0),element:root};
+  }catch(error){console.error("NEXORA refresh failed",error)}
+  finally{busy=false}
  }
- function canStart(target){
-   if(!app||app.classList.contains("hidden")||!currentUser||!target||!target.closest)return false;
-   if(target.closest("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,.nx-reels-viewer"))return false;
-   // Allow a drag that begins over post controls/cards; the vertical gesture threshold
-   // distinguishes a pull-to-refresh from an ordinary tap.
-   return getScrollTopFor(target).top<=4;
+ window.nexoraRefreshHome=async function(){setPage("home");return refresh()};
+ window.nexoraHomeTap=function(event){
+  if(event){event.preventDefault();event.stopPropagation()}
+  setPage("home");
+  if(typeof closeDrawer==="function")closeDrawer();
+  const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
+  ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
+  document.querySelectorAll(".nav button,.bottom button").forEach(b=>b.classList.toggle("active",b.dataset.page==="home"));
+  window.scrollTo(0,0);
+  return refresh();
+ };
+ const home=document.querySelector(".nx-bottom-home");
+ if(home){
+  home.onclick=null;
+  home.addEventListener("click",event=>window.nexoraHomeTap(event),{capture:true});
  }
- async function refreshCurrentPage(){
-   if(refreshing||!currentUser)return;
-   refreshing=true;
-   const pageToRestore=activePage||"home";
-   if(flash){flash.classList.remove("is-flashing");void flash.offsetWidth;flash.classList.add("is-flashing")}
-   try{
-     if(pageToRestore==="home"){
-       // A pull-to-refresh should return the feed to its newest item, not leave
-       // the user parked on the same post/video after the list is refreshed.
-       document.querySelectorAll("#homePage video, #postsList video").forEach(media=>{try{media.pause();media.currentTime=0;}catch(e){}});
-       window.scrollTo({top:0,left:0,behavior:"instant"});
-       await window.nexoraRefreshHome();
-       requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
-     }
-     else if(pageToRestore==="videos"){
-       // Refresh the video section from its newest item instead of retaining
-       // the previous card/scroll position.
-       document.querySelectorAll("#otherContent video, .nx-reels-section video").forEach(media=>{try{media.pause();media.currentTime=0;}catch(e){}});
-       window.scrollTo({top:0,left:0,behavior:"instant"});
-       const box=el("otherContent");
-       if(box){box.scrollTop=0;box.dataset.nxVideosReady="";}
-       await showOther("videos");
-       requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:"instant"});const refreshed=el("otherContent");if(refreshed)refreshed.scrollTop=0;});
-     }
-     else if(pageToRestore==="profile")await Promise.allSettled([loadProfile(),loadStats(),loadProfilePosts(),loadProfileFriends()]);
-     else if(pageToRestore==="privacy")await loadProfile();
-     else if(pageToRestore==="settings")await Promise.allSettled([loadProfileVisibilitySettings(),renderOwnerUserStats()]);
-     else if(pageToRestore==="pages")await initPagesHome();
-     else await showOther(pageToRestore);
-   }catch(error){
-     console.error("NEXORA in-place refresh:",error);
-     const message=el("authMessage");
-     if(message)message.textContent="تعذر تحديث هذا القسم. حاول مرة أخرى.";
-   }finally{
-     refreshing=false;
-     if(flash)flash.classList.remove("is-flashing");
-   }
+ function scrollTopFor(target){
+  let node=target&&target.nodeType===1?target:target?.parentElement;
+  while(node&&node!==document.body&&node!==document.documentElement){
+   const s=getComputedStyle(node);
+   if(/(auto|scroll|overlay)/.test(s.overflowY)&&node.scrollHeight>node.clientHeight+2)return node.scrollTop;
+   node=node.parentElement;
   }
- let nxLastTapAt=0,nxLastTapCard=null;
-  document.addEventListener("dblclick",event=>{const card=event.target.closest?.(".post-card,.nx-related-video-slide");if(!card||event.target.closest("button,a,input,textarea,select,[contenteditable='true']"))return;const like=card.querySelector(".post-actions button,.nx-reels-action-rail button");if(like){event.preventDefault();like.click()}},{capture:true});
-  document.addEventListener("pointerup",event=>{if(event.pointerType!=="touch")return;const target=event.target,card=target.closest?.(".post-card,.nx-related-video-slide");if(!card||target.closest("button,a,input,textarea,select,[contenteditable='true'],iframe")){nxLastTapAt=0;nxLastTapCard=null;return}const now=Date.now();if(card===nxLastTapCard&&now-nxLastTapAt<420){nxLastTapAt=0;nxLastTapCard=null;const like=card.querySelector(".post-actions button,.nx-reels-action-rail button");if(like)like.click()}else{nxLastTapAt=now;nxLastTapCard=card}},{capture:true,passive:true});
-  let nxPullStartY=null,nxPullTarget=null,nxPullBusy=false;
-  const nxIsTopForPull=target=>{
-    const pos=getScrollTopFor(target||document.body);
-    return pos.top<=6;
-  };
-  document.addEventListener("touchstart",event=>{
-    const target=event.target;
-    if(event.touches.length!==1||target.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.nx-reels-viewer")){nxPullStartY=null;nxPullTarget=null;return}
-    nxPullStartY=event.touches[0].clientY;
-    nxPullTarget=target;
-    nxPullBusy=false;
-  },{passive:true,capture:true});
-  document.addEventListener("touchmove",event=>{
-    if(nxPullStartY===null||nxPullBusy||event.touches.length!==1)return;
-    const delta=event.touches[0].clientY-nxPullStartY;
-    if(delta<0){nxPullStartY=null;nxPullTarget=null;return}
-    if(delta>=68&&nxIsTopForPull(nxPullTarget)){
-      nxPullBusy=true;
-      nxPullStartY=null;
-      nxPullTarget=null;
-      refreshCurrentPage();
-    }
-  },{passive:true,capture:true});
-  document.addEventListener("touchend",()=>{nxPullStartY=null;nxPullTarget=null;nxPullBusy=false},{passive:true,capture:true});
-  
- // Reliable home control: handle the tap inside the same controller as refresh.
- function forceHomeRefresh(event){
-   if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
-   activePage="home";
-   try{sessionStorage.setItem("nexora-last-page","home")}catch(e){}
-   ["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"].forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
-   document.querySelectorAll(".nav button,.bottom button").forEach(button=>button.classList.toggle("active",button.dataset.page==="home"));
-   if(typeof closeDrawer==="function")closeDrawer();
-   window.scrollTo({top:0,left:0,behavior:"instant"});
-   refreshCurrentPage();
+  return Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);
  }
- const reliableHomeButton=document.querySelector(".nx-bottom-home");
- if(reliableHomeButton){
-   reliableHomeButton.style.pointerEvents="auto";
-   reliableHomeButton.style.touchAction="manipulation";
-   reliableHomeButton.addEventListener("click",forceHomeRefresh,true);
+ function beginPull(target,y){
+  if(!app||app.classList.contains("hidden")||!window.currentUser)return;
+  if(target?.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,.nx-reels-viewer"))return;
+  if(scrollTopFor(target)>6)return;
+  pullY=y;pullTarget=target;pullDone=false;
  }
- window.nexoraHomeTap=forceHomeRefresh;
- // Pointer-event fallback for Android browsers where nested controls can
- // interfere with document-level touch listeners.
- let pointerPullStart=null,pointerPullDone=false;
- document.addEventListener("pointerdown",event=>{
-   if(event.pointerType!=="touch"||!currentUser||!app||app.classList.contains("hidden"))return;
-   const target=event.target;
-   if(target?.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,.nx-reels-viewer"))return;
-   const root=document.scrollingElement||document.documentElement;
-   if(Math.max(window.scrollY||0,root.scrollTop||0,document.body.scrollTop||0)>4)return;
-   pointerPullStart=event.clientY;pointerPullDone=false;
- },{passive:true,capture:true});
- document.addEventListener("pointermove",event=>{
-   if(event.pointerType!=="touch"||pointerPullStart===null||pointerPullDone)return;
-   const delta=event.clientY-pointerPullStart;
-   if(delta<0){pointerPullStart=null;return}
-   if(delta>=68){
-     pointerPullDone=true;pointerPullStart=null;
-     const home=document.getElementById("homePage"),other=document.getElementById("otherPage");
-     if(home&&!home.classList.contains("hidden"))activePage="home";
-     else if(other&&!other.classList.contains("hidden")&&document.getElementById("otherContent")?.classList.contains("nx-reels-section"))activePage="videos";
-     refreshCurrentPage();
-   }
- },{passive:true,capture:true});
- ["pointerup","pointercancel"].forEach(type=>document.addEventListener(type,event=>{if(event.pointerType==="touch"){pointerPullStart=null;pointerPullDone=false}},{passive:true,capture:true}));
-
- document.addEventListener("touchcancel",()=>{nxPullStartY=null;nxPullTarget=null;nxPullBusy=false},{passive:true,capture:true});
-  const homeControl=document.querySelector(".nx-bottom-home");
-  if(homeControl){
-    homeControl.addEventListener("click",event=>{
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      activePage="home";
-      if(typeof window.showPage==="function")window.showPage("home");
-      document.querySelectorAll("#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage,#otherPage").forEach(node=>node.classList.toggle("hidden",node.id!=="homePage"));
-      document.querySelectorAll(".nav button,.bottom button").forEach(button=>button.classList.toggle("active",button.dataset.page==="home"));
-      if(typeof closeDrawer==="function")closeDrawer();
-      window.scrollTo({top:0,left:0,behavior:"instant"});
-      refreshCurrentPage();
-    },true);
+ function movePull(y){
+  if(pullY===null||pullDone)return;
+  const delta=y-pullY;
+  if(delta<0){pullY=null;pullTarget=null;return}
+  if(delta>=76&&scrollTopFor(pullTarget)<=6){
+   pullDone=true;pullY=null;pullTarget=null;
+   refresh();
   }
+ }
+ document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")beginPull(e.target,e.clientY)},{passive:true,capture:true});
+ document.addEventListener("pointermove",e=>{if(e.pointerType==="touch")movePull(e.clientY)},{passive:true,capture:true});
+ document.addEventListener("pointerup",e=>{if(e.pointerType==="touch"){pullY=null;pullTarget=null;pullDone=false}},{passive:true,capture:true});
+ document.addEventListener("pointercancel",()=>{pullY=null;pullTarget=null;pullDone=false},{passive:true,capture:true});
+ document.addEventListener("touchstart",e=>{if(e.touches.length===1)beginPull(e.target,e.touches[0].clientY)},{passive:true,capture:true});
+ document.addEventListener("touchmove",e=>{if(e.touches.length===1)movePull(e.touches[0].clientY)},{passive:true,capture:true});
+ document.addEventListener("touchend",()=>{pullY=null;pullTarget=null;pullDone=false},{passive:true,capture:true});
+ document.addEventListener("touchcancel",()=>{pullY=null;pullTarget=null;pullDone=false},{passive:true,capture:true});
 })();
 </script>
 
