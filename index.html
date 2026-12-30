@@ -7811,7 +7811,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  function ensureScreen(){
   if($("nxSavedAccountsScreen"))return $("nxSavedAccountsScreen");
   const screen=document.createElement("section");screen.id="nxSavedAccountsScreen";screen.setAttribute("aria-label","الحسابات المحفوظة");
-  screen.innerHTML='<div class="nx-saved-head"><button type="button" class="nx-saved-back" id="nxSavedAccountsBack" aria-label="رجوع">→</button><strong>الحسابات المحفوظة</strong></div><p class="nx-saved-sub">اختر حساباً للمتابعة على هذا الجهاز، أو احذف حساباً من القائمة. لا تُحفظ كلمات المرور هنا.</p><div class="nx-saved-list" id="nxSavedAccountsPageList"></div>';
+  screen.innerHTML='<div class="nx-saved-head"><button type="button" class="nx-saved-back" id="nxSavedAccountsBack" aria-label="رجوع">→</button><strong>الحسابات المحفوظة</strong></div><p class="nx-saved-sub">اضغط على حساب محفوظ للمتابعة إذا كانت جلسته نشطة على هذا الهاتف. إذا انتهت الجلسة فستحتاج إلى كلمة المرور. إزالة الحساب من القائمة تسجل خروجه من هذا الهاتف أيضاً.</p><div class="nx-saved-list" id="nxSavedAccountsPageList"></div>';
   document.body.appendChild(screen);$("nxSavedAccountsBack").addEventListener("click",closeScreen);return screen;
  }
  function closeScreen(){const screen=$("nxSavedAccountsScreen");if(screen)screen.classList.remove("open")}
@@ -7838,7 +7838,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     $("loginPassword")?.focus();
    });
    const remove=document.createElement("button");remove.type="button";remove.className="nx-saved-delete";remove.textContent="حذف";remove.setAttribute("aria-label","حذف الحساب المحفوظ "+(item.label||item.identifier));
-   remove.addEventListener("click",()=>{if(!confirm("هل تريد حذف هذا الحساب من قائمة الحسابات المحفوظة على هذا الجهاز؟ لن يتم حذف الحساب نفسه."))return;try{localStorage.setItem("nexora-saved-accounts",JSON.stringify(getList().filter(x=>x.identifier.toLowerCase()!==item.identifier.toLowerCase())))}catch(e){}render()});
+   remove.addEventListener("click",async()=>{if(!confirm("هل تريد إزالة هذا الحساب من القائمة؟ إذا كان مفتوحاً على هذا الهاتف فسيتم تسجيل خروجه أيضاً، وستحتاج إلى كلمة المرور عند الدخول مرة أخرى."))return;try{const result=await window.db.auth.getSession();const active=result?.data?.session?.user;const isActive=active&&((item.userId&&active.id===item.userId)||[active.email,active.phone].filter(Boolean).some(v=>String(v).toLowerCase()===item.identifier.toLowerCase()));if(isActive){const signedOut=await window.db.auth.signOut({scope:"local"});if(signedOut?.error)throw signedOut.error;window.pendingSessionUser=null;}localStorage.setItem("nexora-saved-accounts",JSON.stringify(getList().filter(x=>x.identifier.toLowerCase()!==item.identifier.toLowerCase())));render();if(isActive&&typeof window.showLogin==="function"){closeScreen();window.showLogin();const msg=$("authMessage");if(msg)msg.textContent="تمت إزالة الحساب وتسجيل الخروج منه على هذا الهاتف. أدخل كلمة المرور عند رغبتك في الدخول مجدداً."}}catch(error){console.error("NEXORA remove saved account:",error);alert("تعذر إزالة الحساب بأمان. تحقق من اتصال الإنترنت وحاول مجدداً.")}});
    row.append(pick,remove);host.appendChild(row);
   });
  }
