@@ -7691,7 +7691,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    }else if(active==="couriers"){
     rows.forEach(c=>{
      const x=card(c.full_name,c.phone+" · "+(c.status==="active"?"نشط":"موقوف"));
-     x.append(field("الموقع",[c.wilaya,c.municipality].filter(Boolean).join("، ")),field("وسيلة النقل",c.transport_type),field("متصل الآن",c.is_online?"نعم":"لا"));
+     x.append(field("الهاتف",c.phone),field("الجنس",c.gender==="man"?"ذكر":c.gender==="woman"?"أنثى":c.gender),field("العمر",c.age),field("الولاية والبلدية",[c.wilaya,c.municipality].filter(Boolean).join("، ")),field("العنوان",c.address),field("وسيلة النقل",c.transport_type),field("لديه وسيلة نقل",c.has_transport===true?"نعم":c.has_transport===false?"لا":"غير محدد"),field("متصل الآن",c.is_online?"نعم":"لا"),field("معرّف حساب المندوب",c.user_id));
      const s=select({active:"نشط",suspended:"موقوف"},c.status);
      const save=button("حفظ حالة المندوب",async()=>{save.disabled=true;const r=await db.from("nexora_delivery_couriers").update({status:s.value}).eq("id",c.id).select("id").maybeSingle();save.disabled=false;if(r.error||!r.data){alert("تعذر تحديث المندوب: "+(r.error?.message||"لم يتم تحديث أي سجل"));return}await load()});
      x.append(s,save);body.append(x);
