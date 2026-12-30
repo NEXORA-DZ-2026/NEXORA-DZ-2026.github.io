@@ -4860,7 +4860,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     detailsCreated=true;
     // The database trigger notifies the owner after the order is inserted; chat is secondary.
     createdOrderId=null;uploadedPhotoPath=null;
-    msg.textContent="تم حفظ طلبك وإرساله إلى إدارة NEXORA بنجاح. سيصلك إشعار وكود التتبع بعد تأكيد استلام الإدارة.";
+    msg.textContent="تم حفظ طلبك وإرساله إلى إدارة NEXORA بنجاح. سيصلك كود التتبع في رسالة بعد تأكيد استلام الإدارة لطلبك.";
     msg.setAttribute("role","status");msg.setAttribute("aria-live","polite");
     msg.scrollIntoView({behavior:"smooth",block:"center"});
     try{
