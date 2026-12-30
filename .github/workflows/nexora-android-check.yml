@@ -11,6 +11,7 @@ on:
       - "icon.svg"
       - "sw.js"
       - ".github/workflows/nexora-android-check.yml"
+      - ".github/workflows/nexora-js-check.yml"
 
 permissions:
   contents: read
