@@ -7845,9 +7845,11 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     ["الطلبات المسجلة","طلبات قيد التنفيذ","المندوبون المتصلون","شكاوى مفتوحة"].forEach((label,i)=>{const m=document.createElement("div");m.className="nxdp-metric";const l=document.createElement("small");l.textContent=label;const v=document.createElement("strong");v.textContent=Number(values[i]).toLocaleString("ar-DZ");const hint=document.createElement("em");hint.textContent=i===1?"تستثني الطلبات المنتهية":i===2?"متصلون الآن":"حسب السجلات المحمّلة";m.append(l,v,hint);metrics.append(m)});
    }
    const allRows=cache?.[active]||[],err=cache?.errors?.[active];
+   const previousState=statusFilter.value;
    statusFilter.innerHTML='<option value="">كل الحالات</option>';
    const filterOptions=active==="orders"?statuses:active==="applications"?appStatuses:active==="complaints"?complaintStatuses:active==="couriers"?{active:"نشط",suspended:"موقوف"}:{};
    Object.entries(filterOptions).forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;statusFilter.append(o)});
+   statusFilter.value=Object.prototype.hasOwnProperty.call(filterOptions,previousState)?previousState:"";
    const term=(search.value||"").trim().toLocaleLowerCase();
    const state=statusFilter.value;
    const rows=allRows.filter(r=>{
