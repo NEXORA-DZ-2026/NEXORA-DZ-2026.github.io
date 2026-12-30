@@ -6359,7 +6359,51 @@ window.nexoraRefreshHome=async function(){
     }
   },{passive:true,capture:true});
   document.addEventListener("touchend",()=>{nxPullStartY=null;nxPullTarget=null;nxPullBusy=false},{passive:true,capture:true});
-  document.addEventListener("touchcancel",()=>{nxPullStartY=null;nxPullTarget=null;nxPullBusy=false},{passive:true,capture:true});
+  
+ // Reliable home control: handle the tap inside the same controller as refresh.
+ function forceHomeRefresh(event){
+   if(event){event.preventDefault();event.stopPropagation();if(event.stopImmediatePropagation)event.stopImmediatePropagation();}
+   activePage="home";
+   try{sessionStorage.setItem("nexora-last-page","home")}catch(e){}
+   ["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"].forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
+   document.querySelectorAll(".nav button,.bottom button").forEach(button=>button.classList.toggle("active",button.dataset.page==="home"));
+   if(typeof closeDrawer==="function")closeDrawer();
+   window.scrollTo({top:0,left:0,behavior:"instant"});
+   refreshCurrentPage();
+ }
+ const reliableHomeButton=document.querySelector(".nx-bottom-home");
+ if(reliableHomeButton){
+   reliableHomeButton.style.pointerEvents="auto";
+   reliableHomeButton.style.touchAction="manipulation";
+   reliableHomeButton.addEventListener("click",forceHomeRefresh,true);
+ }
+ window.nexoraHomeTap=forceHomeRefresh;
+ // Pointer-event fallback for Android browsers where nested controls can
+ // interfere with document-level touch listeners.
+ let pointerPullStart=null,pointerPullDone=false;
+ document.addEventListener("pointerdown",event=>{
+   if(event.pointerType!=="touch"||!currentUser||!app||app.classList.contains("hidden"))return;
+   const target=event.target;
+   if(target?.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,.nx-reels-viewer"))return;
+   const root=document.scrollingElement||document.documentElement;
+   if(Math.max(window.scrollY||0,root.scrollTop||0,document.body.scrollTop||0)>4)return;
+   pointerPullStart=event.clientY;pointerPullDone=false;
+ },{passive:true,capture:true});
+ document.addEventListener("pointermove",event=>{
+   if(event.pointerType!=="touch"||pointerPullStart===null||pointerPullDone)return;
+   const delta=event.clientY-pointerPullStart;
+   if(delta<0){pointerPullStart=null;return}
+   if(delta>=68){
+     pointerPullDone=true;pointerPullStart=null;
+     const home=document.getElementById("homePage"),other=document.getElementById("otherPage");
+     if(home&&!home.classList.contains("hidden"))activePage="home";
+     else if(other&&!other.classList.contains("hidden")&&document.getElementById("otherContent")?.classList.contains("nx-reels-section"))activePage="videos";
+     refreshCurrentPage();
+   }
+ },{passive:true,capture:true});
+ ["pointerup","pointercancel"].forEach(type=>document.addEventListener(type,event=>{if(event.pointerType==="touch"){pointerPullStart=null;pointerPullDone=false}},{passive:true,capture:true}));
+
+ document.addEventListener("touchcancel",()=>{nxPullStartY=null;nxPullTarget=null;nxPullBusy=false},{passive:true,capture:true});
   const homeControl=document.querySelector(".nx-bottom-home");
   if(homeControl){
     homeControl.addEventListener("click",event=>{
