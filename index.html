@@ -6348,19 +6348,14 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
   window.nexoraLoadSignupVerificationNotice=async function(){
     const status=document.getElementById("nxSignupVerificationStatus");
     try{
-      const userId=window.__nxVerificationUserId;
-      const {data,error}=await window.db.from("notifications").select("content")
-        .eq("user_id",userId).eq("type","account_verification_code")
-        .order("created_at",{ascending:false}).limit(1).maybeSingle();
-      if(error)throw error;
-      const match=String(data?.content||"").match(/\d{6}/);
-      if(match){
+      const notice=await invokeVerification("get");
+      if(notice?.found&&/^\\d{6}$/.test(String(notice.code||""))){
         const field=document.getElementById("nxSignupVerificationCode");
-        if(field)field.value=match[0];
-        if(status)status.textContent="وصلك إشعار تأكيد داخل NEXORA. رمزك هو: "+match[0]+" — أدخله لتأكيد الحساب.";
+        if(field)field.value=notice.code;
+        if(status)status.textContent="تم تحميل رمز تأكيد حسابك بأمان داخل NEXORA. أدخله لتأكيد الحساب.";
         return true;
       }
-      if(status)status.textContent="لم يصل إشعار الرمز بعد. أعد المحاولة بعد لحظات.";
+      if(status)status.textContent="لم يُعثر على رمز صالح بعد. اضغط إعادة الإرسال ثم أعد تحميل الإشعار.";
       return false;
     }catch(error){
       if(status)status.textContent=error?.message||"تعذر تحميل إشعار التأكيد.";
@@ -6434,8 +6429,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
         panel.remove();
         return;
       }
-      const refreshed=await window.db.auth.refreshSession();
-      if(refreshed?.error)throw refreshed.error;
+      try{await window.db.auth.refreshSession()}catch(refreshError){console.warn("NEXORA verification refresh deferred:",refreshError)}
       await window.nexoraLoadSignupVerificationNotice();
       if(!panel.querySelector("#nxSignupVerificationCode").value){
         status.textContent=delivery?.delivery==="push_sent"
