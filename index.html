@@ -1316,7 +1316,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
    <div class="nl-panel">
     <div class="nl-person"><strong>المتفرجون والضيوف</strong><span id="nlViewerCount">0</span></div>
     <div id="nlParticipants" class="nl-participants" style="margin:8px 0 12px"></div>
-    <div id="nlJoinRequestArea" style="margin:8px 0 12px"><button id="nlRequestJoin" class="nl-btn" type="button">🙋 طلب الانضمام إلى البث</button><div id="nlJoinRequests" class="nl-participants"></div></div>
+    <div id="nlJoinRequestArea" style="margin:12px 0;padding:12px;border:1px solid #8b5cf655;border-radius:14px;background:linear-gradient(135deg,#17213a,#21183a)"><div id="nlJoinRequestsHeading" class="nl-person hidden" style="margin-bottom:9px"><strong>🙋 طلبات الانضمام إلى البث</strong><span id="nlJoinRequestCount" class="nl-muted">0</span></div><button id="nlRequestJoin" class="nl-btn" type="button">🙋 طلب الانضمام إلى البث</button><div id="nlJoinRequests" class="nl-participants" aria-live="polite"></div></div>
     <div class="nl-person"><strong>التعليقات</strong><span>مباشرة</span></div>
     <div id="nlComments" class="nl-comments"></div>
     <div class="nl-comment-form"><input id="nlCommentInput" maxlength="500" placeholder="اكتب تعليقاً..."><button class="nl-btn" id="nlSendComment">إرسال</button></div>
@@ -5292,7 +5292,9 @@ async function nexoraLiveRefreshPeople(){
  const people=data||[],ids=people.map(x=>x.user_id),profiles=ids.length?(await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids)).data||[]:[];
  el("nlViewerCount").textContent=String(people.filter(x=>x.role==="viewer").length);
  const me=people.find(x=>x.user_id===currentUser.id);
- const requestBtn=el("nlRequestJoin");requestBtn.classList.toggle("hidden",nexoraLiveIsHost||!me||me.role!=="viewer");
+ const requestBtn=el("nlRequestJoin");if(requestBtn)requestBtn.classList.toggle("hidden",nexoraLiveIsHost||!me||me.role!=="viewer");
+ const requestHeading=el("nlJoinRequestsHeading");if(requestHeading)requestHeading.classList.toggle("hidden",!nexoraLiveIsHost);
+ const requestList=el("nlJoinRequests");if(requestList)requestList.classList.toggle("hidden",!nexoraLiveIsHost);
  if(requestBtn){requestBtn.onclick=async()=>{requestBtn.disabled=true;const {error}=await db.rpc("nexora_live_request_join",{p_session_id:nexoraLiveSessionId});if(error){alert(error.message);requestBtn.disabled=false}else{requestBtn.textContent="⏳ تم إرسال طلب الانضمام";requestBtn.disabled=true}}}
  const list=el("nlParticipants");list.innerHTML="";
  if(nexoraLiveIsHost)await nexoraLiveRefreshJoinRequests();
@@ -5306,8 +5308,10 @@ async function nexoraLiveRefreshPeople(){
 }
 async function nexoraLiveRefreshJoinRequests(){
  const box=el("nlJoinRequests");if(!box||!nexoraLiveIsHost||!nexoraLiveSessionId)return;
+ const count=el("nlJoinRequestCount");
  const {data,error}=await db.from("nexora_live_join_requests").select("id,user_id,created_at").eq("session_id",nexoraLiveSessionId).eq("status","pending").order("created_at",{ascending:true});
- box.innerHTML="";if(error){box.textContent="تعذر تحميل طلبات الانضمام";return}
+ box.innerHTML="";if(error){if(count)count.textContent="—";box.textContent="تعذر تحميل طلبات الانضمام";return}
+ if(count)count.textContent=String(data?.length||0);
  if(!data?.length){box.textContent="لا توجد طلبات انضمام حالياً";return}
  const ids=data.map(x=>x.user_id),profiles=ids.length?(await db.from("profiles").select("id,display_name,username,avatar_url").in("id",ids)).data||[]:[];
  data.forEach(req=>{const p=profiles.find(x=>x.id===req.user_id),line=document.createElement("div");line.className="nl-person";
