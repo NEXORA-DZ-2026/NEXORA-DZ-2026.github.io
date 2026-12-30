@@ -6225,7 +6225,8 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       if(message)message.textContent="جارٍ تسجيل الدخول...";
       try{
         const phone=identifier.replace(/[\s().-]/g,"");
-        const credentials=isEmail?{email:identifier,password}:{phone,password};
+        const normalizedPhone=(typeof window.nexoraNormalizeAlgerianPhone==="function"&&window.nexoraNormalizeAlgerianPhone(identifier))||(typeof window.nexoraNormalizeInternationalPhone==="function"&&window.nexoraNormalizeInternationalPhone(identifier))||phone;
+        const credentials=isEmail?{email:identifier,password}:{phone:normalizedPhone,password};
         const {data,error}=await client.auth.signInWithPassword(credentials);
         if(error)throw error;
         if(!data?.user)throw new Error("لم يرجع خادم الدخول بيانات الحساب.");
