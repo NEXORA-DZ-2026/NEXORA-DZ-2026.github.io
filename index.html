@@ -7768,15 +7768,43 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 
  async function renderOwnerDeliveryManager(panel,initialTab="orders",showTabs=true){
   if(!owner())return;
-  panel.innerHTML='<h3>🚚 إدارة الدليفري المركزية</h3><p class="nx-owner-note">إدارة الطلبات وطلبات المندوبين والمندوبين والشكاوى وسجل التسويات. كل العمليات محمية بصلاحية مالك التطبيق.</p><div id="nxOwnerDeliveryTabs" style="display:flex;flex-wrap:wrap;gap:7px;margin:12px 0"></div><div id="nxOwnerDeliveryBody" class="nx-owner-inner">جارٍ تحميل بيانات الدليفري...</div><button type="button" id="nxOwnerDeliveryRefresh" style="margin-top:10px">↻ تحديث البيانات</button>';
+  if(!el("nxDeliveryProStyles")){
+   const style=document.createElement("style");style.id="nxDeliveryProStyles";style.textContent=`
+    #nxOwnerDeliveryPro{color:var(--text);direction:rtl}
+    #nxOwnerDeliveryPro .nxdp-hero{position:relative;overflow:hidden;padding:20px;border-radius:22px;background:radial-gradient(circle at 8% 0%,#36c8f733,transparent 34%),linear-gradient(125deg,#07152f 0%,#123d75 54%,#55339b 100%);color:#fff;box-shadow:0 18px 42px #07122f25;border:1px solid #9cc8ff55}
+    #nxOwnerDeliveryPro .nxdp-brand{font-size:11px;letter-spacing:2px;color:#b8e7ff;font-weight:900}
+    #nxOwnerDeliveryPro .nxdp-hero h2{margin:8px 0 5px;font-size:23px}
+    #nxOwnerDeliveryPro .nxdp-hero p{margin:0;color:#d7e8ff;font-size:12px;line-height:1.8}
+    #nxOwnerDeliveryPro .nxdp-live{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid #9ee9ff55;border-radius:99px;background:#ffffff12;font-size:11px;color:#e7f8ff}
+    #nxOwnerDeliveryPro .nxdp-live i{width:7px;height:7px;border-radius:50%;background:#36d5f5;box-shadow:0 0 12px #36d5f5}
+    #nxOwnerDeliveryPro .nxdp-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:13px 0}
+    #nxOwnerDeliveryPro .nxdp-metric{min-width:0;padding:13px;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 5px 18px #07122f0a}
+    #nxOwnerDeliveryPro .nxdp-metric small{display:block;color:var(--muted);font-size:11px;line-height:1.5}
+    #nxOwnerDeliveryPro .nxdp-metric strong{display:block;font-size:24px;margin-top:6px;color:var(--text);font-variant-numeric:tabular-nums}
+    #nxOwnerDeliveryPro .nxdp-metric em{font-style:normal;font-size:10px;color:#4389e8}
+    #nxOwnerDeliveryPro .nxdp-tabs{display:flex;gap:7px;overflow-x:auto;padding:3px 1px 10px;scrollbar-width:none}
+    #nxOwnerDeliveryPro .nxdp-tabs button{white-space:nowrap;border-radius:12px;padding:10px 13px;font-size:12px;font-weight:800}
+    #nxOwnerDeliveryPro .nxdp-tools{display:flex;gap:8px;align-items:center;margin:4px 0 12px}
+    #nxOwnerDeliveryPro .nxdp-tools input,#nxOwnerDeliveryPro .nxdp-tools select{min-width:0;margin:0;border-radius:12px}
+    #nxOwnerDeliveryPro .nxdp-body{padding:12px;border:1px solid var(--line);border-radius:18px;background:var(--card);min-height:150px}
+    #nxOwnerDeliveryPro .nxdp-card{margin:10px 0!important;padding:15px!important;border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 7px 20px #07122f0b}
+    #nxOwnerDeliveryPro .nxdp-card>strong{display:block;font-size:15px}
+    #nxOwnerDeliveryPro .nxdp-card .nx-owner-note{line-height:1.75}
+    #nxOwnerDeliveryPro .nxdp-card .field{max-width:100%;border-radius:11px}
+    #nxOwnerDeliveryPro .nxdp-card button{margin:4px 3px;border-radius:11px}
+    #nxOwnerDeliveryPro .nxdp-refresh{width:100%;margin-top:10px;padding:12px;border-radius:12px;background:#eaf2ff;color:#1857a5;font-weight:800}
+    @media(max-width:620px){#nxOwnerDeliveryPro .nxdp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#nxOwnerDeliveryPro .nxdp-hero{padding:17px}#nxOwnerDeliveryPro .nxdp-metric strong{font-size:22px}}
+   `;document.head.append(style);
+  }
+  panel.innerHTML='<section id="nxOwnerDeliveryPro"><div class="nxdp-hero"><div class="nxdp-brand">NEXORA · DELIVERY CONTROL</div><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2>مركز التحكم بالتوصيل</h2><span class="nxdp-live"><i></i> مراقبة وتحديث مباشر</span></div><p>إدارة الطلبات والمندوبين والعمليات التشغيلية من مركز واحد، مع صلاحيات المالك وسجل متابعة مركزي.</p></div><div class="nxdp-metrics" id="nxOwnerDeliveryMetrics"><div class="nxdp-metric"><small>الطلبات المسجلة</small><strong>—</strong></div><div class="nxdp-metric"><small>طلبات قيد التنفيذ</small><strong>—</strong></div><div class="nxdp-metric"><small>المندوبون المتصلون</small><strong>—</strong></div><div class="nxdp-metric"><small>شكاوى مفتوحة</small><strong>—</strong></div></div><div id="nxOwnerDeliveryTabs" class="nxdp-tabs"></div><div class="nxdp-tools"><input id="nxOwnerDeliverySearch" class="field" type="search" placeholder="ابحث في السجلات الحالية..." aria-label="البحث في السجلات"><select id="nxOwnerDeliveryStatus" class="field" aria-label="تصفية حسب الحالة"><option value="">كل الحالات</option></select></div><div id="nxOwnerDeliveryBody" class="nxdp-body">جارٍ تحميل بيانات الدليفري...</div><button type="button" class="nxdp-refresh" id="nxOwnerDeliveryRefresh">↻ تحديث لوحة التحكم</button></section>';
   const tabs=[["orders","📦 الطلبات"],["applications","📝 طلبات الانضمام"],["couriers","🛵 المندوبون"],["complaints","⚠️ الشكاوى"],["payouts","💳 سجل التسويات"]];
-  const nav=el("nxOwnerDeliveryTabs"),body=el("nxOwnerDeliveryBody");let active=initialTab,cache=null;if(!showTabs)nav.style.display="none";
+  const nav=el("nxOwnerDeliveryTabs"),body=el("nxOwnerDeliveryBody"),metrics=el("nxOwnerDeliveryMetrics"),search=el("nxOwnerDeliverySearch"),statusFilter=el("nxOwnerDeliveryStatus");let active=initialTab,cache=null;if(!showTabs)nav.style.display="none";
   const statuses={new:"جديد",under_review:"قيد المراجعة",accepted:"مقبول",assigned:"تم تعيين مندوب",picked_up:"تم الاستلام",purchased:"تم الشراء",in_transit:"قيد التوصيل",delivery_reported:"تم التبليغ بالتسليم",delivered:"تم التسليم",customer_refused:"رفض العميل",return_requested:"طلب إرجاع",return_in_progress:"الإرجاع جارٍ",returned:"تم الإرجاع",rejected:"مرفوض",cancelled:"ملغى"};
   const complaintStatuses={pending:"جديدة",under_review:"قيد المعالجة",resolved:"تم الحل",rejected:"مرفوضة"};
   const appStatuses={pending:"قيد الانتظار",approved:"مقبول",rejected:"مرفوض"};
   const esc=(v)=>String(v??"—");
   function button(label,fn,cls=""){const b=document.createElement("button");b.type="button";b.textContent=label;if(cls)b.className=cls;b.onclick=fn;return b}
-  function card(title,sub){const x=document.createElement("article");x.className="nx-owner-inner";x.style.cssText="margin:10px 0;padding:13px";const h=document.createElement("strong");h.textContent=title;const p=document.createElement("p");p.className="nx-owner-note";p.textContent=sub;x.append(h,p);return x}
+  function card(title,sub){const x=document.createElement("article");x.className="nx-owner-inner nxdp-card";x.style.cssText="margin:10px 0;padding:13px";const h=document.createElement("strong");h.textContent=title;const p=document.createElement("p");p.className="nx-owner-note";p.textContent=sub;x.append(h,p);return x}
   function select(options,value){const s=document.createElement("select");s.className="field";s.style.cssText="max-width:100%;margin:6px 6px 6px 0";Object.entries(options).forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;s.append(o)});s.value=value;return s}
   function field(label,value){const p=document.createElement("p");p.className="nx-owner-note";p.textContent=label+": "+esc(value);return p}
   async function load(){
@@ -7808,11 +7836,30 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     if(id==="applications"){body.textContent="جارٍ تحديث طلبات الانضمام...";const fresh=await db.from("nexora_delivery_applications").select("*").order("created_at",{ascending:false}).limit(150);if(cache){cache.applications=fresh.data||[];cache.errors.applications=fresh.error}}
     if(id==="couriers"){body.textContent="جارٍ تحديث قائمة المندوبين...";const fresh=await db.from("nexora_delivery_couriers").select("id,application_id,user_id,full_name,phone,gender,wilaya,municipality,transport_type,status,is_online,created_at").order("created_at",{ascending:false}).limit(250);if(cache){cache.couriers=fresh.data||[];cache.errors.couriers=fresh.error}}
     paint()},active===id?"primary":"secondary");nav.append(b)});
+   if(metrics&&cache){
+    const activeOrders=cache.orders.filter(x=>!["delivered","returned","rejected","cancelled"].includes(x.status)).length;
+    const onlineCouriers=cache.couriers.filter(x=>x.status==="active"&&x.is_online).length;
+    const openComplaints=cache.complaints.filter(x=>!["resolved","rejected"].includes(x.status)).length;
+    const values=[cache.orders.length,activeOrders,onlineCouriers,openComplaints];
+    metrics.innerHTML="";
+    ["الطلبات المسجلة","طلبات قيد التنفيذ","المندوبون المتصلون","شكاوى مفتوحة"].forEach((label,i)=>{const m=document.createElement("div");m.className="nxdp-metric";const l=document.createElement("small");l.textContent=label;const v=document.createElement("strong");v.textContent=Number(values[i]).toLocaleString("ar-DZ");const hint=document.createElement("em");hint.textContent=i===1?"تستثني الطلبات المنتهية":i===2?"متصلون الآن":"حسب السجلات المحمّلة";m.append(l,v,hint);metrics.append(m)});
+   }
+   const allRows=cache?.[active]||[],err=cache?.errors?.[active];
+   statusFilter.innerHTML='<option value="">كل الحالات</option>';
+   const filterOptions=active==="orders"?statuses:active==="applications"?appStatuses:active==="complaints"?complaintStatuses:active==="couriers"?{active:"نشط",suspended:"موقوف"}:{};
+   Object.entries(filterOptions).forEach(([v,l])=>{const o=document.createElement("option");o.value=v;o.textContent=l;statusFilter.append(o)});
+   const term=(search.value||"").trim().toLocaleLowerCase();
+   const state=statusFilter.value;
+   const rows=allRows.filter(r=>{
+    const matchesState=!state||r.status===state;
+    const detail=active==="orders"?cache.details.find(d=>d.order_id===r.id):null;
+    const haystack=active==="orders"?[r.tracking_code,r.id,r.customer_id,r.service_type,r.status,detail?.customer_name,detail?.customer_phone].join(" "):active==="couriers"?[r.full_name,r.phone,r.wilaya,r.municipality,r.transport_type,r.status].join(" "):active==="applications"?[r.full_name,r.phone,r.wilaya,r.municipality,r.transport_type,r.status].join(" "):active==="complaints"?[r.id,r.order_id,r.description,r.complaint_type,r.status].join(" "):[r.transfer_reference,r.payment_method,r.amount,r.notes].join(" ");
+    return matchesState&&(!term||haystack.toLocaleLowerCase().includes(term));
+   });
    body.innerHTML="";
-   const rows=cache?.[active]||[],err=cache?.errors?.[active];
    if(err){body.textContent="تعذر تحميل القسم: "+err.message;return}
-   const intro=document.createElement("p");intro.className="nx-owner-note";intro.textContent="السجلات المعروضة: "+rows.length;body.append(intro);
-   if(!rows.length){const empty=document.createElement("p");empty.className="nx-owner-note";empty.textContent="لا توجد سجلات في هذا القسم حالياً.";body.append(empty);return}
+   const intro=document.createElement("p");intro.className="nx-owner-note";intro.textContent="النتائج: "+rows.length+" من "+allRows.length+" سجل محمّل";body.append(intro);
+   if(!rows.length){const empty=document.createElement("p");empty.className="nx-owner-note";empty.textContent=allRows.length?"لا توجد نتائج تطابق البحث أو التصفية.":"لا توجد سجلات في هذا القسم حالياً.";body.append(empty);return}
    if(active==="orders"){
     rows.forEach(o=>{
      const d=cache.details.find(x=>x.order_id===o.id),as=cache.assignments.find(x=>x.order_id===o.id&&!["cancelled","reassigned","declined"].includes(x.status));
@@ -7868,6 +7915,8 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    }
   }
   el("nxOwnerDeliveryRefresh").onclick=load;
+  search.addEventListener("input",paint);
+  statusFilter.addEventListener("change",paint);
   let ownerDeliveryLoading=false,ownerDeliveryAgain=false,ownerDeliveryTimer=null;
   const refreshOwnerDelivery=async()=>{
    if(!body.isConnected){if(ownerDeliveryTimer)clearInterval(ownerDeliveryTimer);try{await db.removeChannel(ownerDeliveryChannel)}catch(_){}return}
