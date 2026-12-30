@@ -7345,6 +7345,7 @@ html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:tou
 <script>
 window.nexoraHomeTap=function(event){
  if(event){event.preventDefault();event.stopPropagation();}
+ if(typeof window.showPage==='function')window.showPage('home');
  const ids=['homePage','profilePage','privacyPage','settingsPage','pagesPage','otherPage'];
  ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle('hidden',id!=='homePage');});
  document.querySelectorAll('.nav button,.bottom button').forEach(button=>button.classList.toggle('active',button.dataset.page==='home'));
