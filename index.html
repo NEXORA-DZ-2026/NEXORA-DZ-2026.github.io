@@ -6335,34 +6335,45 @@ window.nexoraRefreshHome=async function(){
  let nxLastTapAt=0,nxLastTapCard=null;
   document.addEventListener("dblclick",event=>{const card=event.target.closest?.(".post-card,.nx-related-video-slide");if(!card||event.target.closest("button,a,input,textarea,select,[contenteditable='true']"))return;const like=card.querySelector(".post-actions button,.nx-reels-action-rail button");if(like){event.preventDefault();like.click()}},{capture:true});
   document.addEventListener("pointerup",event=>{if(event.pointerType!=="touch")return;const target=event.target,card=target.closest?.(".post-card,.nx-related-video-slide");if(!card||target.closest("button,a,input,textarea,select,[contenteditable='true'],iframe")){nxLastTapAt=0;nxLastTapCard=null;return}const now=Date.now();if(card===nxLastTapCard&&now-nxLastTapAt<420){nxLastTapAt=0;nxLastTapCard=null;const like=card.querySelector(".post-actions button,.nx-reels-action-rail button");if(like)like.click()}else{nxLastTapAt=now;nxLastTapCard=card}},{capture:true,passive:true});
+  let nxPullStartY=null,nxPullTarget=null,nxPullBusy=false;
+  const nxIsTopForPull=target=>{
+    const pos=getScrollTopFor(target||document.body);
+    return pos.top<=6;
+  };
   document.addEventListener("touchstart",event=>{
-   if(event.touches.length!==1||!canStart(event.target)){tracking=false;startTarget=null;return}
-   startY=event.touches[0].clientY;
-   startTarget=event.target;
-   tracking=true;
- },{passive:true,capture:true});
- document.addEventListener("touchmove",event=>{
-   if(!tracking||event.touches.length!==1)return;
-   const delta=event.touches[0].clientY-startY;
-   if(delta<0){tracking=false;startTarget=null;return}
-   if(startTarget&&getScrollTopFor(startTarget).top>4){tracking=false;startTarget=null;return}
-   // Start refreshing as soon as the pull threshold is reached; do not wait for touchend.
-   if(delta>=76){
-     tracking=false;
-     const target=startTarget;
-     startTarget=null;
-     if(target&&getScrollTopFor(target).top<=4)refreshCurrentPage();
-   }
- },{passive:true,capture:true});
- document.addEventListener("touchcancel",()=>{tracking=false;startTarget=null},{passive:true,capture:true});
- document.addEventListener("touchend",event=>{
-   if(!tracking||refreshing)return;
-   tracking=false;
-   const endY=event.changedTouches&&event.changedTouches[0]?event.changedTouches[0].clientY:startY;
-   const target=startTarget;
-   startTarget=null;
-   if(endY-startY>=76&&target&&getScrollTopFor(target).top<=4)refreshCurrentPage();
- },{passive:true,capture:true});
+    const target=event.target;
+    if(event.touches.length!==1||target.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.nx-reels-viewer")){nxPullStartY=null;nxPullTarget=null;return}
+    nxPullStartY=event.touches[0].clientY;
+    nxPullTarget=target;
+    nxPullBusy=false;
+  },{passive:true,capture:true});
+  document.addEventListener("touchmove",event=>{
+    if(nxPullStartY===null||nxPullBusy||event.touches.length!==1)return;
+    const delta=event.touches[0].clientY-nxPullStartY;
+    if(delta<0){nxPullStartY=null;nxPullTarget=null;return}
+    if(delta>=68&&nxIsTopForPull(nxPullTarget)){
+      nxPullBusy=true;
+      nxPullStartY=null;
+      nxPullTarget=null;
+      refreshCurrentPage();
+    }
+  },{passive:true,capture:true});
+  document.addEventListener("touchend",()=>{nxPullStartY=null;nxPullTarget=null;nxPullBusy=false},{passive:true,capture:true});
+  document.addEventListener("touchcancel",()=>{nxPullStartY=null;nxPullTarget=null;nxPullBusy=false},{passive:true,capture:true});
+  const homeControl=document.querySelector(".nx-bottom-home");
+  if(homeControl){
+    homeControl.addEventListener("click",event=>{
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      activePage="home";
+      if(typeof window.showPage==="function")window.showPage("home");
+      document.querySelectorAll("#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage,#otherPage").forEach(node=>node.classList.toggle("hidden",node.id!=="homePage"));
+      document.querySelectorAll(".nav button,.bottom button").forEach(button=>button.classList.toggle("active",button.dataset.page==="home"));
+      if(typeof closeDrawer==="function")closeDrawer();
+      window.scrollTo({top:0,left:0,behavior:"instant"});
+      refreshCurrentPage();
+    },true);
+  }
 })();
 </script>
 
