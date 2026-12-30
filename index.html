@@ -6235,7 +6235,7 @@ window.nexoraRefreshHome=async function(){
   if(indicator){indicator.textContent="⟳ جارٍ تحديث المنشورات والستوريات...";indicator.classList.remove("hidden")}
   try{
     // Explicit home navigation is always a fresh request, bypassing the short feed cache.
-    const results=await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})]);
+    const results=await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true}),typeof refreshNexoraNavBadges==="function"?refreshNexoraNavBadges():Promise.resolve(true)]);
     const storiesOK=results[0].status==="fulfilled"&&results[0].value!==false;
     const postsOK=results[1].status==="fulfilled"&&results[1].value!==false;
     if(indicator)indicator.textContent=storiesOK&&postsOK?"✓ تم تحديث المنشورات والستوريات":(!storiesOK&&!postsOK?"تعذر تحديث المنشورات والستوريات":!storiesOK?"تم تحديث المنشورات لكن تعذر تحميل القصص":"تم تحديث القصص لكن تعذر تحميل المنشورات");
@@ -6286,7 +6286,7 @@ window.nexoraRefreshHome=async function(){
     const ids=["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"];
     ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
     window.scrollTo(0,0);
-    await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true})]);
+    await Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true}),typeof refreshNexoraNavBadges==="function"?refreshNexoraNavBadges():Promise.resolve(true)]);
     window.scrollTo(0,0);
    }else if(activePage==="videos"){
     const box=document.getElementById("otherContent");
@@ -6352,7 +6352,7 @@ window.nexoraRefreshHome=async function(){
  }
  function beginPull(target,y){
   if(!app||app.classList.contains("hidden")||typeof currentUser==="undefined"||!currentUser)return;
-  if(target?.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,.nx-reels-viewer"))return;
+  const page=visiblePage();if(target?.closest?.("input,textarea,select,[contenteditable='true'],.modal,.drawer,.chat-people-row,.nx-reels-viewer"))return;if(page!=="home"&&target?.closest?.(".story-row"))return;
   if(scrollTopFor(target)>8)return;
   pullY=y;pullTarget=target;pullDone=false;
  }
