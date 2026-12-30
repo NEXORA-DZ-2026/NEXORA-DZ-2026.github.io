@@ -7624,6 +7624,25 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 @media(max-width:420px){#nexoraLiveModal .nl-toolbar{gap:5px;padding:7px}#nexoraLiveModal .nl-toolbar button{font-size:11px;padding:9px 8px}#nexoraLiveModal .nl-grid>div:nth-child(2){bottom:calc(100px + env(safe-area-inset-bottom))}}
 
 
+
+/* NEXORA LIVE true edge-to-edge fullscreen layout */
+#nexoraLiveModal{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-height:100vh!important;min-height:100dvh!important;padding:0!important;margin:0!important;
+ align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important;
+}
+#nexoraLiveModal .nl-card{
+ position:absolute!important;inset:0!important;width:100vw!important;max-width:none!important;
+ height:100vh!important;height:100dvh!important;max-height:none!important;min-height:100vh!important;min-height:100dvh!important;
+ margin:0!important;border:0!important;border-radius:0!important;overflow:hidden!important;
+}
+@supports(height:100svh){
+ #nexoraLiveModal,#nexoraLiveModal .nl-card{height:100svh!important;min-height:100svh!important}
+}
+@media(min-width:700px){
+ #nexoraLiveModal .nl-card{width:100vw!important;max-width:none!important;border:0!important}
+}
+
 /* NEXORA LIVE clean vertical room */
 #nexoraLiveModal .nl-head{left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));padding:8px 12px}
 #nexoraLiveModal .nl-head .nl-title{font-size:14px}
