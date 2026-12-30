@@ -1093,6 +1093,18 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 #phoneOtpForm.nx-otp-floating #nxOtpTitle:after{content:"⠿ اسحب النافذة من هنا";display:block;font-size:11px;font-weight:500;opacity:.65;margin-top:5px}
 @media(max-width:480px){#phoneOtpForm.nx-otp-floating{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:15px!important}}
 
+
+/* NEXORA global premium customer membership identity */
+.nx-delivery-cover-member{background:radial-gradient(ellipse at 72% 16%,#425ec4 0%,#27336f 42%,#101b3c 100%)!important;border:1px solid #b7c9ff!important;box-shadow:0 16px 36px #152b7040!important}
+.nx-delivery-cover-member .nx-premium-copy small{color:#e3eaff!important}
+.nx-delivery-cover-member .nx-premium-arrow{background:linear-gradient(145deg,#b9d8ff,#8d78f4)!important;color:#101b3c!important;border-color:#e0e8ff!important}
+.nx-delivery-cover-member .nx-premium-art{filter:hue-rotate(115deg) saturate(1.18)}
+.nx-customer-membership-card{overflow:hidden;border:1px solid #b9c8f7;background:linear-gradient(145deg,#f8faff,#edf1ff)!important}
+.nx-membership-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;margin:-15px -15px 14px;background:linear-gradient(105deg,#101b3c,#284b9b 58%,#6547bd);color:#fff;font-size:12px;letter-spacing:.3px}
+.nx-membership-card-head b{color:#e4d8ff;font-size:11px}
+.nx-membership-code{padding:12px;border:1px dashed #879be0;border-radius:12px;background:#fff;color:#233c87;font-weight:800;margin:12px 0}
+.nx-membership-data{font-size:13px;color:#46516d;line-height:1.9;overflow-wrap:anywhere}
+.nx-membership-auto-note{padding:12px;margin:10px 0;border-radius:12px;background:linear-gradient(110deg,#edf5ff,#f2edff);border:1px solid #aebff3;color:#233c87;font-weight:700}
 </style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#073b31,#087f5b 58%,#2a9d78);color:#fff;box-shadow:0 12px 30px #087f5b22}
@@ -4244,11 +4256,63 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   const cards=[
    ["send","إرسال طرد","أرسل شحنتك بسهولة وتابعها","services"],
    ["shop","اقضيلي","خدمة قضاء وشراء الأغراض","aqdili"],
-   ["member","طلب العضوية","طلب عضوية التاجر ومتابعة حساب التاجر","membership"],
+   ["member","العضوية الدائمة","سجّل مرة واحدة وأرسل طرودك دون إعادة بياناتك","customerMembership"],
    ["courier","طلب العمل كمندوب ديليفري","التسجيل كمندوب وفتح مجلدات حسابك بعد الموافقة","courierWork"]
   ];
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
+ }
+ async function renderCustomerMembership(){
+  body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>العضوية الدائمة</h3><p>بياناتك محفوظة مرة واحدة لتسهيل إرسال طرودك.</p></div><div id="nxCustomerMembershipContent"></div></div>';
+  const host=el("nxCustomerMembershipContent");
+  const {data:record,error}=await db.from("nexora_delivery_customer_memberships").select("*").eq("user_id",currentUser.id).maybeSingle();
+  if(error){host.textContent="تعذر تحميل العضوية: "+error.message;return}
+  const card=document.createElement("section");card.className="nx-delivery-card nx-customer-membership-card";
+  if(record?.status==="active"){
+   card.innerHTML='<div class="nx-membership-card-head"><span>✦ NEXORA DELIVERY</span><b>عضوية دائمة فعالة</b></div><h3>مرحباً بك في العضوية الدائمة</h3><p class="nx-muted">بيانات المرسل محفوظة وستُستخدم تلقائياً عند إرسال الطرود.</p><div class="nx-membership-code"></div><div class="nx-membership-data"></div>';
+   card.querySelector(".nx-membership-code").textContent="رقم العضوية: "+(record.membership_code||"—");
+   card.querySelector(".nx-membership-data").textContent=[record.full_name,record.phone,[record.wilaya,record.municipality].filter(Boolean).join(" — "),record.address].join(" • ");
+   host.append(card);return;
+  }
+  if(record?.status==="pending"){
+   card.innerHTML='<div class="nx-membership-card-head"><span>✦ NEXORA DELIVERY</span><b>طلبك قيد المراجعة</b></div><h3>وصل طلب العضوية إلى الإدارة</h3><p class="nx-muted">ستصلك رسالة داخل NEXORA فور اتخاذ القرار. لا تحتاج إلى إرسال طلب آخر.</p>';
+   host.append(card);return;
+  }
+  if(record?.status==="suspended"){
+   card.innerHTML='<div class="nx-membership-card-head"><span>✦ NEXORA DELIVERY</span><b>العضوية موقوفة</b></div><p>يرجى التواصل مع إدارة NEXORA لمراجعة الحالة.</p>';
+   host.append(card);return;
+  }
+  const form=document.createElement("form");form.className="nx-delivery-card";form.innerHTML='<div class="nx-membership-card-head"><span>✦ NEXORA DELIVERY</span><b>PREMIUM CUSTOMER</b></div><h3>طلب العضوية الدائمة</h3><p class="nx-muted">أدخل بياناتك الصحيحة مرة واحدة. لا تُفعّل العضوية إلا بعد مراجعة مالك التطبيق.</p><div class="nx-delivery-grid"><div><label>الاسم واللقب *</label><input class="field" name="full_name" required minlength="2" maxlength="120" autocomplete="name" placeholder="الاسم الكامل"></div><div><label>رقم الهاتف *</label><input class="field" name="phone" required type="tel" maxlength="30" autocomplete="tel" placeholder="05 / 06 / 07"></div><div><label>الولاية *</label><input class="field" name="wilaya" required maxlength="80" placeholder="الولاية"></div><div><label>البلدية *</label><input class="field" name="municipality" required maxlength="100" placeholder="البلدية"></div><div class="wide"><label>عنوان السكن بالتفصيل *</label><input class="field" name="address" required minlength="4" maxlength="300" autocomplete="street-address" placeholder="الحي، الشارع، رقم المنزل أو علامة مميزة"></div></div><label class="nx-membership-consent"><input type="checkbox" required><span>أؤكد أن المعلومات صحيحة وأوافق على استخدامها لتسهيل خدمات NEXORA Delivery.</span></label><button class="primary" type="submit">إرسال طلب العضوية</button><p class="nx-muted" data-membership-message></p>';
+  if(record?.status==="rejected")form.querySelector("[data-membership-message]").textContent="لم تتم الموافقة على الطلب السابق. يمكنك إرسال طلب جديد بعد مراجعة بياناتك.";
+  form.onsubmit=async ev=>{ev.preventDefault();const button=form.querySelector("button[type=submit]"),msg=form.querySelector("[data-membership-message]");const fd=new FormData(form);button.disabled=true;msg.textContent="جارٍ إرسال الطلب...";const {data,error}=await db.rpc("nexora_delivery_submit_customer_membership",{p_full_name:String(fd.get("full_name")||"").trim(),p_phone:String(fd.get("phone")||"").trim(),p_wilaya:String(fd.get("wilaya")||"").trim(),p_municipality:String(fd.get("municipality")||"").trim(),p_address:String(fd.get("address")||"").trim()});if(error){msg.textContent="تعذر إرسال الطلب: "+error.message;button.disabled=false;return}msg.textContent="تم إرسال طلبك إلى مالك NEXORA بنجاح.";await renderCustomerMembership()};
+  host.append(form);
+ }
+ async function renderCustomerMembershipAdmin(target){
+  const {data:isOwner}=await db.rpc("nexora_is_delivery_owner");if(isOwner!==true)return;
+  const {data:rows,error}=await db.from("nexora_delivery_customer_memberships").select("*").order("created_at",{ascending:false});
+  const section=document.createElement("section");section.className="nx-delivery-card";
+  const heading=document.createElement("h3");heading.textContent="طلبات العضوية الدائمة للزبائن";section.append(heading);
+  const hint=document.createElement("p");hint.className="nx-muted";hint.textContent="مراجعة بيانات الزبائن وتفعيل العضوية أو رفضها. هذه العضوية منفصلة تماماً عن عضوية التاجر والمندوب.";section.append(hint);
+  if(error){const p=document.createElement("p");p.textContent="تعذر تحميل الطلبات: "+error.message;section.append(p);target.append(section);return}
+  if(!rows?.length){const p=document.createElement("p");p.className="nx-muted";p.textContent="لا توجد طلبات عضوية حتى الآن.";section.append(p)}
+  for(const row of rows||[]){
+   const card=document.createElement("div");card.className="nx-event";
+   const title=document.createElement("strong");title.textContent=row.full_name+" — "+({pending:"قيد المراجعة",active:"عضو دائم فعال",rejected:"مرفوض",suspended:"موقوف"}[row.status]||row.status);card.append(title);
+   const info=document.createElement("p");info.textContent="الهاتف: "+row.phone+" • "+row.wilaya+"، "+row.municipality+" • "+row.address;card.append(info);
+   const date=document.createElement("small");date.className="nx-muted";date.textContent="تاريخ الطلب: "+nexoraFormatDate(row.created_at,{dateStyle:"medium",timeStyle:"short"});card.append(date);
+   if(row.membership_code){const code=document.createElement("p");code.textContent="رقم العضوية: "+row.membership_code;card.append(code)}
+   if(row.status==="pending"||row.status==="active"||row.status==="suspended"){
+    const actions=document.createElement("div");actions.className="nx-actions";
+    const decision=row.status==="pending"?"active":row.status==="active"?"suspended":"active";
+    const action=document.createElement("button");action.className=decision==="active"?"primary":"secondary";action.textContent=decision==="active"?(row.status==="pending"?"قبول وتفعيل العضوية":"إعادة تفعيل العضوية"):"إيقاف العضوية";
+    action.onclick=async()=>{if(!confirm("تأكيد هذا الإجراء على عضوية "+row.full_name+"؟"))return;action.disabled=true;const {error}=await db.rpc("nexora_delivery_review_customer_membership",{p_membership_id:row.id,p_decision:decision});if(error){alert("تعذر تحديث العضوية: "+error.message);action.disabled=false;return}await renderAdminPanel()};
+    actions.append(action);
+    if(row.status==="pending"){const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض الطلب";reject.onclick=async()=>{if(!confirm("هل تريد رفض طلب العضوية؟"))return;reject.disabled=true;const {error}=await db.rpc("nexora_delivery_review_customer_membership",{p_membership_id:row.id,p_decision:"rejected"});if(error){alert(error.message);reject.disabled=false}else await renderAdminPanel()};actions.append(reject)}
+    card.append(actions);
+   }
+   section.append(card);
+  }
+  target.append(section);
  }
  async function renderDeliveryMembership(){
   body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>طلب العضوية</h3><p>مجلد عضوية التاجر وإدارة المتجر.</p></div><div class="nx-delivery-cover-grid" id="nxMembershipCovers"></div></div>';
@@ -4433,6 +4497,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   const back=el("nxDeliveryBack");if(back)back.hidden=next==="home";
   if(next==="home"){if(standaloneStores){renderStandaloneStoresHome();return}await renderDeliveryHome();return}
   if(next==="membership"){await renderDeliveryMembership();return}
+  if(next==="customerMembership"){await renderCustomerMembership();nxWrapCurrentPanel("العضوية الدائمة","member");return}
   if(next==="courierWork"){await renderCourierWorkHome();return}
   if(next==="stores"){await renderMarketplaceStores();return}
   if(next==="marketOrders"){await renderMarketplaceCustomerOrders();nxWrapCurrentPanel("مشترياتي من المتاجر","receive");return}
@@ -4687,6 +4752,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   target.append(card);
  }
  async function renderNewOrder(initialService="pickup_delivery"){
+  const {data:customerMembership}=await db.from("nexora_delivery_customer_memberships").select("*").eq("user_id",currentUser.id).eq("status","active").maybeSingle();
   const {data:publicSettingsRows}=await db.rpc("nexora_delivery_public_settings");
   const publicSettings=Array.isArray(publicSettingsRows)?publicSettingsRows[0]:(publicSettingsRows||{});
   body.innerHTML='<form class="nx-delivery-card" id="nxDeliveryOrderForm" novalidate><h3>إرسال طرد جديد</h3><p class="nx-muted">استمارة مختصرة لإرسال شحنتك ومتابعتها.</p>'+
@@ -4722,6 +4788,12 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    nxDeliveryInput("الحجم التقريبي","nxItemSize",false)+nxDeliveryInput("الوزن التقريبي بالكغ","nxWeight",false,"number")+
    '</div></div>'+
    '<button class="primary" type="submit">تأكيد الاختيارات وإرسال الطلب</button><div id="nxOrderMessage" class="message"></div></form>';
+  if(customerMembership){
+   const saved={nxSenderName:customerMembership.full_name,nxSenderPhone:customerMembership.phone,nxSenderWilaya:customerMembership.wilaya,nxSenderMunicipality:customerMembership.municipality,nxSenderAddress:customerMembership.address};
+   Object.entries(saved).forEach(([id,value])=>{const field=el(id);if(field){field.value=value||"";field.readOnly=true;field.required=true;field.parentElement?.classList.add("hidden")}});
+   el("nxSenderHeading")?.classList.add("hidden");
+   const note=document.createElement("div");note.className="nx-membership-auto-note";note.textContent="✦ معلوماتك محفوظة — تم تعبئة بيانات المرسل تلقائياً من عضويتك الدائمة.";el("nxDeliveryOrderForm")?.insertBefore(note,el("nxSenderHeading")?.nextSibling||el("nxDeliveryOrderForm").children[2]);
+  }
   let customerCoords=null,purchaseCoords=null,recipientCoords=null;
   const getLocation=(which)=>{const target=which==="customer"?"nxCustomerLocationMsg":which==="purchase"?"nxPurchaseLocationMsg":"nxRecipientLocationMsg";const note=el(target);if(!navigator.geolocation){note.textContent="المتصفح لا يدعم تحديد الموقع؛ اكتب العنوان يدوياً.";return}note.textContent="جارٍ تحديد الموقع...";navigator.geolocation.getCurrentPosition(pos=>{const v={latitude:pos.coords.latitude,longitude:pos.coords.longitude};if(which==="customer")customerCoords=v;else if(which==="purchase")purchaseCoords=v;else recipientCoords=v;note.textContent="تم حفظ الموقع بنجاح."},()=>{note.textContent="تعذر تحديد الموقع. يمكنك إدخال العنوان يدوياً."},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})};
   el("nxGetCustomerLocation").onclick=()=>getLocation("customer");
@@ -5372,6 +5444,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const {data:isPlatformOwner}=await db.rpc("nexora_is_delivery_owner");
   const {data:purchaseInvoices}=isPlatformOwner===true?await db.from("nexora_delivery_purchase_invoices").select("*"):{data:[]};
   body.innerHTML="";
+  await renderCustomerMembershipAdmin(body);
   const {data:aqdiliOwnerCards,error:aqdiliCardsError}=await db.from("nexora_aqdili_owner_cards").select("order_id,customer_id,service_status,owner_received_at,courier_reported_at,delivered_at,updated_at").order("owner_received_at",{ascending:false});
   const aqdiliVault=document.createElement("div");aqdiliVault.className="nx-delivery-card";
   const aqdiliVaultTitle=document.createElement("h3");aqdiliVaultTitle.textContent="🔒 الملفات المخفية لزبائن اقضيلي";aqdiliVault.append(aqdiliVaultTitle);
