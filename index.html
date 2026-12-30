@@ -4616,7 +4616,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   const addPurchaseProduct=(id,emoji,name,unit,place="")=>{
    const existing=selectedProducts.get(id);
    if(existing){selectedProducts.delete(id)}else{selectedProducts.set(id,{id,emoji,name,unit,qty:"1",place})}
-   updateProductSummary();renderPurchaseItems();
+   updateProductSummary();
   };
   const renderPurchaseItems=(items,folderId)=>{
    const target=el("nxPurchaseProductChoices");
