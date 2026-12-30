@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07122f">
+<meta name="description" content="ثبّت تطبيق NEXORA على هاتفك.">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>تثبيت NEXORA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(circle at top,#203c70,#07122f 65%);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff}.card{width:min(100%,460px);padding:30px 24px;border:1px solid #ffffff24;border-radius:26px;background:#ffffff0d;box-shadow:0 20px 70px #0005;text-align:center}.logo{width:88px;height:88px;object-fit:contain;margin-bottom:8px}.brand{font-size:30px;font-weight:900;letter-spacing:2px}.sub{color:#cbd8f1;line-height:1.8;margin:10px 0 24px}.btn{display:block;width:100%;padding:15px 18px;margin:12px 0;border:0;border-radius:14px;background:linear-gradient(100deg,#08bce9,#7655df);color:#fff;text-decoration:none;font-size:16px;font-weight:800;cursor:pointer}.secondary{background:#ffffff14;border:1px solid #ffffff30}.hint{font-size:13px;color:#b9c7e0;line-height:1.8;margin-top:18px}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<main class="card">
+<img class="logo" src="./brand.svg" alt="NEXORA">
+<div class="brand">NEXORA</div>
+<p class="sub">كل ما تحتاجه في مكان واحد<br>ثبّت التطبيق على هاتفك للوصول إليه بسهولة.</p>
+<a id="playBtn" class="btn hidden" href="#" rel="noopener">التثبيت من Google Play</a>
+<button id="installBtn" class="btn" type="button">تثبيت NEXORA على الجهاز</button>
+<a id="webBtn" class="btn secondary" href="./">فتح NEXORA من المتصفح</a>
+<p id="help" class="hint">يمكنك التثبيت من قائمة المتصفح عبر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». على iPhone افتح الرابط في Safari ثم «مشاركة» ← «إضافة إلى الشاشة الرئيسية».</p>
+</main>
+<script>
+/* عند نشر التطبيق في Google Play، ضع رابط المتجر الكامل هنا ليعمل رمز QR نفسه دون تغييره. */
+const GOOGLE_PLAY_URL="";
+const playBtn=document.getElementById("playBtn");
+if(GOOGLE_PLAY_URL){playBtn.href=GOOGLE_PLAY_URL;playBtn.classList.remove("hidden")}
+let deferred=null;
+const installBtn=document.getElementById("installBtn");
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;installBtn.classList.remove("hidden")});
+installBtn.addEventListener("click",async()=>{
+ if(deferred){deferred.prompt();await deferred.userChoice;deferred=null;return}
+ const ua=navigator.userAgent||"";
+ const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const safari=/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+ if(ios&&safari){alert("في Safari: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية» ثم «إضافة».");return}
+ alert("افتح قائمة المتصفح واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية» إذا كان الخيار متاحاً.");
+});
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body>
+</html>
