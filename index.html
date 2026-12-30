@@ -5535,7 +5535,30 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   await renderMerchantAdminSection(body);
   await renderDeliverySettings(body);
   body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><h3>طلبات الانضمام كمندوب ('+(apps||[]).filter(a=>a.status==="pending").length+')</h3><p class="nx-muted">يمكنك مراجعة بيانات المتقدم والتواصل معه هاتفياً قبل اتخاذ قرار القبول أو الرفض.</p></div>');
-  for(const a of apps||[]){if(a.status!=="pending")continue;const card=document.createElement("div");card.className="nx-delivery-card";card.innerHTML='<strong>'+nxDeliveryEsc(a.full_name)+'</strong><p>رقم الهاتف: <a href="tel:'+encodeURIComponent(a.phone)+'">'+nxDeliveryEsc(a.phone)+'</a></p><p>الجنس: '+nxDeliveryEsc(a.gender==="man"?"ذكر":a.gender==="woman"?"أنثى":"غير محدد")+' — العمر: '+nxDeliveryEsc(a.age==null?"غير محدد":String(a.age))+'</p><p>وسيلة النقل: '+nxDeliveryEsc(nxCourierTransportLabel(a.transport_type))+'</p><div class="nx-actions"><button data-approve="'+a.id+'">قبول وتفعيل العضوية</button><button data-reject="'+a.id+'">رفض الطلب</button></div>';const contact=document.createElement("button");contact.type="button";contact.className="secondary";contact.textContent="مراسلة المتقدم باسم NEXORA";contact.style.marginTop="8px";contact.onclick=async()=>{contact.disabled=true;const {data:conversationId,error}=await db.rpc("nexora_owner_open_courier_application_chat",{p_application_id:a.id});if(error){alert("تعذر فتح محادثة المتقدم: "+error.message);contact.disabled=false;return}await showOther("messages");await openNexoraConversation(conversationId,a.full_name)};card.append(contact);body.append(card)}
+  const pendingApps=(apps||[]).filter(a=>a.status==="pending");
+  for(const a of pendingApps){
+   try{
+    const card=document.createElement("div");card.className="nx-delivery-card";
+    const title=document.createElement("strong");title.textContent=a.full_name||"متقدم جديد";card.append(title);
+    const addLine=(label,value)=>{const line=document.createElement("p");line.textContent=label+": "+(value==null||value===""?"غير متوفر":String(value));card.append(line)};
+    const phoneLine=document.createElement("p");phoneLine.textContent="رقم الهاتف: "+(a.phone||"غير متوفر");card.append(phoneLine);
+    addLine("الجنس",a.gender==="man"?"ذكر":a.gender==="woman"?"أنثى":a.gender||"غير محدد");
+    addLine("العمر",a.age);
+    addLine("الولاية والبلدية",[a.wilaya,a.municipality].filter(Boolean).join("، "));
+    addLine("العنوان",a.address);
+    addLine("وسيلة النقل",nxCourierTransportLabel(a.transport_type));
+    addLine("لديه وسيلة نقل",a.has_transport===true?"نعم":a.has_transport===false?"لا":"غير محدد");
+    addLine("الخبرة",a.experience);addLine("التوفر",a.availability);addLine("ملاحظات",a.notes);
+    if(a.photo_url){const photo=document.createElement("a");photo.href=a.photo_url;photo.target="_blank";photo.rel="noopener noreferrer";photo.textContent="عرض صورة المتقدم";card.append(photo)}
+    if(a.transport_photo_url){const photo=document.createElement("a");photo.href=a.transport_photo_url;photo.target="_blank";photo.rel="noopener noreferrer";photo.textContent="عرض صورة وسيلة النقل";card.append(photo)}
+    const actions=document.createElement("div");actions.className="nx-actions";
+    const approve=document.createElement("button");approve.textContent="قبول وتفعيل العضوية";approve.dataset.approve=a.id;
+    const reject=document.createElement("button");reject.textContent="رفض الطلب";reject.dataset.reject=a.id;
+    actions.append(approve,reject);card.append(actions);
+    const contact=document.createElement("button");contact.type="button";contact.className="secondary";contact.textContent="مراسلة المتقدم باسم NEXORA";contact.style.marginTop="8px";contact.onclick=async()=>{contact.disabled=true;const {data:conversationId,error}=await db.rpc("nexora_owner_open_courier_application_chat",{p_application_id:a.id});if(error){alert("تعذر فتح محادثة المتقدم: "+error.message);contact.disabled=false;return}await showOther("messages");await openNexoraConversation(conversationId,a.full_name)};card.append(contact);
+    body.append(card);
+   }catch(renderError){const note=document.createElement("p");note.className="nx-muted";note.textContent="تعذر عرض بطاقة أحد المتقدمين: "+String(renderError?.message||renderError);body.append(note)}
+  }
   body.querySelectorAll("[data-approve]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {data,error}=await db.rpc("nexora_owner_review_courier_application",{p_application_id:b.dataset.approve,p_decision:"approved"});if(error){alert("تعذر تفعيل المندوب: "+error.message);b.disabled=false;return}renderAdminPanel()});
   body.querySelectorAll("[data-reject]").forEach(b=>b.onclick=async()=>{b.disabled=true;const {data,error}=await db.rpc("nexora_owner_review_courier_application",{p_application_id:b.dataset.reject,p_decision:"rejected"});if(error){alert("تعذر رفض الطلب: "+error.message);b.disabled=false}else renderAdminPanel()});
   body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><h3>المندوبون ('+(couriers||[]).length+')</h3></div>');
