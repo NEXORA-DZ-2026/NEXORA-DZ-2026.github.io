@@ -4607,16 +4607,18 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   ];
   const unitNames={kg:"كغ",liter:"لتر",piece:"حبة / قطعة",portion:"وجبة",bottle:"قارورة",pack:"علبة / كيس",set:"طقم"};
   const selectedProducts=new Map();let activePurchaseFolder=null;const purchaseFolderStack=[];
+  const nxMoney=n=>Number.isFinite(Number(n))&&Number(n)>0?Number(n).toLocaleString("en-US",{maximumFractionDigits:2}):"";
   const updateProductSummary=()=>{
    const rows=[...selectedProducts.values()];
-   el("nxItem").value=rows.map(x=>x.emoji+" "+x.name+" — "+x.qty+" "+unitNames[x.unit]+(x.place?" — المحل: "+x.place:"")).join("، ");
-   el("nxPurchaseQuantity").value=rows.map(x=>x.name+": "+x.qty+" "+unitNames[x.unit]).join("، ");
+   const describe=x=>{const rate=Number(x.unitPrice),qty=Number(x.qty),budget=Number(x.budget);const cost=budget>0?budget:(rate>0&&qty>0?rate*qty:0);return x.emoji+" "+x.name+" — "+x.qty+" "+unitNames[x.unit]+(rate>0?" — سعر الوحدة: "+nxMoney(rate)+" دج":"")+(cost>0?" — مبلغ الشراء: "+nxMoney(cost)+" دج":"")+(x.place?" — المحل: "+x.place:"")};
+   el("nxItem").value=rows.map(describe).join("، ");
+   el("nxPurchaseQuantity").value=rows.map(x=>x.name+": "+x.qty+" "+unitNames[x.unit]+(Number(x.unitPrice)>0?"؛ سعر الوحدة "+nxMoney(x.unitPrice)+" دج":"")+(Number(x.budget)>0?"؛ الميزانية "+nxMoney(x.budget)+" دج":"")).join(" | ");
    const target=el("nxSelectedProducts");
-   target.innerHTML=rows.length?rows.map(x=>'<div class="nx-row" style="gap:8px;align-items:center;margin:7px 0"><span>'+x.emoji+' '+nxDeliveryEsc(x.name)+(x.place?' — '+nxDeliveryEsc(x.place):'')+'</span><input aria-label="الكمية أو الوزن" type="number" min="0.1" step="0.1" value="'+x.qty+'" data-product-qty="'+x.id+'" class="field" style="max-width:110px;margin:0"><small>'+unitNames[x.unit]+'</small><button type="button" data-remove-product="'+x.id+'">حذف</button></div>').join(""):"لم تختر منتجات بعد.";
+   target.innerHTML=rows.length?rows.map(x=>'<div class="nx-delivery-card" style="margin:8px 0;padding:10px"><div style="font-weight:700;margin-bottom:7px">'+x.emoji+' '+nxDeliveryEsc(x.name)+(x.place?' — '+nxDeliveryEsc(x.place):'')+'</div><div class="nx-delivery-grid"><div><label>الكمية / الوزن</label><input aria-label="الكمية أو الوزن" type="number" min="0.01" step="0.01" value="'+nxDeliveryEsc(x.qty)+'" data-product-qty="'+x.id+'" class="field"></div><div><label>سعر الوحدة (دج لكل '+unitNames[x.unit]+')</label><input aria-label="سعر الوحدة بالدينار" type="number" min="0" step="0.01" value="'+nxDeliveryEsc(x.unitPrice||"")+'" data-product-rate="'+x.id+'" class="field" placeholder="مثلاً 10"></div><div><label>أو مبلغ الشراء (دج)</label><input aria-label="مبلغ الشراء بالدينار" type="number" min="0" step="0.01" value="'+nxDeliveryEsc(x.budget||"")+'" data-product-budget="'+x.id+'" class="field" placeholder="مثلاً 4"></div></div><small class="nx-muted">أدخل الكمية مباشرة، أو أدخل سعر الوحدة ثم مبلغ الشراء ليحسب النظام الكمية تلقائياً.</small> <button type="button" data-remove-product="'+x.id+'">حذف المنتج</button></div>').join(""):"لم تختر منتجات بعد.";
   };
   const addPurchaseProduct=(id,emoji,name,unit,place="")=>{
    const existing=selectedProducts.get(id);
-   if(existing){selectedProducts.delete(id)}else{selectedProducts.set(id,{id,emoji,name,unit,qty:"1",place})}
+   if(existing){selectedProducts.delete(id)}else{selectedProducts.set(id,{id,emoji,name,unit,qty:"1",unitPrice:"",budget:"",place})}
    updateProductSummary();
   };
   const renderPurchaseItems=(items,folderId)=>{
@@ -4655,10 +4657,17 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const name=el("nxCustomProductName").value.trim(),qty=Number(el("nxCustomProductQty").value),unit=el("nxCustomProductUnit").value,note=el("nxCustomProductMessage");
    if(!name){note.textContent="اكتب اسم الغرض أولاً.";return}if(!Number.isFinite(qty)||qty<=0){note.textContent="أدخل كمية صحيحة.";return}
    const folder=el("nxPurchaseTextEntry").dataset.folderId||"other",id="custom_"+folder+"_"+Date.now();
-   selectedProducts.set(id,{id,emoji:folder==="pharmacy"?"💊":folder==="clothing"?"👕":"🛍️",name,unit,qty:String(qty)});el("nxCustomProductName").value="";el("nxCustomProductQty").value="1";note.textContent="تمت إضافة الغرض إلى الاستمارة.";updateProductSummary();
+   selectedProducts.set(id,{id,emoji:folder==="pharmacy"?"💊":folder==="clothing"?"👕":"🛍️",name,unit,qty:String(qty),unitPrice:"",budget:""});el("nxCustomProductName").value="";el("nxCustomProductQty").value="1";note.textContent="تمت إضافة الغرض إلى الاستمارة.";updateProductSummary();
   });
   el("nxPurchaseTextEntry").querySelector("#nxCustomProductUnit").value="piece";
-  el("nxSelectedProducts").addEventListener("change",ev=>{const id=ev.target.dataset.productQty;if(!id)return;const item=selectedProducts.get(id),n=Number(ev.target.value);if(!Number.isFinite(n)||n<=0){ev.target.value=item.qty;return}item.qty=String(n);updateProductSummary()});
+  el("nxSelectedProducts").addEventListener("change",ev=>{
+   const id=ev.target.dataset.productQty||ev.target.dataset.productRate||ev.target.dataset.productBudget;if(!id)return;
+   const item=selectedProducts.get(id);if(!item)return;
+   if(ev.target.dataset.productQty){const n=Number(ev.target.value);if(!Number.isFinite(n)||n<=0){updateProductSummary();return}item.qty=String(n);item.budget="";}
+   if(ev.target.dataset.productRate){const n=Number(ev.target.value);if(!Number.isFinite(n)||n<0){updateProductSummary();return}item.unitPrice=n?String(n):"";if(Number(item.budget)>0&&n>0)item.qty=String(Number((Number(item.budget)/n).toFixed(3)));else if(!n)item.budget="";}
+   if(ev.target.dataset.productBudget){const n=Number(ev.target.value),rate=Number(item.unitPrice);if(!Number.isFinite(n)||n<0||n>0&&rate<=0){updateProductSummary();if(n>0&&!rate)el("nxOrderMessage").textContent="أدخل سعر الوحدة أولاً حتى نحسب الكمية من مبلغ الشراء.";return}item.budget=n?String(n):"";if(n>0&&rate>0)item.qty=String(Number((n/rate).toFixed(3)));}
+   updateProductSummary();
+  });
   el("nxSelectedProducts").addEventListener("click",ev=>{const b=ev.target.closest("[data-remove-product]");if(!b)return;selectedProducts.delete(b.dataset.removeProduct);updateProductSummary();renderPurchaseItems(activePurchaseFolder?.items,activePurchaseFolder?.id)});
   renderPurchaseFolders();
   const toggleSpecificPurchasePlace=()=>{};
@@ -4683,6 +4692,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     if(freshCustomerLocation){customerCoords=freshCustomerLocation;el("nxCustomerLocationMsg").textContent="تم تحديث موقعك تلقائياً وإرفاقه بالاستمارة."}else{el("nxCustomerLocationMsg").textContent="لم نتمكن من تحديث الموقع؛ يمكنك السماح بإذن الموقع والمحاولة مجدداً."}
     const service=el("nxService").value,isPurchase=service==="purchase";
     if(isPurchase&&!selectedProducts.size)throw new Error("اختر منتجاً واحداً على الأقل من الأقسام.");
+    if(isPurchase){for(const item of selectedProducts.values()){if(Number(item.budget)>0&&!(Number(item.unitPrice)>0))throw new Error("أدخل سعر الوحدة لكل منتج تريد تحديد مبلغ شرائه.");if(!(Number(item.qty)>0))throw new Error("تحقق من كمية كل منتج قبل الإرسال.");}}
         const parcelFile=el("nxParcelPhoto").files?.[0];
     if(parcelFile&&(!["image/jpeg","image/png","image/webp"].includes(parcelFile.type)||parcelFile.size>5*1024*1024))throw new Error("الصورة يجب أن تكون JPG أو PNG أو WEBP وألا تتجاوز 5MB");
     const {data:order,error}=await db.from("nexora_delivery_orders").insert({customer_id:currentUser.id,service_type:service,status:"new",payment_method:el("nxPaymentMethod").value}).select("id").single();
