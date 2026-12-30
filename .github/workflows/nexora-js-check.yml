@@ -232,5 +232,3 @@ jobs:
               raise SystemExit("Linked-page regression checks failed: " + ", ".join(failed))
           print(f"Passed {len(checks)} linked-page regression checks.")
           PY
-
-          PY
