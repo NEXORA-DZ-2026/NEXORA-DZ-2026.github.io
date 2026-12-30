@@ -4929,7 +4929,8 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const evs=(events||[]).filter(x=>x.order_id===o.id);
     const invoice=(invoices||[]).find(x=>x.order_id===o.id&&x.status==="final");
     const trackingAcknowledged=(chatMessages||[]).some(m=>m.order_id===o.id&&m.sender_role==="staff"&&String(m.message||"").includes("كود التتبع الخاص بك:"));
-    const showTracking=o.service_type==="purchase"||trackingAcknowledged;
+    const showImmediateTracking=o.service_type==="purchase"||trackingAcknowledged;
+    const showTracking=showImmediateTracking;
     const code=o.tracking_code||nxDeliveryCode(o.id);
     const card=document.createElement("div");card.className="nx-delivery-card nx-order-card";card.style.padding="11px";card.style.marginBottom="9px";
     const expand=document.createElement("details");expand.className="nx-order-expand";
