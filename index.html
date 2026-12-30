@@ -6519,6 +6519,26 @@ window.nexoraRefreshHome=async function(){
 html,body{overscroll-behavior-y:contain!important;-webkit-overflow-scrolling:touch}
 #app{overscroll-behavior-y:contain!important}
 #homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage,#otherPage{overscroll-behavior-y:contain!important}
+/* Restore reliable native vertical touch scrolling across all NEXORA feeds and sections. */
+html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage,#otherPage,#otherContent{
+ touch-action:pan-y pinch-zoom!important;
+}
+html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage,#otherPage,#otherContent{
+ -webkit-overflow-scrolling:touch;
+}
+.nx-reels-viewer,.nx-reels-viewer>div{
+ touch-action:pan-y pinch-zoom!important;
+ -webkit-overflow-scrolling:touch!important;
+}
+.nx-reels-viewer>div{
+ scroll-snap-type:y mandatory!important;
+ overscroll-behavior-y:contain!important;
+}
+.nx-reels-viewer>div>article{
+ scroll-snap-align:start!important;
+ scroll-snap-stop:always!important;
+}
+
 
 
 /* NEXORA unified section-cover system: shared navy / electric-blue / violet identity */
