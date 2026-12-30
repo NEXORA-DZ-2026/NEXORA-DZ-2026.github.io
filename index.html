@@ -7624,7 +7624,10 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   function paint(){
    if(!owner()||!body.isConnected)return;
    nav.innerHTML="";
-   tabs.forEach(([id,label])=>{const b=button(label,async()=>{active=id;if(id==="applications"){body.textContent="جارٍ تحديث طلبات الانضمام...";const fresh=await db.from("nexora_delivery_applications").select("*").order("created_at",{ascending:false}).limit(150);if(cache){cache.applications=fresh.data||[];cache.errors.applications=fresh.error}}paint()},active===id?"primary":"secondary");nav.append(b)});
+   tabs.forEach(([id,label])=>{const b=button(label,async()=>{active=id;
+    if(id==="applications"){body.textContent="جارٍ تحديث طلبات الانضمام...";const fresh=await db.from("nexora_delivery_applications").select("*").order("created_at",{ascending:false}).limit(150);if(cache){cache.applications=fresh.data||[];cache.errors.applications=fresh.error}}
+    if(id==="couriers"){body.textContent="جارٍ تحديث قائمة المندوبين...";const fresh=await db.from("nexora_delivery_couriers").select("id,application_id,user_id,full_name,phone,gender,wilaya,municipality,transport_type,status,is_online,created_at").order("created_at",{ascending:false}).limit(250);if(cache){cache.couriers=fresh.data||[];cache.errors.couriers=fresh.error}}
+    paint()},active===id?"primary":"secondary");nav.append(b)});
    body.innerHTML="";
    const rows=cache?.[active]||[],err=cache?.errors?.[active];
    if(err){body.textContent="تعذر تحميل القسم: "+err.message;return}
