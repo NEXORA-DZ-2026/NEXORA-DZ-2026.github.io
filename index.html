@@ -6299,6 +6299,16 @@ window.nexoraRefreshHome=async function(){
        await window.nexoraRefreshHome();
        requestAnimationFrame(()=>window.scrollTo({top:0,left:0,behavior:"instant"}));
      }
+     else if(pageToRestore==="videos"){
+       // Refresh the video section from its newest item instead of retaining
+       // the previous card/scroll position.
+       document.querySelectorAll("#otherContent video, .nx-reels-section video").forEach(media=>{try{media.pause();media.currentTime=0;}catch(e){}});
+       window.scrollTo({top:0,left:0,behavior:"instant"});
+       const box=el("otherContent");
+       if(box){box.scrollTop=0;box.dataset.nxVideosReady="";}
+       await showOther("videos");
+       requestAnimationFrame(()=>{window.scrollTo({top:0,left:0,behavior:"instant"});const refreshed=el("otherContent");if(refreshed)refreshed.scrollTop=0;});
+     }
      else if(pageToRestore==="profile")await Promise.allSettled([loadProfile(),loadStats(),loadProfilePosts(),loadProfileFriends()]);
      else if(pageToRestore==="privacy")await loadProfile();
      else if(pageToRestore==="settings")await Promise.allSettled([loadProfileVisibilitySettings(),renderOwnerUserStats()]);
