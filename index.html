@@ -7379,6 +7379,47 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 })();
 </script>
 
+
+<style id="nx-delivery-light-form-contrast">
+/* Clear, readable delivery folder forms in light mode. */
+body:not(.dark) .nx-delivery .nx-delivery-card:not(.nx-delivery-head){
+  background:#ffffff!important;color:#172033!important;border-color:#d7deea!important;
+}
+body:not(.dark) .nx-delivery .nx-delivery-card h3,
+body:not(.dark) .nx-delivery .nx-delivery-card h4,
+body:not(.dark) .nx-delivery .nx-delivery-card label,
+body:not(.dark) .nx-delivery .nx-delivery-card strong{
+  color:#172033!important;opacity:1!important;
+}
+body:not(.dark) .nx-delivery .nx-delivery-card .nx-muted,
+body:not(.dark) .nx-delivery .nx-delivery-card small{
+  color:#596579!important;opacity:1!important;
+}
+body:not(.dark) .nx-delivery .nx-delivery-card .field{
+  background:#ffffff!important;color:#172033!important;
+  border:1.5px solid #8995a8!important;opacity:1!important;
+}
+body:not(.dark) .nx-delivery .nx-delivery-card .field::placeholder{
+  color:#7b8798!important;opacity:1!important;
+}
+body:not(.dark) .nx-delivery .nx-delivery-card .field:focus{
+  border-color:#6840c8!important;box-shadow:0 0 0 3px #6840c81c!important;
+}
+body.dark .nx-delivery .nx-delivery-card:not(.nx-delivery-head){
+  background:var(--card)!important;color:var(--text)!important;border-color:var(--line)!important;
+}
+body.dark .nx-delivery .nx-delivery-card h3,
+body.dark .nx-delivery .nx-delivery-card h4,
+body.dark .nx-delivery .nx-delivery-card label,
+body.dark .nx-delivery .nx-delivery-card strong{color:var(--text)!important;opacity:1!important}
+body.dark .nx-delivery .nx-delivery-card .nx-muted,
+body.dark .nx-delivery .nx-delivery-card small{color:var(--muted)!important;opacity:1!important}
+body.dark .nx-delivery .nx-delivery-card .field{
+  background:var(--card)!important;color:var(--text)!important;border:1.5px solid #697386!important;
+}
+body.dark .nx-delivery .nx-delivery-card .field::placeholder{color:#aeb7c5!important;opacity:1!important}
+</style>
+
 </body>
 </html>
 
