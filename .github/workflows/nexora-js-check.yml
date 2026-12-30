@@ -124,7 +124,7 @@ jobs:
               "purchase tracking code is issued and shown immediately": '.select("id,tracking_code").single()' in order_form and 'showImmediateTracking=o.service_type==="purchase"||trackingAcknowledged' in customer_orders,
               "customer order insert does not fetch tracking code": '.select("id").single()' in order_form,
               "customer card does not expose courier cash action": "nexora_courier_report_cash_collection" not in customer_orders,
-              "courier details wait for accepted assignment": 'visibleAssignments.filter(a=>a.status!=="assigned"' in courier_panel,
+              "courier gets safe preview before accepting assignment": 'const acceptedOrderIds=visibleAssignments.filter(a=>!["cancelled","reassigned","declined"].includes(a.status))' in courier_panel and "معاينة المهمة قبل القبول" in courier_panel,
               "declined courier assignments are hidden": '["cancelled","reassigned","declined"].includes(a.status)' in courier_panel,
               "owner can control courier name visibility": "nexora_owner_set_courier_name_access" in source,
               "owner can control courier history visibility": "nexora_owner_set_courier_history_access" in source,
