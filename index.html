@@ -6322,7 +6322,7 @@ window.nexoraRefreshHome=async function(){
   return refreshCurrentPage();
  };
  document.addEventListener("click",event=>{
-  const home=event.target?.closest?.(".nx-bottom-home,[data-page='home'],button[onclick*="showPage('home'"]");
+  const home=event.target?.closest?.(".nx-bottom-home,[data-page='home']");
   if(!home)return;
   event.preventDefault();event.stopImmediatePropagation();
   window.nexoraHomeTap(event);
