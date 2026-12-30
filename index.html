@@ -1468,6 +1468,20 @@ window.addEventListener("unhandledrejection",function(e){const r=e.reason;window
 const SUPABASE_URL="https://axobukkkzamsejlemzhn.supabase.co";
 const SUPABASE_KEY="sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS";
 var db=window.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"nexora-auth-login"}});
+window.nexoraReportInstalledApp=async function(){
+ try{
+  if(!window.db?.rpc)return;
+  let installId=localStorage.getItem("nx-install-id-v1");
+  if(!installId){
+   installId=window.crypto?.randomUUID?window.crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16)});
+   localStorage.setItem("nx-install-id-v1",installId);
+  }
+  const ua=navigator.userAgent||"";
+  const platform=/android/i.test(ua)?"android":/iphone|ipad|ipod/i.test(ua)?"ios":"web";
+  const {error}=await window.db.rpc("nexora_record_app_install",{p_install_id:installId,p_platform:platform});
+  if(error)console.warn("NEXORA install analytics:",error.message);
+ }catch(error){console.warn("NEXORA install analytics unavailable:",error)}
+};
 window.nexoraActiveAuthStorageKey="nexora-auth-login";
 window.nexoraCreateAccountAuthClient=function(userId){if(!userId||!window.supabase?.createClient)throw new Error("تعذر إنشاء جلسة الحساب المحفوظ.");return window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:"nexora-auth-account-"+String(userId)}})};
 window.nexoraResetToLoginAuthClient=function(){if(window.nexoraActiveAuthStorageKey==="nexora-auth-login"&&window.db)return window.db;db=window.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"nexora-auth-login"}});window.nexoraActiveAuthStorageKey="nexora-auth-login";return db};
@@ -6163,7 +6177,8 @@ if(nxLandingInstallBtn){
  });
 }
 window.addEventListener("load",()=>{const standalone=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(installAppBtn&&!standalone&&!deferredInstallPrompt)installAppBtn.classList.remove("hidden")});
-window.addEventListener("appinstalled",()=>{try{localStorage.setItem("nx-installed-v1","1")}catch(_){}window.__NEXORA_STANDALONE__=true;document.documentElement.classList.remove("nx-install-gate");if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null;const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم تثبيت NEXORA. افتح أيقونة التطبيق من شاشة هاتفك لتسجيل الدخول أو إنشاء حساب.";});
+window.addEventListener("appinstalled",()=>{try{localStorage.setItem("nx-installed-v1","1")}catch(_){}window.__NEXORA_STANDALONE__=true;document.documentElement.classList.remove("nx-install-gate");if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null;window.nexoraReportInstalledApp?.();const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم تثبيت NEXORA. افتح أيقونة التطبيق من شاشة هاتفك لتسجيل الدخول أو إنشاء حساب.";});
+window.addEventListener("load",()=>{if(window.__NEXORA_STANDALONE__||navigator.standalone===true)window.nexoraReportInstalledApp?.()});
 if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>{window.dispatchEvent(new CustomEvent("nexora:serviceworker-updated"))});window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{const checkForUpdate=()=>registration.update().catch(()=>{});checkForUpdate();window.addEventListener("focus",checkForUpdate);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdate()});window.setInterval(checkForUpdate,60*60*1000)}).catch(error=>console.warn("NEXORA offline support unavailable:",error))})}
 function nexoraUpdateNetworkStatus(state){
  const bar=document.getElementById("nxNetworkStatus");if(!bar)return;
@@ -7177,9 +7192,9 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 
  async function ownerCount(table){
   try{
-   if(table==="__auth_users__"){
+   if(table==="__auth_users__"||table==="__install_count__"){
     const r=await db.rpc("nexora_owner_private_summary");if(r.error)throw r.error;
-    return {value:Number(r.data?.total_accounts||0),error:null};
+    return {value:Number(table==="__install_count__"?(r.data?.total_installs||0):(r.data?.total_accounts||0)),error:null};
    }
    const r=await db.from(table).select("id",{count:"exact",head:true});if(r.error)throw r.error;return {value:Number(r.count||0),error:null}
   }catch(e){return {value:null,error:e.message||String(e)}}
@@ -7187,7 +7202,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  async function renderOwnerDashboard(panel){
   if(!owner())return;panel.innerHTML='<h3>📊 مؤشرات NEXORA</h3><p class="nx-owner-note">بيانات تُحمّل مباشرة من قاعدة البيانات. قد تختلف النتائج حسب صلاحيات القراءة وسياسات قاعدة البيانات.</p><div class="nx-owner-grid" id="nxOwnerMetrics"><div class="nx-owner-inner">جارٍ جمع الإحصائيات...</div></div><div class="nx-owner-inner" id="nxOwnerCountries" style="margin-top:12px">جارٍ تحميل توزيع الأعضاء حسب الدولة...</div><button type="button" class="primary" id="nxOwnerRefresh" style="margin-top:12px">↻ تحديث المؤشرات</button>';
   const grid=el("nxOwnerMetrics"),countries=el("nxOwnerCountries");
-  const definitions=[["الحسابات المسجلة","__auth_users__","👤"],["ملفات الأعضاء","profiles","👥"],["المنشورات","posts","📰"],["الصفحات","nexora_pages","📄"],["طلبات الصداقة","friend_requests","🤝"],["طلبات التوصيل","nexora_delivery_orders","🛵"],["طلبات التاكسي","nexora_taxi_requests","🚕"],["طلبات المتاجر","nexora_marketplace_orders","🏬"],["الحملات الإعلانية","nexora_ad_campaigns","📢"]];
+  const definitions=[["الحسابات المسجلة","__auth_users__","👤"],["مرات تثبيت التطبيق","__install_count__","📲"],["ملفات الأعضاء","profiles","👥"],["المنشورات","posts","📰"],["الصفحات","nexora_pages","📄"],["طلبات الصداقة","friend_requests","🤝"],["طلبات التوصيل","nexora_delivery_orders","🛵"],["طلبات التاكسي","nexora_taxi_requests","🚕"],["طلبات المتاجر","nexora_marketplace_orders","🏬"],["الحملات الإعلانية","nexora_ad_campaigns","📢"]];
   const results=await Promise.all(definitions.map(x=>ownerCount(x[1])));
   if(!owner()||!grid.isConnected)return;grid.innerHTML="";
   definitions.forEach((d,i)=>{const card=document.createElement("div");card.className="nx-owner-inner";const icon=document.createElement("div");icon.style.fontSize="22px";icon.textContent=d[2];const value=document.createElement("strong");value.style.display="block";value.style.fontSize="23px";value.textContent=results[i].value===null?"—":Number(results[i].value).toLocaleString("ar-DZ");const label=document.createElement("small");label.textContent=d[0];const note=document.createElement("div");note.className="nx-owner-note";note.textContent=results[i].error?"تعذر جلب العدد: "+results[i].error:"عدد السجلات";card.append(icon,value,label,note);grid.append(card)});
