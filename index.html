@@ -6831,53 +6831,69 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
 
 
 <script>
-/* Unread counters for the NEXORA header and main navigation. */
+/* NEXORA section unread counters: update the visible badge already present in each icon. */
 (function(){
-  if(window.__nexoraNavBadgesInstalled)return;
-  window.__nexoraNavBadgesInstalled=true;
-  const badgeTargets=[
-    ['.nav button[data-page="notifications"]',"notifications"],
-    ['.nav button[data-page="taxi"]',"taxi"],
-    ['.nav button[data-page="friends"]',"friends"],
-    ['.nav button[data-page="messages"]',"messages"],
-    ['.nav button[data-page="jobs"]',"jobs"],
-    ['.nav button[data-page="delivery"]',"delivery"]
-  ];
-  function setBadge(selector,count){
-    const button=document.querySelector(selector);if(!button)return;
-    let badge=button.querySelector(".nx-nav-badge");
-    if(!count){if(badge)badge.remove();return}
-    if(!badge){badge=document.createElement("span");badge.className="nx-nav-badge";badge.setAttribute("aria-hidden","true");button.append(badge)}
-    badge.textContent=count>99?"99+":String(count);
-    badge.style.cssText="position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:12px;background:#e53935;color:#fff;font:700 10px/17px Arial,sans-serif;text-align:center;box-shadow:0 1px 3px #0004;z-index:5;pointer-events:none";
-    button.style.position="relative";
-  }
-  window.refreshNexoraNavBadges=async function(){
-    if(typeof currentUser==="undefined"||!currentUser||typeof db==="undefined"||!db)return;
-    try{
-      const [notifsResult,friendResult]=await Promise.all([
-        db.from("notifications").select("type").eq("user_id",currentUser.id).eq("is_read",false).limit(1000),
-        db.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",window.currentUser.id).eq("status","pending")
-      ]);
-      const unread=notifsResult.data||[];
-      const countFor=fn=>unread.filter(n=>fn(String(n.type||"").toLowerCase())).length;
-      const counts={
-        notifications:unread.length,
-        friends:(friendResult.count||0)+countFor(t=>t.includes("friend")),
-        messages:countFor(t=>t.includes("message")||t.includes("chat")),
-        jobs:countFor(t=>t.startsWith("jobs_")),
-        delivery:countFor(t=>t.startsWith("delivery_")),
-        taxi:countFor(t=>t.startsWith("taxi_"))
-      };
-      for(const [selector,key] of badgeTargets)setBadge(selector,counts[key]||0);
-    }catch(error){console.warn("NEXORA unread counters:",error)}
+ if(window.__nexoraNavBadgesV2)return;window.__nexoraNavBadgesV2=true;
+ const sectionKeys=["notifications","taxi","delivery","jobs","messages","videos","friends"];
+ let channel=null,lastUserId=null,refreshing=false;
+ function paint(key,count){
+  const badge=document.querySelector('.nx-section-badge[data-section-badge="'+key+'"]');
+  if(!badge)return;
+  const n=Math.max(0,Number(count)||0);
+  badge.textContent=n>99?"99+":String(n);
+  badge.hidden=n===0;
+  badge.setAttribute("aria-label",n+" إشعارات غير مقروءة");
+ }
+ function classify(type){
+  const t=String(type||"").toLowerCase();
+  return {
+   notifications:true,
+   delivery:t.startsWith("delivery_")||t.includes("courier")||t.includes("parcel")||t.includes("aqdili"),
+   taxi:t.startsWith("taxi_"),
+   jobs:t.startsWith("jobs_"),
+   messages:t.includes("message")||t.includes("chat"),
+   videos:t.startsWith("video_")||t.startsWith("reel_"),
+   friends:t.includes("friend")
   };
-  window.addEventListener("focus",()=>window.refreshNexoraNavBadges());
-  document.addEventListener("visibilitychange",()=>{if(!document.hidden)window.refreshNexoraNavBadges()});
-  setTimeout(()=>window.refreshNexoraNavBadges(),1500);
-  setInterval(()=>window.refreshNexoraNavBadges(),30000);
-})();
-</script>
+ }
+ window.refreshNexoraNavBadges=async function(){
+  const uid=window.currentUser?.id;
+  if(!uid||!window.db||refreshing)return;
+  refreshing=true;
+  try{
+   const [nr,fr]=await Promise.all([
+    db.from("notifications").select("type").eq("user_id",uid).eq("is_read",false).limit(2000),
+    db.from("friend_requests").select("id",{count:"exact",head:true}).eq("receiver_id",uid).eq("status","pending")
+   ]);
+   if(nr.error)throw nr.error;
+   if(window.currentUser?.id!==uid)return;
+   const rows=nr.data||[],counts={};
+   for(const key of sectionKeys)counts[key]=rows.filter(n=>classify(n.type)[key]).length;
+   if(!fr.error)counts.friends+=Number(fr.count||0);
+   for(const key of sectionKeys)paint(key,counts[key]||0);
+  }catch(error){console.warn("NEXORA section unread counters:",error)}
+  finally{refreshing=false}
+ };
+ function subscribe(uid){
+  if(channel){try{db.removeChannel(channel)}catch(_){}channel=null}
+  if(!uid||!window.db?.channel)return;
+  try{
+   channel=db.channel("nexora-notifications-"+uid)
+    .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+uid},()=>window.refreshNexoraNavBadges())
+    .subscribe();
+  }catch(e){console.debug("NEXORA notification realtime unavailable:",e)}
+ }
+ function onAuth(){
+  const uid=window.currentUser?.id||null;
+  if(uid!==lastUserId){lastUserId=uid;subscribe(uid);if(!uid)sectionKeys.forEach(k=>paint(k,0))}
+  if(uid)window.refreshNexoraNavBadges();
+ }
+ if(window.db?.auth?.onAuthStateChange)window.db.auth.onAuthStateChange(()=>setTimeout(onAuth,0));
+ window.addEventListener("focus",onAuth);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)onAuth()});
+ setTimeout(onAuth,1000);
+ setInterval(()=>{if(!document.hidden)onAuth()},15000);
+})();</script>
 <script>
 /* Tiny unread-content counter attached to the Home icon. */
 (function(){
