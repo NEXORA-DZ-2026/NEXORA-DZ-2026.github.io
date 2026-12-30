@@ -1299,6 +1299,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
     <div class="nl-stage" id="nlStage"><div class="nl-tile"><div class="nl-avatar">N</div></div></div>
     <div class="nl-toolbar">
      <button id="nlCamera" class="secondary">📷 إظهار الكاميرا</button>
+     <button id="nlFlipCamera" class="secondary" title="قلب الكاميرا" aria-label="قلب الكاميرا">🔄</button>
      <button id="nlMic" class="secondary">🎙️ إيقاف الصوت</button>
      <button id="nlHeart" class="secondary">❤️ إرسال قلب</button>
      <button id="nlPause" class="danger">⏹ إيقاف البث</button><button id="nlInviteToggle" class="secondary">👥 دعوة ضيف</button>
@@ -5252,7 +5253,7 @@ let storyViewerMuted=false,postViewerMuted=false;let storyCaptionPosition={x:50,
 let storyOverlayItems=[],storySelectedOverlay=null,storyMediaTransform={scale:1,x:0,y:0},storyAudioUrl=null,storyAudioTitle="";
 
 /* NEXORA live streaming client. Camera is OFF by default for privacy. */
-let nexoraLiveRoom=null,nexoraLiveSessionId=null,nexoraLiveIsHost=false,nexoraLiveClient=null,nexoraLiveChannel=null,nexoraLiveInviteChannel=null,nexoraLiveLocalCamera=false,nexoraLiveLocalMic=true,nexoraLiveCanPublish=false,nexoraLiveMusicAudio=null,nexoraLiveMusicTrack=null,nexoraLivePaused=false,nexoraLivePauseHandling=false,nexoraLiveHostMuted=false,nexoraLiveLocalMutedUsers=new Set(),nexoraLiveRoleChangeHandling=false;
+let nexoraLiveRoom=null,nexoraLiveSessionId=null,nexoraLiveIsHost=false,nexoraLiveClient=null,nexoraLiveChannel=null,nexoraLiveInviteChannel=null,nexoraLiveLocalCamera=false,nexoraLiveCameraFacing="user",nexoraLiveLocalMic=true,nexoraLiveCanPublish=false,nexoraLiveMusicAudio=null,nexoraLiveMusicTrack=null,nexoraLivePaused=false,nexoraLivePauseHandling=false,nexoraLiveHostMuted=false,nexoraLiveLocalMutedUsers=new Set(),nexoraLiveRoleChangeHandling=false;
 async function nexoraLiveToken(sessionId){
  const {data,error}=await db.functions.invoke("nexora-live-token",{body:{session_id:sessionId}});
  if(error)throw new Error(error.message||"تعذر الاتصال بخدمة البث");
@@ -5451,7 +5452,7 @@ async function nexoraLiveToggleCamera(){
  if(next&&(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)){alert("المتصفح لا يتيح الوصول إلى الكاميرا. افتح NEXORA عبر Chrome وحدّثه.");return}
  el("nlCamera").disabled=true;
  try{
-  await nexoraLiveRoom.localParticipant.setCameraEnabled(next,next?{facingMode:"user"}:undefined);
+  await nexoraLiveRoom.localParticipant.setCameraEnabled(next,next?{facingMode:nexoraLiveCameraFacing}:undefined);
   nexoraLiveLocalCamera=next;
   el("nlCamera").textContent=next?"🙈 إغلاق الكاميرا":"📷 تشغيل الكاميرا";
   el("nlStatus").textContent=next?"الكاميرا تعمل · يمكنك إبقاء الميكروفون مستقلاً":"الكاميرا مغلقة — صوتك مستمر";
@@ -5462,6 +5463,21 @@ async function nexoraLiveToggleCamera(){
   el("nlStatus").textContent="تعذّر تشغيل الكاميرا";
   alert("لم يتم تشغيل الكاميرا: "+msg+"\nتأكد من السماح للمتصفح باستخدام الكاميرا، وأنها غير مستخدمة في تطبيق آخر.");
  }finally{el("nlCamera").disabled=false}
+}
+async function nexoraLiveFlipCamera(){
+ if(!nexoraLiveRoom||!nexoraLiveCanPublish)return;
+ if(!nexoraLiveLocalCamera){el("nlStatus").textContent="شغّل الكاميرا أولاً ثم اضغط 🔄 لقلبها";return}
+ const nextFacing=nexoraLiveCameraFacing==="user"?"environment":"user";
+ const button=el("nlFlipCamera");button.disabled=true;
+ try{
+  await nexoraLiveRoom.localParticipant.setCameraEnabled(false);
+  await nexoraLiveRoom.localParticipant.setCameraEnabled(true,{facingMode:nextFacing});
+  nexoraLiveCameraFacing=nextFacing;
+  el("nlStatus").textContent=nextFacing==="environment"?"الكاميرا الخلفية تعمل":"الكاميرا الأمامية تعمل";
+ }catch(e){
+  try{await nexoraLiveRoom.localParticipant.setCameraEnabled(true,{facingMode:nexoraLiveCameraFacing})}catch(_){}
+  alert("تعذر قلب الكاميرا: "+(e?.message||e));
+ }finally{button.disabled=false}
 }
 async function nexoraLiveToggleMic(){
  if(!nexoraLiveRoom||!nexoraLiveCanPublish)return;
@@ -5542,6 +5558,7 @@ function nexoraLiveSubscribeInvites(){
 
 el("nlClose").onclick=()=>nexoraLiveIsHost?nexoraLiveEnd():nexoraLiveClose();el("nlPause").onclick=nexoraLiveTogglePause;el("nlMusic").onclick=nexoraLiveChooseMusic;el("nlMusicPickerClose").onclick=()=>el("nlMusicPicker").classList.add("hidden");
 el("nlCamera").onclick=nexoraLiveToggleCamera;
+el("nlFlipCamera").onclick=nexoraLiveFlipCamera;
 el("nlMic").onclick=nexoraLiveToggleMic;
 el("nlEnd").onclick=nexoraLiveEnd;
 el("nlHeart").onclick=nexoraLiveSendHeart;
@@ -7660,4 +7677,5 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 #nexoraLiveModal .nl-grid>div:nth-child(2)>.nl-person:nth-of-type(2){display:none!important}
 @media(max-width:420px){#nexoraLiveModal .nl-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px}#nexoraLiveModal #nlEnd{grid-column:1/-1}}
 
+#nexoraLiveModal #nlFlipCamera{font-size:19px;padding:8px 4px}
 </style>
