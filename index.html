@@ -3264,16 +3264,31 @@ async function nexoraSearchRun(raw){
  const pattern="%"+term+"%";
  try{
   if(nexoraSearchMode==="all"||nexoraSearchMode==="people"){
-   const [byName,byUser]=await Promise.all([
-    db.from("profiles").select("id,display_name,username,avatar_url").ilike("display_name",pattern).limit(12),
-    db.from("profiles").select("id,display_name,username,avatar_url").ilike("username",pattern).limit(12)
+   const [byName,byUser,requestRows]=await Promise.all([
+    db.from("profiles").select("id,display_name,username,avatar_url").ilike("display_name",pattern).limit(30),
+    db.from("profiles").select("id,display_name,username,avatar_url").ilike("username",pattern).limit(30),
+    db.from("friend_requests").select("id,sender_id,receiver_id,status").or("sender_id.eq."+currentUser.id+",receiver_id.eq."+currentUser.id)
    ]);
-   if(byName.error)throw byName.error;if(byUser.error)throw byUser.error;
-   const people=[...(byName.data||[]),...(byUser.data||[])].filter((p,i,a)=>a.findIndex(x=>x.id===p.id)===i).slice(0,12);
+   if(byName.error)throw byName.error;if(byUser.error)throw byUser.error;if(requestRows.error)throw requestRows.error;
+   const people=[...(byName.data||[]),...(byUser.data||[])].filter((p,i,a)=>p.id!==currentUser.id&&a.findIndex(x=>x.id===p.id)===i).slice(0,30);
    if(request!==nexoraSearchRequest)return;
    const section=document.createElement("section");section.className="card";const h=document.createElement("div");h.className="section-title";h.textContent="الأشخاص";section.append(h);
    if(!people.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد حسابات مطابقة.";section.append(empty)}
-   people.forEach(p=>{const row=document.createElement("button");row.type="button";row.className="setting-row";row.style.cssText="width:100%;background:transparent;color:var(--text);text-align:right;border-bottom:1px solid var(--line)";const left=document.createElement("span");left.style.cssText="display:flex;align-items:center;gap:10px";const avatar=document.createElement("span");avatar.className="avatar";if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.alt="";avatar.append(img)}else avatar.textContent=(p.display_name||p.username||"N").slice(0,1);const name=document.createElement("span");name.textContent=(p.display_name||"عضو")+(p.username?" @"+p.username:"");left.append(avatar,name);row.append(left);row.onclick=()=>openMemberProfile(p.id);section.append(row)});
+   const requestFor=id=>(requestRows.data||[]).find(r=>(r.sender_id===currentUser.id&&r.receiver_id===id)||(r.sender_id===id&&r.receiver_id===currentUser.id));
+   for(const p of people){
+    const row=document.createElement("div");row.className="setting-row";row.style.cssText="width:100%;gap:10px;border-bottom:1px solid var(--line)";
+    const open=document.createElement("button");open.type="button";open.style.cssText="display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;color:var(--text);text-align:right;padding:0";
+    const avatar=document.createElement("span");avatar.className="avatar";if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.alt="";avatar.append(img)}else avatar.textContent=(p.display_name||p.username||"N").slice(0,1);
+    const name=document.createElement("span");name.textContent=(p.display_name||"عضو")+(p.username?" @"+p.username:"");open.append(avatar,name);open.onclick=()=>openMemberProfile(p.id);
+    const action=document.createElement("button");action.type="button";action.className="secondary";action.style.cssText="white-space:nowrap;font-size:12px;padding:8px 10px";
+    const existing=requestFor(p.id);
+    if(existing?.status==="accepted"){action.textContent="✓ صديق";action.disabled=true}
+    else if(existing?.status==="pending"&&existing.sender_id===currentUser.id){action.textContent="تم إرسال الطلب";action.disabled=true}
+    else if(existing?.status==="pending"&&existing.receiver_id===currentUser.id){action.textContent="قبول الطلب";action.className="primary";action.onclick=async()=>{action.disabled=true;const {error}=await db.from("friend_requests").update({status:"accepted"}).eq("id",existing.id);if(error){action.disabled=false;action.textContent="تعذر القبول";console.warn(error)}else{action.textContent="✓ صديق";existing.status="accepted"}}}
+    else if(existing?.status==="rejected"){action.textContent="الطلب مرفوض";action.disabled=true}
+    else{action.textContent="＋ إضافة صديق";action.className="primary";action.onclick=async()=>{action.disabled=true;const {error}=await db.from("friend_requests").insert({sender_id:currentUser.id,receiver_id:p.id,status:"pending"});if(error){action.disabled=false;action.textContent="إعادة المحاولة";console.warn("NEXORA friend request:",error.message)}else{action.textContent="تم إرسال الطلب";requestRows.data.push({sender_id:currentUser.id,receiver_id:p.id,status:"pending"})}}}
+    row.append(open,action);section.append(row);
+   }
    results.append(section);
   }
   if(nexoraSearchMode==="all"||nexoraSearchMode==="posts"){
