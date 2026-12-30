@@ -1798,6 +1798,7 @@ async function loadPosts(options={}){
  const newsInteractions=interactionsResult.error?[]:(interactionsResult.data||[]);
  const sharedNews=newsShares.filter(x=>x.nexora_external_news).map(x=>({...x.nexora_external_news,__nxType:"news",__nxSharedBy:x.user_id,__nxDate:new Date(x.created_at||0).getTime()}));
   const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})),...sharedNews,...externalVideos.map(x=>({...x,__nxType:"external-video",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
+  if(options.rotate&&items.length>1){window.__nxFeedRotation=((window.__nxFeedRotation||0)+1)%items.length;const shift=window.__nxFeedRotation;items.push(...items.splice(0,shift));}
  const fragment=document.createDocumentFragment();
  if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
  for(let offset=0;offset<items.length;offset+=4){
@@ -6359,7 +6360,7 @@ window.nexoraRefreshHome=async function(){
  function triggerPull(){
   if(pullDone)return;
   pullDone=true;const page=visiblePage();resetPull();
-  if(page==="home")window.nexoraHomeTap();
+  if(page==="home"){setPage("home");if(nxHomeRefreshPromise)return;const list=document.getElementById("postsList");let notice=document.getElementById("nexoraRefreshNotice");if(!notice&&list){notice=document.createElement("div");notice.id="nexoraRefreshNotice";notice.className="muted";notice.style.cssText="text-align:center;padding:8px";list.parentNode.insertBefore(notice,list)}if(notice){notice.textContent="⟳ جارٍ تحديث المحتوى...";notice.classList.remove("hidden")}nxHomeRefreshPromise=Promise.allSettled([loadStories({force:true}),loadPosts({silent:true,force:true,rotate:true}),typeof refreshNexoraNavBadges==="function"?refreshNexoraNavBadges():Promise.resolve(true)]).then(results=>{const failed=results.some(x=>x.status==="rejected"||x.value===false);if(notice)notice.textContent=failed?"تعذر تحديث بعض المحتوى.":"✓ تم تحديث المحتوى وترتيبه";return !failed}).catch(error=>{console.error("NEXORA pull refresh:",error);return false}).finally(()=>{if(notice)setTimeout(()=>notice.classList.add("hidden"),1200);nxHomeRefreshPromise=null});}
   else{setPage(page);refreshCurrentPage()}
  }
  function movePull(y){
