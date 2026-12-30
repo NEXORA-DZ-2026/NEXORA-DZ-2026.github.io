@@ -1800,8 +1800,8 @@ async function loadPosts(options={}){
   const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})),...sharedNews,...externalVideos.map(x=>({...x,__nxType:"external-video",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
  const fragment=document.createDocumentFragment();
  if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
- for(let offset=0;offset<items.length;offset+=6){
-  const batch=items.slice(offset,offset+6);
+ for(let offset=0;offset<items.length;offset+=12){
+  const batch=items.slice(offset,offset+12);
   const rendered=await Promise.all(batch.map(async item=>{
    const itemFragment=document.createDocumentFragment();
    if(item.__nxType==="news")await renderNexoraNewsItem(item,itemFragment,newsInteractions);
