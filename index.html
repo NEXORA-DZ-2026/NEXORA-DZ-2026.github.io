@@ -1699,7 +1699,7 @@ async function renderNexoraNewsItem(item,list,interactionRows=null){
  share.textContent=(shared?"✓ تمت المشاركة":"↗ مشاركة")+(shareCount?" "+shareCount:"");
  like.onclick=async()=>{like.disabled=true;const result=liked?await db.from("nexora_external_news_interactions").delete().eq("news_id",item.id).eq("user_id",currentUser.id).eq("kind","like"):await db.from("nexora_external_news_interactions").insert({news_id:item.id,user_id:currentUser.id,kind:"like"});if(result.error)alert("تعذر تسجيل الإعجاب: "+result.error.message);else await loadPosts({silent:true,force:true});like.disabled=false};
  comment.onclick=()=>openNexoraExternalNewsComments(item);
- share.onclick=async()=>{if(shared){alert("سبق أن شاركت هذا المنشور داخل NEXORA.");return}share.disabled=true;const result=await db.from("nexora_external_news_interactions").insert({news_id:item.id,user_id:currentUser.id,kind:"share"});if(result.error)alert("تعذرت المشاركة: "+result.error.message);else{nexoraPlaySound("comment");await loadPosts({silent:true,force:true})}share.disabled=false};
+ share.onclick=async()=>{if(share.disabled)return;share.disabled=true;try{const url=item.article_url||location.href;const payload={title:item.title||"NEXORA",text:item.summary||item.title||"منشور من NEXORA",url};if(navigator.share){await navigator.share(payload)}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert("تم نسخ رابط الخبر للمشاركة.")}else{prompt("انسخ رابط الخبر للمشاركة:",url)}const saved=await db.from("nexora_external_news_interactions").insert({news_id:item.id,user_id:currentUser.id,kind:"share"});if(saved.error)console.warn("NEXORA news share tracking:",saved.error.message);nexoraPlaySound("comment");await loadPosts({silent:true,force:true})}catch(e){if(e?.name!=="AbortError")alert("تعذرت المشاركة: "+(e?.message||"تحقق من الاتصال"))}finally{share.disabled=false}};
  actions.append(like,comment,share);card.append(actions);list.append(card);
 }
 async function renderNexoraExternalVideo(video,list){
@@ -1745,7 +1745,7 @@ async function renderNexoraExternalVideo(video,list){
  comment.onclick=()=>{commentsPanel.classList.toggle("hidden");if(!commentsPanel.classList.contains("hidden"))commentInput.focus()};
  sendComment.onclick=async()=>{const content=commentInput.value.trim();if(!content)return;if(busy)return;busy=true;sendComment.disabled=true;try{const result=await db.from("nexora_external_video_interactions").insert({video_id:video.id,user_id:currentUser.id,kind:"comment",content});if(result.error)throw result.error;commentInput.value="";await loadInteractions()}catch(e){reportError(e)}finally{busy=false;sendComment.disabled=false}};
  commentInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();sendComment.click()}});
- share.onclick=async()=>{if(busy)return;busy=true;share.disabled=true;try{const url=video.watch_url||("https://www.youtube.com/watch?v="+encodeURIComponent(video.video_id));if(navigator.share){await navigator.share({title:video.title||"NEXORA",url})}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert("تم نسخ رابط الفيديو للمشاركة.")}else{prompt("انسخ رابط الفيديو للمشاركة:",url)}const result=await db.from("nexora_external_video_interactions").insert({video_id:video.id,user_id:currentUser.id,kind:"share"});if(result.error)throw result.error;await loadInteractions()}catch(e){if(e?.name!=="AbortError")reportError(e)}finally{busy=false;share.disabled=false}};
+ share.onclick=async()=>{if(busy)return;busy=true;share.disabled=true;try{const url=video.watch_url||("https://www.youtube.com/watch?v="+encodeURIComponent(video.video_id));if(navigator.share){await navigator.share({title:video.title||"NEXORA",url})}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);alert("تم نسخ رابط الفيديو للمشاركة.")}else{prompt("انسخ رابط الفيديو للمشاركة:",url)}const saved=await db.from("nexora_external_video_interactions").insert({video_id:video.id,user_id:currentUser.id,kind:"share"});if(saved.error)console.warn("NEXORA video share tracking:",saved.error.message);await loadInteractions()}catch(e){if(e?.name!=="AbortError")reportError(e)}finally{busy=false;share.disabled=false}};
  actions.append(like,comment,share);
  card.append(head,caption,previewButton,actions,commentsPanel);list.append(card);
  try{await loadInteractions()}catch(e){like.disabled=true;comment.disabled=true;share.disabled=true;console.error("NEXORA external video interactions:",e)}
@@ -3237,6 +3237,10 @@ async function openNexoraReelsViewer(items,startIndex=0){
  const dismiss=()=>{scroller.querySelectorAll("video").forEach(v=>v.pause());viewer.remove();document.removeEventListener("keydown",onKey)};
  const onKey=e=>{if(e.key==="Escape")dismiss()};close.onclick=dismiss;
  viewer.append(scroller,close,head);document.body.append(viewer);document.addEventListener("keydown",onKey);
+ let pullStartY=null,pullTriggered=false;
+ scroller.addEventListener("touchstart",e=>{pullStartY=(scroller.scrollTop<=2&&e.touches.length===1)?e.touches[0].clientY:null;pullTriggered=false},{passive:true});
+ scroller.addEventListener("touchmove",e=>{if(pullStartY===null||pullTriggered||scroller.scrollTop>2||!e.touches.length)return;if(e.touches[0].clientY-pullStartY>=92){pullTriggered=true;dismiss();const other=document.getElementById("otherPage"),home=document.getElementById("homePage");if(other&&!other.classList.contains("hidden")&&document.getElementById("otherContent")?.classList.contains("nx-reels-section")){window.scrollTo({top:0,left:0,behavior:"instant"});showOther("videos")}else if(home&&!home.classList.contains("hidden")){window.scrollTo({top:0,left:0,behavior:"instant"});window.nexoraRefreshHome?.()}}},{passive:true});
+ scroller.addEventListener("touchend",()=>{pullStartY=null},{passive:true});
  const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
   const slide=entry.target,active=entry.isIntersecting&&entry.intersectionRatio>=.7;
   const media=slide.querySelector("video");
@@ -3267,7 +3271,15 @@ async function openNexoraReelsViewer(items,startIndex=0){
    const comment=document.createElement("button");comment.type="button";comment.textContent="💬\n"+(comments.count||0);comment.style.cssText="white-space:pre-line;background:transparent;border:0;color:#fff;font-size:22px;text-shadow:0 1px 5px #000";comment.onclick=()=>openCommentsScreen(item,comment);rail.append(comment);
    const share=document.createElement("button");share.type="button";share.textContent="↗";share.style.cssText="background:transparent;border:0;color:#fff;font-size:30px";share.onclick=()=>openReshareDialog(item);rail.append(share);
   }else{
-   const mute=document.createElement("button");mute.type="button";mute.textContent="🔇";mute.style.cssText="background:transparent;border:0;color:#fff;font-size:25px";let muted=true;mute.onclick=()=>{muted=!muted;mute.textContent=muted?"🔇":"🔊";media.contentWindow?.postMessage(JSON.stringify({event:"command",func:muted?"mute":"unMute",args:[]}),"https://www.youtube-nocookie.com")};rail.append(mute);
+   const like=document.createElement("button");like.type="button";like.textContent="♡";like.style.cssText="background:transparent;border:0;color:#fff;font-size:27px;text-shadow:0 1px 5px #000";
+   const share=document.createElement("button");share.type="button";share.textContent="↗";share.style.cssText="background:transparent;border:0;color:#fff;font-size:28px;text-shadow:0 1px 5px #000";
+   const mute=document.createElement("button");mute.type="button";mute.textContent="🔇";mute.style.cssText="background:transparent;border:0;color:#fff;font-size:25px";let muted=true;
+   const videoUrl=item.watch_url||("https://www.youtube.com/watch?v="+encodeURIComponent(item.video_id));
+   const refreshExternalLike=async()=>{const q=await db.from("nexora_external_video_interactions").select("id").eq("video_id",item.id).eq("user_id",currentUser.id).eq("kind","like").maybeSingle();if(q.error)throw q.error;like.dataset.likeId=q.data?.id||"";like.textContent=q.data?"♥":"♡"};
+   like.onclick=async()=>{like.disabled=true;try{const r=like.dataset.likeId?await db.from("nexora_external_video_interactions").delete().eq("id",like.dataset.likeId).eq("user_id",currentUser.id):await db.from("nexora_external_video_interactions").insert({video_id:item.id,user_id:currentUser.id,kind:"like"});if(r.error)throw r.error;await refreshExternalLike()}catch(e){alert("تعذر تسجيل الإعجاب: "+(e?.message||"تحقق من الاتصال"))}finally{like.disabled=false}};
+   share.onclick=async()=>{share.disabled=true;try{if(navigator.share)await navigator.share({title:item.title||"NEXORA",url:videoUrl});else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(videoUrl);alert("تم نسخ رابط الفيديو للمشاركة.")}else prompt("انسخ رابط الفيديو للمشاركة:",videoUrl);const saved=await db.from("nexora_external_video_interactions").insert({video_id:item.id,user_id:currentUser.id,kind:"share"});if(saved.error)console.warn("NEXORA viewer share tracking:",saved.error.message)}catch(e){if(e?.name!=="AbortError")alert("تعذرت المشاركة: "+(e?.message||"تحقق من الاتصال"))}finally{share.disabled=false}};
+   mute.onclick=()=>{muted=!muted;mute.textContent=muted?"🔇":"🔊";media.contentWindow?.postMessage(JSON.stringify({event:"command",func:muted?"mute":"unMute",args:[]}),"https://www.youtube-nocookie.com")};
+   rail.append(like,share,mute);refreshExternalLike().catch(e=>{like.disabled=true;console.error("NEXORA viewer like:",e)});
   }
   slide.append(rail);scroller.append(slide);slides.push(slide);observer.observe(slide);
  }
@@ -6280,7 +6292,7 @@ window.nexoraRefreshHome=async function(){
  }
  function canStart(target){
    if(!app||app.classList.contains("hidden")||!currentUser||!target||!target.closest)return false;
-   if(target.closest("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,video"))return false;
+   if(target.closest("input,textarea,select,[contenteditable='true'],.modal,.drawer,.story-row,.chat-people-row,video,.nx-reels-viewer"))return false;
    // Allow a drag that begins over post controls/cards; the vertical gesture threshold
    // distinguishes a pull-to-refresh from an ordinary tap.
    return getScrollTopFor(target).top<=4;
