@@ -4990,11 +4990,12 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   if(!orders?.length){body.innerHTML='<div class="nx-empty">لا توجد طلبات بعد.</div>';return}
   const orderIds=orders.map(o=>o.id);
   const {data:thread}=await db.from("nexora_delivery_conversations").select("id").eq("customer_id",currentUser.id).maybeSingle();
-  const {data:chatMessages}=thread?await db.from("nexora_delivery_messages").select("id,order_id,sender_role,message").eq("conversation_id",thread.id).order("created_at",{ascending:true}):{data:[]};
-  const [{data:details},{data:events},{data:invoices,error:invoiceError}]=await Promise.all([
+  const {data:chatMessages}=thread?await db.from("nexora_delivery_messages").select("id,order_id,sender_role,message,created_at").eq("conversation_id",thread.id).order("created_at",{ascending:true}):{data:[]};
+  const [{data:details},{data:events},{data:invoices,error:invoiceError},{data:complaints}]=await Promise.all([
     db.from("nexora_delivery_order_details").select("*").eq("customer_id",currentUser.id),
     db.from("nexora_delivery_events").select("*").in("order_id",orderIds).order("created_at",{ascending:true}),
-    db.from("nexora_delivery_purchase_invoices").select("*").in("order_id",orderIds)
+    db.from("nexora_delivery_purchase_invoices").select("*").in("order_id",orderIds),
+    db.from("nexora_delivery_complaints").select("id,order_id,complaint_type,description,status,created_at,admin_decision").in("order_id",orderIds).order("created_at",{ascending:false})
   ]);
   body.innerHTML='<div class="nx-delivery-card"><strong>طلباتي</strong><p class="nx-muted">بطاقات للعرض فقط. تصلك التحديثات والفواتير النهائية عبر إشعارات NEXORA.</p></div>';
   for(const o of orders){
@@ -5005,23 +5006,28 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const showImmediateTracking=o.service_type==="purchase"||trackingAcknowledged;
     const showTracking=showImmediateTracking;
     const code=o.tracking_code||nxDeliveryCode(o.id);
-    const card=document.createElement("div");card.className="nx-delivery-card nx-order-card";card.style.padding="11px";card.style.marginBottom="9px";
+    const card=document.createElement("div");card.className="nx-delivery-card nx-order-card";card.style.cssText="padding:14px;margin:12px 0;border:1px solid var(--border);border-radius:18px;box-shadow:0 8px 24px rgba(20,40,80,.06);";
     const expand=document.createElement("details");expand.className="nx-order-expand";
     const summary=document.createElement("summary");summary.style.display="flex";summary.style.alignItems="center";summary.style.justifyContent="space-between";summary.style.gap="8px";summary.style.cursor="pointer";summary.style.listStyle="none";
     const main=document.createElement("span");main.style.minWidth="0";
     main.innerHTML='<strong>'+nxDeliveryEsc(o.service_type==="purchase"?"اقضيلي":o.service_type==="transport"?"نقل غرض":"إرسال طرد")+' · #'+nxDeliveryEsc(String(o.id).slice(0,8).toUpperCase())+'</strong><br><small class="nx-muted">'+(showTracking?"كود التتبع: "+nxDeliveryEsc(code):"كود التتبع يظهر بعد تأكيد الإدارة")+'</small>';
     const state=document.createElement("span");state.className="nx-status";state.textContent=nxDeliveryStatusLabel(o.status);state.style.flexShrink="0";
     summary.append(main,state);
-    const panel=document.createElement("div");panel.style.paddingTop="9px";panel.style.marginTop="9px";panel.style.borderTop="1px solid var(--border, #ddd)";
+    const panel=document.createElement("div");panel.style.cssText="padding-top:12px;margin-top:12px;border-top:1px solid var(--border, #ddd);display:grid;gap:10px;";
+    const section=(title,sub="")=>{const wrap=document.createElement("section");wrap.style.cssText="padding:11px;border:1px solid var(--border, #ddd);border-radius:14px;background:var(--surface-2,rgba(127,127,127,.035));";const h=document.createElement("strong");h.textContent=title;h.style.display="block";h.style.marginBottom="7px";wrap.append(h);if(sub){const p=document.createElement("small");p.className="nx-muted";p.textContent=sub;wrap.append(p)}panel.append(wrap);return wrap};
+    const addTo=(target,label,value)=>{const p=document.createElement("p");p.style.cssText="margin:5px 0;line-height:1.7";const strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(value==null||value===""?"—":String(value)));target.append(p)};
     const addLine=(label,value)=>{const p=document.createElement("p");p.style.margin="5px 0";const strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(value==null||value===""?"—":String(value)));panel.append(p)};
-    addLine("تاريخ الطلب",nexoraFormatDate(o.created_at,{dateStyle:"medium",timeStyle:"short"}));
-    if(showTracking){addLine("رقم الطلب",String(o.id).slice(0,8).toUpperCase());addLine("كود التتبع",code)}
+    const overview=section("01 · ملخص الطلب");
+    addTo(overview,"تاريخ الطلب",nexoraFormatDate(o.created_at,{dateStyle:"medium",timeStyle:"short"}));
+    addTo(overview,"نوع الخدمة",o.service_type==="purchase"?"اقضيلي":o.service_type==="transport"?"نقل غرض":"إرسال طرد");
+    if(showTracking){addTo(overview,"رقم الطلب",String(o.id).slice(0,8).toUpperCase());addTo(overview,"كود التتبع",code)}
+    const parties=section(o.service_type==="purchase"?"02 · تفاصيل الشراء":"02 · بيانات الإرسال والاستلام");
     if(o.service_type==="purchase"){
-      addLine("مشترياتك",d.item_description||d.purchase_item||"تفاصيل المشتريات محفوظة في الطلب");
-      if(d.purchase_quantity)addLine("الكميات",d.purchase_quantity);
-      
-      addLine("طريقة الدفع",o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام");
-      addLine("حالة الدفع",o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يسجل بعد");
+      addTo(parties,"المشتريات",d.item_description||d.purchase_item||"تفاصيل المشتريات محفوظة في الطلب");
+      if(d.purchase_quantity)addTo(parties,"الكميات",d.purchase_quantity);
+      addTo(parties,"مكان الشراء",[d.purchase_place_name,d.purchase_place_wilaya,d.purchase_place_address].filter(Boolean).join(" · "));
+      addTo(parties,"طريقة الدفع",o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام");
+      addTo(parties,"حالة الدفع",o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يسجل بعد");
       const track=document.createElement("div");track.style.margin="10px 0";track.style.padding="9px";track.style.borderRadius="10px";track.style.background="var(--surface-2, rgba(127,127,127,.08))";
       const trackTitle=document.createElement("strong");trackTitle.textContent="مراحل الطلب";track.append(trackTitle);
       const steps=[["تم شراء الطلب",["purchased","in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="purchased")],["في الطريق إليك",["in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="in_transit")],["وصل إلى الموقع",["delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="delivery_reported")],["تم التسليم",o.status==="delivered"||evs.some(x=>x.event_type==="delivered")]];
@@ -5044,14 +5050,29 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
         const pending=document.createElement("p");pending.className="nx-muted";pending.style.marginTop="10px";pending.textContent=invoiceError?"تعذر تحميل الفاتورة حالياً. أعد فتح البطاقة لاحقاً.":"الفاتورة النهائية لم تصدر بعد. ستظهر هنا تلقائياً بعد اعتمادها من مالك التطبيق.";panel.append(pending);
       }
     }else{
-      addLine("تفاصيل الشحنة",d.item_description||"");
-      addLine("رسوم الخدمة",o.service_fee==null?"لم تحدد بعد":nexoraFormatNumber(o.service_fee-(o.discount_amount||0))+" دج");
-      addLine("طريقة الدفع",o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام");
-      addLine("حالة الدفع",o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يسجل بعد");
+      addTo(parties,"تفاصيل الشحنة",d.item_description||"");
+      addTo(parties,"المرسل",[d.pickup_contact||d.customer_name,d.sender_surname].filter(Boolean).join(" "));
+      addTo(parties,"هاتف المرسل",d.pickup_phone||d.customer_phone);
+      addTo(parties,"عنوان الاستلام",d.sender_address||d.pickup_address);
+      addTo(parties,"المستلم",[d.recipient_name,d.recipient_surname].filter(Boolean).join(" "));
+      addTo(parties,"هاتف المستلم",d.recipient_phone);
+      addTo(parties,"عنوان التسليم",[d.recipient_wilaya,d.recipient_municipality,d.recipient_address||d.delivery_address].filter(Boolean).join("، "));
+      addTo(parties,"رسوم الخدمة",o.service_fee==null?"لم تحدد بعد":nexoraFormatNumber(o.service_fee-(o.discount_amount||0))+" دج");
+      addTo(parties,"طريقة الدفع",o.payment_method==="baridimob"?"بريدي موب":"نقداً عند الاستلام");
+      addTo(parties,"حالة الدفع",o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يسجل بعد");
     }
-    const timeline=document.createElement("details");timeline.style.marginTop="8px";const timelineSummary=document.createElement("summary");timelineSummary.textContent="سجل تحديثات الطلب";timelineSummary.style.cursor="pointer";timeline.append(timelineSummary);
+    const timeline=document.createElement("details");timeline.style.cssText="padding:11px;border:1px solid var(--border);border-radius:14px";const timelineSummary=document.createElement("summary");timelineSummary.textContent="03 · مراحل التنفيذ وسجل التحديثات";timelineSummary.style.cursor="pointer";timeline.append(timelineSummary);
     for(const ev of evs){if(["assigned","courier_assigned"].includes(ev.event_type))continue;const row=document.createElement("p");row.className="nx-event";row.textContent=nxDeliveryStatusLabel(ev.event_type)+" — "+nexoraFormatDate(ev.created_at,{dateStyle:"short",timeStyle:"short"});timeline.append(row)}
     panel.append(timeline);
+    const orderMessages=(chatMessages||[]).filter(m=>m.order_id===o.id);
+    const chatBox=section("04 · المحادثة مع إدارة NEXORA",orderMessages.length?orderMessages.length+" رسالة محفوظة":"لا توجد رسائل لهذا الطلب بعد");
+    const chatList=document.createElement("div");chatList.style.cssText="display:grid;gap:6px;max-height:190px;overflow:auto";
+    orderMessages.forEach(m=>{const bubble=document.createElement("div");bubble.style.cssText="padding:8px 10px;border-radius:11px;max-width:92%;background:"+(m.sender_role==="customer"?"var(--surface, #fff)":"rgba(48,120,220,.12)")+";justify-self:"+(m.sender_role==="customer"?"start":"end");const who=document.createElement("small");who.className="nx-muted";who.textContent=(m.sender_role==="customer"?"أنت":"إدارة NEXORA")+" · "+nexoraFormatDate(m.created_at,{dateStyle:"short",timeStyle:"short"});const msg=document.createElement("div");msg.textContent=m.message;msg.style.cssText="white-space:pre-wrap;line-height:1.6";bubble.append(who,msg);chatList.append(bubble)});
+    chatBox.append(chatList);
+    if(thread){const composer=document.createElement("div");composer.style.cssText="display:flex;gap:7px;margin-top:9px";const input=document.createElement("input");input.className="field";input.placeholder="اكتب رسالة تخص هذا الطلب";input.style.flex="1";const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="إرسال";send.onclick=async()=>{const value=input.value.trim();if(!value)return;send.disabled=true;const {error}=await db.from("nexora_delivery_messages").insert({conversation_id:thread.id,order_id:o.id,sender_id:currentUser.id,sender_role:"customer",message:value});send.disabled=false;if(error){alert("تعذر إرسال الرسالة: "+error.message);return}input.value="";await renderCustomerOrders(serviceFilter)};composer.append(input,send);chatBox.append(composer)}
+    const orderComplaints=(complaints||[]).filter(c=>c.order_id===o.id);
+    const complaintBox=section("05 · الشكاوى والمتابعة",orderComplaints.length?orderComplaints.length+" شكوى مسجلة":"لا توجد شكاوى مسجلة لهذا الطلب");
+    orderComplaints.forEach(c=>{const row=document.createElement("div");row.style.cssText="padding:7px 0;border-top:1px solid var(--border)";const title=document.createElement("strong");title.textContent=c.complaint_type+" · "+(c.status==="resolved"?"تم الحل":c.status==="rejected"?"مغلقة":c.status==="under_review"?"قيد المعالجة":"قيد المراجعة");const desc=document.createElement("p");desc.textContent=c.description;desc.style.margin="4px 0";row.append(title,desc);if(c.admin_decision){const decision=document.createElement("small");decision.className="nx-muted";decision.textContent="رد الإدارة: "+c.admin_decision;row.append(decision)}complaintBox.append(row)});
     if(d.photo_url){const {data:photo}=await db.storage.from("nexora-delivery-files").createSignedUrl(d.photo_url,3600);if(photo?.signedUrl){const img=document.createElement("img");img.src=photo.signedUrl;img.alt="صورة الشحنة";img.style.maxWidth="100%";img.style.maxHeight="200px";img.style.objectFit="contain";panel.append(img)}}
     expand.append(summary,panel);card.append(expand);body.append(card);
   }
@@ -7810,18 +7831,21 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   async function load(){
    if(!owner()){body.textContent="انتهت صلاحية الوصول.";return}
    body.textContent="جارٍ تحميل البيانات...";
-   const [o,a,c,cp,p]=await Promise.all([
-    db.from("nexora_delivery_orders").select("id,customer_id,service_type,status,price,service_fee,created_at,tracking_code").order("created_at",{ascending:false}).limit(150),
+   const [o,a,c,cp,p,ev,iv,msg]=await Promise.all([
+    db.from("nexora_delivery_orders").select("id,customer_id,service_type,status,price,service_fee,created_at,tracking_code,discount_amount,payment_method,payment_status").order("created_at",{ascending:false}).limit(150),
     db.from("nexora_delivery_applications").select("*").order("created_at",{ascending:false}).limit(150),
     db.from("nexora_delivery_couriers").select("*").order("created_at",{ascending:false}).limit(250),
     db.from("nexora_delivery_complaints").select("id,order_id,submitted_by,complainant_role,complaint_type,description,photo_url,status,admin_decision,created_at").order("created_at",{ascending:false}).limit(150),
-    db.from("nexora_delivery_courier_payouts").select("id,courier_id,amount,payment_method,transfer_reference,paid_at,paid_by,notes").order("paid_at",{ascending:false}).limit(150)
+    db.from("nexora_delivery_courier_payouts").select("id,courier_id,amount,payment_method,transfer_reference,paid_at,paid_by,notes").order("paid_at",{ascending:false}).limit(150),
+    db.from("nexora_delivery_events").select("order_id,event_type,details,created_at,courier_id").order("created_at",{ascending:true}).limit(3000),
+    db.from("nexora_delivery_purchase_invoices").select("*").order("created_at",{ascending:false}).limit(500),
+    db.from("nexora_delivery_messages").select("id,order_id,sender_role,message,created_at").order("created_at",{ascending:true}).limit(3000)
    ]);
-   cache={orders:o.data||[],applications:a.data||[],couriers:c.data||[],complaints:cp.data||[],payouts:p.data||[],errors:{orders:o.error,applications:a.error,couriers:c.error,complaints:cp.error,payouts:p.error},details:[],assignments:[]};
+   cache={orders:o.data||[],applications:a.data||[],couriers:c.data||[],complaints:cp.data||[],payouts:p.data||[],events:ev.data||[],invoices:iv.data||[],messages:msg.data||[],errors:{orders:o.error,applications:a.error,couriers:c.error,complaints:cp.error,payouts:p.error,events:ev.error,invoices:iv.error,messages:msg.error},details:[],assignments:[]};
    const ids=cache.orders.map(x=>x.id);
    if(ids.length){
     const [d,as]=await Promise.all([
-     db.from("nexora_delivery_order_details").select("order_id,customer_name,customer_phone,pickup_address,delivery_address,item_description,recipient_name,recipient_phone,recipient_wilaya,recipient_municipality,recipient_address,notes").in("order_id",ids),
+     db.from("nexora_delivery_order_details").select("*").in("order_id",ids),
      db.from("nexora_delivery_assignments").select("id,order_id,courier_id,status,assigned_at").in("order_id",ids).order("assigned_at",{ascending:false})
     ]);
     cache.details=d.data||[];cache.assignments=as.data||[];
@@ -7867,7 +7891,15 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
      const d=cache.details.find(x=>x.order_id===o.id),as=cache.assignments.find(x=>x.order_id===o.id&&!["cancelled","reassigned","declined"].includes(x.status));
      const co=cache.couriers.find(x=>x.id===as?.courier_id);
      const x=card("طلب "+(o.tracking_code||o.id.slice(0,8)),(statuses[o.status]||o.status)+" · "+new Date(o.created_at).toLocaleString("ar-DZ"));
-     x.append(field("العميل",d?.customer_name||o.customer_id),field("الهاتف",d?.customer_phone),field("نوع الخدمة",o.service_type),field("المحتوى",d?.item_description),field("من",d?.pickup_address),field("إلى",d?.delivery_address||[d?.recipient_wilaya,d?.recipient_municipality,d?.recipient_address].filter(Boolean).join("، ")),field("المبلغ",o.price),field("المندوب الحالي",co?.full_name||"غير معيّن"));
+     x.append(field("العميل",d?.customer_name||o.customer_id),field("الهاتف",d?.customer_phone||d?.pickup_phone),field("نوع الخدمة",o.service_type==="purchase"?"اقضيلي":o.service_type==="transport"?"نقل غرض":"إرسال طرد"),field("المحتوى",d?.item_description||d?.purchase_item),field("المرسل",d?.pickup_contact||[d?.customer_name,d?.sender_surname].filter(Boolean).join(" ")),field("هاتف المرسل",d?.pickup_phone),field("عنوان الاستلام",d?.sender_address||d?.pickup_address),field("المستلم",[d?.recipient_name,d?.recipient_surname].filter(Boolean).join(" ")),field("هاتف المستلم",d?.recipient_phone),field("عنوان التسليم",[d?.recipient_wilaya,d?.recipient_municipality,d?.recipient_address||d?.delivery_address].filter(Boolean).join("، ")),field("المبلغ",o.price),field("رسوم الخدمة",o.service_fee),field("المندوب الحالي",co?.full_name||"غير معيّن"));
+     const detailPanel=document.createElement("details");detailPanel.style.cssText="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2,rgba(127,127,127,.035))";const detailSummary=document.createElement("summary");detailSummary.textContent="فتح ملف الطلب الكامل · الفاتورة · المراحل · المحادثة";detailSummary.style.cursor="pointer";detailPanel.append(detailSummary);
+     const timeline=document.createElement("div");timeline.style.marginTop="10px";const timelineTitle=document.createElement("strong");timelineTitle.textContent="سجل التنفيذ";timeline.append(timelineTitle);
+     (cache.events||[]).filter(e=>e.order_id===o.id).forEach(e=>{const p=document.createElement("p");p.className="nx-owner-note";p.style.margin="5px 0";p.textContent=(statuses[e.event_type]||e.event_type)+" · "+new Date(e.created_at).toLocaleString("ar-DZ")+(e.details?" · "+e.details:"");timeline.append(p)});detailPanel.append(timeline);
+     const invoice=(cache.invoices||[]).find(v=>v.order_id===o.id&&v.status==="final");
+     const invoiceBox=document.createElement("div");invoiceBox.style.marginTop="10px";const invoiceTitle=document.createElement("strong");invoiceTitle.textContent="الفاتورة النهائية";invoiceBox.append(invoiceTitle);
+     if(invoice){(invoice.items||[]).forEach(item=>{const p=document.createElement("p");p.className="nx-owner-note";p.textContent=(item.name||"منتج")+" × "+item.quantity+" · "+Number(item.unit_price||0).toLocaleString("ar-DZ")+" دج للوحدة";invoiceBox.append(p)});for(const [label,value] of [["مجموع المشتريات",invoice.items_total],["رسوم الخدمة",invoice.service_fee],["رسوم التوصيل",invoice.delivery_fee],["الإجمالي",invoice.total]]){const p=document.createElement("p");p.className="nx-owner-note";p.textContent=label+": "+Number(value||0).toLocaleString("ar-DZ")+" دج";if(label==="الإجمالي")p.style.fontWeight="800";invoiceBox.append(p)}if(invoice.receipt_url){const a=document.createElement("a");a.href=invoice.receipt_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="فتح وصل الشراء";invoiceBox.append(a)}}else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent=o.service_type==="purchase"?"لم تعتمد الفاتورة النهائية بعد.":"لا تتطلب هذه الخدمة فاتورة مشتريات.";invoiceBox.append(p)}detailPanel.append(invoiceBox);
+     const chatBox=document.createElement("div");chatBox.style.marginTop="10px";const chatTitle=document.createElement("strong");chatTitle.textContent="محادثة الطلب";chatBox.append(chatTitle);const orderMessages=(cache.messages||[]).filter(m=>m.order_id===o.id);if(orderMessages.length){orderMessages.forEach(m=>{const p=document.createElement("p");p.className="nx-owner-note";p.style.cssText="padding:7px;border-bottom:1px solid var(--line);white-space:pre-wrap";p.textContent=(m.sender_role==="customer"?"الزبون":"الإدارة")+" · "+new Date(m.created_at).toLocaleString("ar-DZ")+"\n"+m.message;chatBox.append(p)})}else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent="لا توجد رسائل لهذا الطلب.";chatBox.append(p)}detailPanel.append(chatBox);
+     const complaintRows=(cache.complaints||[]).filter(v=>v.order_id===o.id);const complaintBox=document.createElement("div");complaintBox.style.marginTop="10px";const complaintTitle=document.createElement("strong");complaintTitle.textContent="الشكاوى ("+complaintRows.length+")";complaintBox.append(complaintTitle);complaintRows.forEach(v=>{const p=document.createElement("p");p.className="nx-owner-note";p.textContent=v.complaint_type+" · "+v.status+" · "+v.description;complaintBox.append(p)});detailPanel.append(complaintBox);x.append(detailPanel);
      const s=select(statuses,o.status);const save=button("حفظ حالة الطلب",async()=>{save.disabled=true;const r=await db.from("nexora_delivery_orders").update({status:s.value,updated_at:new Date().toISOString()}).eq("id",o.id).select("id").maybeSingle();save.disabled=false;if(r.error||!r.data){alert("تعذر تحديث الطلب: "+(r.error?.message||"لم يتم تحديث أي سجل"));return}await load()});x.append(s,save);
      const online=cache.couriers.filter(v=>v.status==="active"&&v.is_online);if(["accepted","assigned"].includes(o.status)&&online.length){const cs=select(Object.fromEntries(online.map(v=>[v.id,v.full_name+" · "+v.phone])),as?.courier_id||online[0].id);const assign=button("إسناد الطلب للمندوب",async()=>{assign.disabled=true;const r=await db.rpc("nexora_assign_delivery_courier",{p_order_id:o.id,p_courier_id:cs.value});assign.disabled=false;if(r.error){alert("تعذر إسناد الطلب: "+r.error.message);return}alert("تم إسناد الطلب وإرسال إشعار للمندوب.");await load()});x.append(cs,assign)}else if(["accepted","assigned"].includes(o.status)){x.append(field("الإسناد","لا يوجد مندوب نشط ومتصل حالياً"))}
      body.append(x);
