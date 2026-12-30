@@ -6247,7 +6247,7 @@ window.nexoraRefreshHome=async function(){
  if(typeof originalNavigate==="function"){
   window.nexoraNavigate=async function(page){setPage(page);return originalNavigate(page)};
  }
- async function refresh(){
+ async function refreshCurrentPage(){
   if(busy||typeof currentUser==="undefined"||!currentUser)return;
   busy=true;
   try{
@@ -6273,7 +6273,7 @@ window.nexoraRefreshHome=async function(){
   }catch(error){console.error("NEXORA refresh failed",error)}
   finally{busy=false}
  }
- window.nexoraRefreshHome=async function(){setPage("home");return refresh()};
+ window.nexoraRefreshHome=async function(){setPage("home");return refreshCurrentPage()};
  window.nexoraHomeTap=function(event){
   if(event){event.preventDefault();event.stopPropagation()}
   setPage("home");
@@ -6310,7 +6310,7 @@ window.nexoraRefreshHome=async function(){
   if(delta<0){pullY=null;pullTarget=null;return}
   if(delta>=76&&scrollTopFor(pullTarget)<=6){
    pullDone=true;pullY=null;pullTarget=null;
-   refresh();
+   refreshCurrentPage();
   }
  }
  document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")beginPull(e.target,e.clientY)},{passive:true,capture:true});
