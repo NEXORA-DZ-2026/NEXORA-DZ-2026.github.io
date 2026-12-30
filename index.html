@@ -1798,8 +1798,8 @@ async function loadPosts(options={}){
   const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})),...sharedNews,...externalVideos.map(x=>({...x,__nxType:"external-video",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
  const fragment=document.createDocumentFragment();
  if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
- for(let offset=0;offset<items.length;offset+=12){
-  const batch=items.slice(offset,offset+12);
+ for(let offset=0;offset<items.length;offset+=4){
+  const batch=items.slice(offset,offset+4);
   const rendered=await Promise.all(batch.map(async item=>{
    const itemFragment=document.createDocumentFragment();
    if(item.__nxType==="news")await renderNexoraNewsItem(item,itemFragment,newsInteractions);
@@ -6308,7 +6308,7 @@ window.nexoraRefreshHome=async function(){
     await showOther(activePage);
    }
   }catch(error){console.error("NEXORA refresh failed",error)}
-  finally{busy=false;if(refreshQueued){refreshQueued=false;setTimeout(refresh,0)}}
+  finally{busy=false;if(refreshQueued){refreshQueued=false;setTimeout(refreshCurrentPage,0)}}
  }
  window.nexoraRefreshHome=async function(){setPage("home");return refreshCurrentPage()};
  window.nexoraHomeTap=function(event){
@@ -6351,10 +6351,15 @@ window.nexoraRefreshHome=async function(){
    refreshCurrentPage();
   }
  }
+ const resetPull=()=>{pullY=null;pullTarget=null;pullDone=false};
+ document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")beginPull(e.target,e.clientY)},{passive:true,capture:true});
+ document.addEventListener("pointermove",e=>{if(e.pointerType==="touch")movePull(e.clientY)},{passive:true,capture:true});
+ document.addEventListener("pointerup",resetPull,{passive:true,capture:true});
+ document.addEventListener("pointercancel",resetPull,{passive:true,capture:true});
  document.addEventListener("touchstart",e=>{if(e.touches.length===1)beginPull(e.target,e.touches[0].clientY)},{passive:true,capture:true});
  document.addEventListener("touchmove",e=>{if(e.touches.length===1)movePull(e.touches[0].clientY)},{passive:true,capture:true});
- document.addEventListener("touchend",()=>{pullY=null;pullTarget=null;pullDone=false},{passive:true,capture:true});
- document.addEventListener("touchcancel",()=>{pullY=null;pullTarget=null;pullDone=false},{passive:true,capture:true});
+ document.addEventListener("touchend",resetPull,{passive:true,capture:true});
+ document.addEventListener("touchcancel",resetPull,{passive:true,capture:true});
 })();
 </script>
 
