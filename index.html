@@ -6281,10 +6281,8 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       credentials={email:identifier,password,options:{data:{},emailRedirectTo:window.location.origin+window.location.pathname}};
     }
     const client=getClient();if(!client?.auth?.signUp){message("تعذر تحميل خدمة إنشاء الحساب. حدّث الصفحة وحاول مجدداً.");return}
-    btn.disabled=true;message("جارٍ تجهيز إشعارات NEXORA...");
+    btn.disabled=true;message("جارٍ إنشاء الحساب...");
     let pushToken=null;
-    try{pushToken=await loadFirebaseAndGetToken()}catch(error){console.warn("NEXORA signup push permission/setup:",error)}
-    message("جارٍ إنشاء الحساب...");
     try{
       let user=null;
       if(method==="phone"){
@@ -6306,7 +6304,12 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
         if(!data.session)throw new Error("لم تكتمل جلسة التسجيل. تحقق من إعداد تأكيد البريد الإلكتروني.");
         user=data.user;
       }
-      if(pushToken)await savePushToken(user.id,pushToken);
+      // Push permission and token setup are optional; never delay the account-creation request.
+      message("تم إنشاء الحساب، جارٍ تجهيز إشعارات التأكيد...");
+      try{
+        pushToken=await loadFirebaseAndGetToken();
+        if(pushToken)await savePushToken(user.id,pushToken);
+      }catch(pushError){console.warn("NEXORA signup push setup skipped:",pushError)}
       if(typeof window.nexoraSaveAccount==="function")window.nexoraSaveAccount(identifier,identifier,user.id);
       message("تم إنشاء الحساب، جارٍ فتح الصفحة الرئيسية...");
       await window.enterApp(user,true);
@@ -6315,7 +6318,13 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       }
     }catch(error){
       console.error("NEXORA signup:",error);
-      message("تعذر إكمال التسجيل: "+(error?.message||"خطأ غير معروف"));
+      let readableError="";
+      try{
+        const response=error?.context;
+        const payload=response?.clone?await response.clone().json():null;
+        readableError=payload?.error||payload?.message||"";
+      }catch(_){}
+      message("تعذر إكمال التسجيل: "+(readableError||error?.message||"خطأ غير معروف"));
     }finally{btn.disabled=false}
   }
 
