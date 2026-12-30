@@ -4446,15 +4446,67 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(merchant?.status==="active"){await renderMerchantPanel();return}
   if(merchant?.status==="pending"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>طلبك قيد المراجعة</strong><p class="nx-muted">سنفعّل لوحة التاجر بعد موافقة إدارة NEXORA. يمكنك مراسلة الإدارة للاستفسار.</p></div>');addSupportButton();return}
   if(merchant?.status==="suspended"){body.insertAdjacentHTML("beforeend",'<div class="nx-delivery-card"><strong>عضوية التاجر موقوفة</strong><p class="nx-muted">يمكنك مراسلة إدارة NEXORA للاستفسار عن حالة العضوية.</p></div>');addSupportButton();return}
-  const form=document.createElement("form");form.className="nx-delivery-card";
-  form.innerHTML='<h3>بيانات التاجر أو صاحب المشروع</h3><p class="nx-muted">هذه العضوية مخصصة لأصحاب المحلات والمشاريع الراغبين في استخدام خدمات NEXORA لتوصيل طلباتهم.</p><div class="nx-delivery-grid">'+
-   nxDeliveryInput("الاسم واللقب","nxMerchantName",true)+nxDeliveryInput("رقم الهاتف","nxMerchantPhone",true,"tel")+
-   nxDeliveryInput("اسم المتجر","nxMerchantStoreName",true)+nxDeliveryInput("عنوان المحل بالتفصيل","nxMerchantAddress",true)+nxDeliveryInput("ولاية المتجر","nxMerchantWilaya",true)+nxDeliveryInput("نوع التجارة / المنتجات","nxMerchantTrade",true)+
-   nxDeliverySelect("نوع النشاط","nxMerchantType",'<option value="store">محل تجاري</option><option value="ecommerce">تجارة إلكترونية</option><option value="cafe">مقهى</option><option value="restaurant">مطعم</option><option value="grocery">مواد غذائية</option><option value="electronics">إلكترونيات</option><option value="other">نشاط آخر</option>')+
-   nxDeliveryInput("موقع المحل أو رابط المتجر الإلكتروني","nxMerchantLocation",false)+
-   '</div><div class="nx-membership-terms"><h4>شروط طلب العضوية</h4><ul><li>أن تكون تاجراً أو صاحب مشروع أو نشاط تجاري قائم.</li><li>تقديم معلومات صحيحة ووسيلة اتصال فعالة.</li><li>الالتزام بقواعد NEXORA واحترام الزبائن والمندوبين.</li><li>تجهيز الطلبات وتغليفها بشكل مناسب وآمن قبل الاستلام.</li><li>عدم طلب نقل مواد ممنوعة أو مخالفة للقوانين.</li><li>الالتزام برسوم وأسعار التوصيل التي يتم إبلاغك بها قبل تفعيل العضوية.</li><li>تفعيل العضوية مشروط بمراجعة الطلب وموافقة إدارة NEXORA.</li></ul></div><label class="nx-membership-consent"><input id="nxMerchantTermsAccepted" type="checkbox" required><span>أؤكد أنني تاجر أو صاحب مشروع، وأن البيانات المقدمة صحيحة، وأوافق على شروط العضوية أعلاه.</span></label><button class="primary" type="submit">إرسال طلب العضوية للمراجعة</button><p class="message" id="nxMerchantApplyMessage"></p>';
+  const form=document.createElement("form");form.className="nx-delivery-card nx-merchant-quick-apply";
+  form.innerHTML='<h3>فتح متجر جديد</h3><p class="nx-muted">أدخل البيانات الأساسية فقط. سيظهر اسم المتجر للزوار بعد موافقة إدارة NEXORA.</p><div class="nx-delivery-grid">'+
+   nxDeliveryInput("اسمك الكامل","nxMerchantName",true)+nxDeliveryInput("رقم الهاتف","nxMerchantPhone",true,"tel")+
+   nxDeliveryInput("اسم المتجر الذي سيظهر للزوار","nxMerchantStoreName",true)+nxDeliveryInput("الولاية","nxMerchantWilaya",true)+
+   '<div class="wide"><label for="nxMerchantStoreCover">غلاف المتجر (اختياري)</label><input class="field" id="nxMerchantStoreCover" type="file" accept="image/jpeg,image/png,image/webp"><small class="nx-muted">JPG أو PNG أو WEBP — حتى 5 ميغابايت.</small></div>'+
+   '<div class="wide"><label for="nxMerchantStoreDescription">نبذة عن المتجر (اختيارية)</label><textarea class="field" id="nxMerchantStoreDescription" rows="2" maxlength="500" placeholder="اكتب نبذة قصيرة عن متجرك..."></textarea></div>'+
+   '</div><div class="nx-event"><strong>موقع المتجر</strong><p class="nx-muted" id="nxMerchantGeoStatus">سيتم تحديد موقعك تلقائياً عند إرسال الطلب بعد السماح باستخدام الموقع.</p></div>'+
+   '<button class="primary" type="submit">إرسال طلب فتح المتجر</button><p class="message" id="nxMerchantApplyMessage"></p>';
   body.append(form);
-  form.onsubmit=async e=>{e.preventDefault();const msg=el("nxMerchantApplyMessage");const btn=form.querySelector("button[type=submit]");btn.disabled=true;const {error}=await db.rpc("nexora_merchant_apply",{p_full_name:el("nxMerchantName").value.trim(),p_phone:el("nxMerchantPhone").value.trim(),p_shop_address:el("nxMerchantAddress").value.trim(),p_store_name:el("nxMerchantStoreName").value.trim(),p_trade_type:el("nxMerchantTrade").value.trim(),p_business_type:el("nxMerchantType").value,p_shop_location:el("nxMerchantLocation").value.trim()||null,p_shop_wilaya:el("nxMerchantWilaya").value.trim()});if(error){msg.textContent="تعذر إرسال الطلب: "+error.message;btn.disabled=false}else{msg.textContent="تم إرسال طلبك بنجاح، وهو الآن قيد المراجعة.";if(standaloneStores){body.innerHTML="";const done=document.createElement("div");done.className="nx-delivery-card";const h=document.createElement("h3");h.textContent="✓ تم استلام طلب عضوية متجرك";const p=document.createElement("p");p.className="nx-muted";p.textContent="سيظهر طلبك في حالة قيد المراجعة. يمكنك العودة إلى مجلدات المتاجر في أي وقت.";const b=document.createElement("button");b.className="primary";b.textContent="العودة إلى المتاجر";b.onclick=renderStandaloneStoresHome;done.append(h,p,b);body.append(done)}else await renderNexoraDelivery(box)}};
+  form.onsubmit=async e=>{
+   e.preventDefault();
+   const msg=el("nxMerchantApplyMessage"),btn=form.querySelector('button[type="submit"]');
+   btn.disabled=true;msg.textContent="جارٍ تجهيز طلب المتجر...";
+   const geoStatus=el("nxMerchantGeoStatus");
+   const locate=()=>new Promise((resolve,reject)=>{
+    if(!navigator.geolocation){reject(new Error("المتصفح لا يدعم تحديد الموقع."));return}
+    navigator.geolocation.getCurrentPosition(
+     pos=>resolve({lat:pos.coords.latitude,lng:pos.coords.longitude}),
+     err=>reject(new Error(err.code===1?"اسمح لـ NEXORA باستخدام الموقع لإكمال الطلب.":"تعذر تحديد موقعك. فعّل GPS وحاول مجدداً.")),
+     {enableHighAccuracy:true,timeout:15000,maximumAge:60000}
+    );
+   });
+   try{
+    const location=await locate();
+    geoStatus.textContent="تم تحديد موقع المتجر تلقائياً.";
+    const coverFile=el("nxMerchantStoreCover").files[0];
+    let coverUrl=null;
+    if(coverFile){
+     if(coverFile.size>5242880||!["image/jpeg","image/png","image/webp"].includes(coverFile.type))throw new Error("اختر غلاف JPG أو PNG أو WEBP بحجم لا يتجاوز 5 ميغابايت.");
+     const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[coverFile.type];
+     const coverPath=currentUser.id+"/store-covers/"+crypto.randomUUID()+"."+ext;
+     const uploaded=await db.storage.from("nexora-marketplace-products").upload(coverPath,coverFile,{upsert:false,contentType:coverFile.type});
+     if(uploaded.error)throw new Error("تعذر رفع غلاف المتجر: "+uploaded.error.message);
+     coverUrl=db.storage.from("nexora-marketplace-products").getPublicUrl(coverPath).data.publicUrl;
+    }
+    const {error}=await db.rpc("nexora_merchant_apply",{
+     p_full_name:el("nxMerchantName").value.trim(),
+     p_phone:el("nxMerchantPhone").value.trim(),
+     p_shop_address:"ولاية "+el("nxMerchantWilaya").value.trim(),
+     p_store_name:el("nxMerchantStoreName").value.trim(),
+     p_trade_type:"نشاط عام",
+     p_business_type:"other",
+     p_shop_location:"geo:"+location.lat+","+location.lng,
+     p_shop_wilaya:el("nxMerchantWilaya").value.trim(),
+     p_store_description:el("nxMerchantStoreDescription").value.trim()||null,
+     p_store_cover_url:coverUrl
+    });
+    if(error)throw new Error(error.message);
+    if(standaloneStores){
+     body.innerHTML="";
+     const done=document.createElement("div");done.className="nx-delivery-card";
+     const h=document.createElement("h3");h.textContent="✓ تم استلام طلب فتح متجرك";
+     const p=document.createElement("p");p.className="nx-muted";p.textContent="طلبك قيد المراجعة. سيظهر المتجر للزوار بعد موافقة إدارة NEXORA.";
+     const b=document.createElement("button");b.className="primary";b.textContent="العودة إلى المتاجر";b.onclick=renderStandaloneStoresHome;
+     done.append(h,p,b);body.append(done);
+    }else await renderNexoraDelivery(box);
+   }catch(error){
+    msg.textContent="تعذر إرسال الطلب: "+(error?.message||"حدث خطأ غير متوقع.");
+    btn.disabled=false;
+   }
+  };
  }
  async function renderMerchantPanel(){
   body.innerHTML='<div class="nx-delivery-card"><h3>لوحة التاجر</h3><p class="nx-muted">كل تاجر يرى طروده وطلبات متجره فقط. يحدد المرسل أو المستلم من يتحمل رسوم التوصيل.</p></div>';
