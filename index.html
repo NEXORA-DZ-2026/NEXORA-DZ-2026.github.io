@@ -6382,14 +6382,29 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
 
   async function invokeVerification(action,code){
     const client=getClient();if(!client?.functions?.invoke)throw new Error("خدمة التحقق غير جاهزة.");
+    // Resolve and attach the current user's access token explicitly. This avoids
+    // sending an unauthenticated Edge Function request when a saved-account
+    // auth client has just been activated or restored.
+    let sessionResult=await client.auth.getSession();
+    if(sessionResult?.error)throw sessionResult.error;
+    let session=sessionResult?.data?.session;
+    if(!session?.access_token){
+      const refreshed=await client.auth.refreshSession();
+      if(refreshed?.error)throw refreshed.error;
+      session=refreshed?.data?.session;
+    }
+    if(!session?.access_token)throw new Error("انتهت جلسة الدخول. أعد تسجيل الدخول إلى حساب المالك ثم حاول مجدداً.");
     if(action==="send"){
-      const latest=await client.auth.getUser();
+      const latest=await client.auth.getUser(session.access_token);
       if(latest?.error)throw latest.error;
       if(latest?.data?.user?.app_metadata?.nexora_verified===true){
         return {ok:true,verified:true,already_verified:true,user:latest.data.user};
       }
     }
-    const {data,error}=await client.functions.invoke("nexora-signup-verification",{body:{action,...(code?{code}:{})}});
+    const {data,error}=await client.functions.invoke("nexora-signup-verification",{
+      body:{action,...(code?{code}:{})},
+      headers:{Authorization:"Bearer "+session.access_token}
+    });
     if(error)throw error;
     if(data?.error)throw new Error(data.error);
     return data;
