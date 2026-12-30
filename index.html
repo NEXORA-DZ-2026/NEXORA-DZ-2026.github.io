@@ -6317,7 +6317,7 @@ window.nexoraRefreshHome=async function(){
   ids.forEach(id=>{const node=document.getElementById(id);if(node)node.classList.toggle("hidden",id!=="homePage")});
   document.querySelectorAll(".nav button,.bottom button").forEach(b=>b.classList.toggle("active",b.dataset.page==="home"));
   window.scrollTo(0,0);
-  return refresh();
+  return refreshCurrentPage();
  };
  const home=document.querySelector(".nx-bottom-home");
  if(home){
