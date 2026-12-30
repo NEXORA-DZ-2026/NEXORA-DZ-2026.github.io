@@ -5376,7 +5376,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
  window.nexoraLiveAudioOnly=!!liveMeta?.audio_only;
  el("nlStage").classList.toggle("nl-audio-only",window.nexoraLiveAudioOnly);
  const modal=el("nexoraLiveModal");if(modal.parentElement!==document.body)document.body.appendChild(modal);modal.classList.remove("hidden");el("nlCommentsToggle").classList.toggle("hidden",!isHost);el("nlCommentsToggle").textContent="💬";el("nlCommentsToggle").title="إغلاق التعليقات";modal.classList.toggle("nl-host-mode",!!isHost);modal.classList.toggle("nl-viewer-mode",!isHost);modal.classList.remove("nl-host-solo","nl-host-with-guests");
- el("nlEnd").classList.toggle("hidden",!isHost);el("nlPause").classList.toggle("hidden",!isHost);el("nlPause").textContent="⏸";el("nlMusic").classList.toggle("hidden",!isHost);
+ el("nlEnd").classList.toggle("hidden",!isHost);el("nlPause").classList.toggle("hidden",!isHost);el("nlPause").textContent="⏸";el("nlMusic").classList.toggle("hidden",!isHost);el("nlCommentsToggle").classList.toggle("hidden",!isHost);nexoraLiveApplyCommentsState(true);
  el("nlCamera").classList.add("hidden");
  el("nlMic").classList.add("hidden");
  el("nlInviteSearch").parentElement.parentElement.classList.add("hidden");
