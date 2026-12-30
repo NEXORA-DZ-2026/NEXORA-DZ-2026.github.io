@@ -7946,14 +7946,33 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 
  const originalShowOther=window.showOther;
  window.showOther=async function(page){if(page==="owner"){showHub();return}return originalShowOther.apply(this,arguments)};
- const drawer=el("sideDrawer");const menu=drawer?.querySelector(".drawer-menu");
- if(menu&&!el("nxOwnerDrawerEntry")){const b=document.createElement("button");b.id="nxOwnerDrawerEntry";b.type="button";b.textContent="👑 إدارة NEXORA";b.setAttribute("aria-label","فتح لوحة إدارة NEXORA");b.title="لوحة إدارة المنصة الخاصة بالمالك";b.hidden=true;b.onclick=()=>{if(!owner())return;drawerGo("owner")};const divider=document.createElement("div");divider.className="drawer-divider";menu.insertBefore(b,menu.firstChild);menu.insertBefore(divider,b.nextSibling)}
- function sync(){const b=el("nxOwnerDrawerEntry");if(b)b.hidden=!owner()}
- const wait=setInterval(()=>{if(typeof currentUser!=="undefined"){sync();clearInterval(wait)}},250);
- if(window.db?.auth?.onAuthStateChange)window.db.auth.onAuthStateChange(()=>setTimeout(sync,0));
+ function ensureOwnerEntry(){
+  const drawer=el("sideDrawer"),menu=drawer?.querySelector(".drawer-menu");
+  if(!menu)return;
+  let b=el("nxOwnerDrawerEntry");
+  if(!b){
+   b=document.createElement("button");b.id="nxOwnerDrawerEntry";b.type="button";
+   b.textContent="👑 إدارة NEXORA";b.setAttribute("aria-label","فتح لوحة إدارة NEXORA");
+   b.title="لوحة إدارة المنصة الخاصة بالمالك";
+   b.onclick=()=>{if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}closeDrawer();window.showPage("owner")};
+   const divider=document.createElement("div");divider.className="drawer-divider";
+   menu.insertBefore(b,menu.firstChild);menu.insertBefore(divider,b.nextSibling);
+  }
+  b.hidden=!owner();
+ }
+ function sync(){ensureOwnerEntry()}
+ ensureOwnerEntry();
+ const ownerEntryWatch=setInterval(sync,1000);
+ if(window.db?.auth?.onAuthStateChange)window.db.auth.onAuthStateChange(()=>setTimeout(sync,50));
  document.addEventListener("visibilitychange",sync);window.addEventListener("focus",sync);
  const priorShowPage=window.showPage;
- window.showPage=function(page){if(page==="owner"){if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}priorShowPage.call(this,"owner");return}return priorShowPage.apply(this,arguments)};
+ window.showPage=function(page){
+  if(page==="owner"){
+   if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");sync();return}
+   priorShowPage.call(this,"owner");showHub();return;
+  }
+  return priorShowPage.apply(this,arguments)
+ };
 })();
 </script>
 
