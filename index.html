@@ -6362,10 +6362,23 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     }finally{btn.disabled=false}
   }
 
-  document.addEventListener("click",function(event){
-    const btn=event.target?.closest?.("#signupBtn");if(!btn)return;
-    event.preventDefault();event.stopImmediatePropagation();submitSignup(btn);
-  },true);
+  // Bind directly to the actual button after legacy signup scripts have run.
+  // This replaces the older onclick handler that called a different signup flow.
+  const signupButton=document.getElementById("signupBtn");
+  if(signupButton){
+    signupButton.type="button";
+    signupButton.onclick=function(event){
+      if(event){event.preventDefault();event.stopPropagation();}
+      if(signupButton.disabled)return false;
+      submitSignup(signupButton);
+      return false;
+    };
+    signupButton.addEventListener("touchend",function(event){
+      if(event.cancelable)event.preventDefault();
+      if(signupButton.disabled)return;
+      submitSignup(signupButton);
+    },{passive:false});
+  }
 })();
 </script>
 <script>
