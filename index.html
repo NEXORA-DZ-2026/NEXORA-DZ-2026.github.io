@@ -1175,6 +1175,75 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 #nexoraLiveModal .nl-grid>div:first-child>.nl-panel{display:none!important}
 @media(max-width:640px){#nexoraLiveModal .nl-toolbar{gap:7px!important;padding-left:7px!important;padding-right:7px!important}#nexoraLiveModal .nl-toolbar button{min-width:40px!important;width:42px!important;height:42px!important}#nexoraLiveModal #nlEnd{min-width:62px!important}}
 </style>
+<style id="nexora-premium-home-polish">
+/* NEXORA premium home polish — visual styling only; preserve existing order and layout. */
+:root{
+  --nx-lux-ink:#20233b;
+  --nx-lux-muted:#737891;
+  --nx-lux-line:rgba(91,94,153,.14);
+  --nx-lux-shadow:0 9px 26px rgba(49,53,105,.075);
+}
+.quick{
+  position:relative;
+  border:1px solid rgba(112,105,194,.14);
+  border-radius:17px;
+  background:linear-gradient(155deg,#fff 0%,#f8f7ff 100%);
+  box-shadow:0 5px 16px rgba(65,65,130,.075),inset 0 1px 0 #fff;
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+}
+.quick b{
+  color:#6257c9;
+  filter:drop-shadow(0 2px 3px rgba(91,80,190,.14));
+}
+.quick span{font-weight:650;color:#424663;letter-spacing:.05px}
+.stories-card{
+  border:1px solid rgba(112,105,194,.13);
+  border-radius:19px;
+  background:linear-gradient(145deg,#fff 0%,#faf9ff 100%);
+  box-shadow:0 6px 19px rgba(65,65,130,.055);
+}
+.stories-card .section-title{color:#292d4b;font-weight:850;letter-spacing:-.2px}
+.story-row .story{
+  filter:drop-shadow(0 4px 7px rgba(67,57,135,.18));
+}
+.story-row .story.add{
+  border:1px solid rgba(103,91,204,.22);
+  background:linear-gradient(145deg,#f4f1ff,#e6edff);
+  color:#5549bb;
+}
+main{padding-top:13px}
+.card.post-card{
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(155deg,#fff 0%,#fdfcff 100%)!important;
+  border:1px solid rgba(104,99,170,.14)!important;
+  border-radius:21px!important;
+  box-shadow:0 8px 25px rgba(43,47,91,.075)!important;
+  padding:13px!important;
+  margin:0 auto 15px!important;
+}
+#postsList .post-card .post-media{
+  border-radius:15px;
+  background:#f1f1f8;
+}
+.live-card{
+  border:1px solid rgba(104,99,170,.15);
+  border-radius:18px;
+  box-shadow:var(--nx-lux-shadow);
+  overflow:hidden;
+}
+.card:not(.post-card){
+  border:1px solid rgba(104,99,170,.10);
+  box-shadow:var(--nx-lux-shadow);
+}
+button,.quick,.story{ -webkit-tap-highlight-color:transparent }
+@media(hover:hover){
+  .quick:hover{transform:translateY(-2px);box-shadow:0 9px 20px rgba(65,65,130,.12);border-color:rgba(112,105,194,.27)}
+}
+@media(prefers-reduced-motion:reduce){
+  .quick{transition:none}
+}
+</style>
 </head>
 <body>
 <script>
