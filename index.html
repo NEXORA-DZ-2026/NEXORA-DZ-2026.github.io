@@ -6388,17 +6388,18 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       button.disabled=true;status.textContent="جارٍ التحقق من الرمز...";
       try{
         const result=await invokeVerification("verify",code);
-        if(!result?.verified)throw new Error("لم يتم اعتماد التأكيد.");
-        status.textContent="تم تأكيد حسابك بنجاح. جارٍ تحديث الجلسة...";
-        const refreshed=await window.db.auth.refreshSession();
-        if(refreshed?.error)throw refreshed.error;
-        let verifiedUser=refreshed?.data?.user||refreshed?.data?.session?.user||null;
-        if(verifiedUser?.app_metadata?.nexora_verified!==true){
-          const latest=await window.db.auth.getUser();
-          if(latest?.error)throw latest.error;
-          verifiedUser=latest?.data?.user||verifiedUser;
-        }
-        if(verifiedUser?.app_metadata?.nexora_verified!==true)throw new Error("تم قبول الرمز لكن لم تتحدث حالة الحساب بعد. حدّث الجلسة وحاول مرة أخرى.");
+        if(!result?.verified||result?.user?.app_metadata?.nexora_verified!==true)
+          throw new Error("لم يعتمد الخادم تأكيد الحساب. تحقق من الرمز وحاول مرة أخرى.");
+        status.textContent="تم تأكيد حسابك بنجاح. جارٍ فتح المنصة...";
+        const verifiedUser=result.user;
+        // Refresh claims in the background; a refresh hiccup must not undo a successful OTP verification.
+        try{
+          const refreshed=await window.db.auth.refreshSession();
+          if(!refreshed?.error){
+            const latest=refreshed?.data?.user||refreshed?.data?.session?.user;
+            if(latest?.app_metadata?.nexora_verified===true)Object.assign(verifiedUser,latest);
+          }else console.warn("NEXORA verified session refresh deferred:",refreshed.error);
+        }catch(refreshError){console.warn("NEXORA verified session refresh deferred:",refreshError)}
         panel.remove();
         if(typeof window.enterApp==="function")await window.enterApp(verifiedUser,true);
       }catch(error){status.textContent=error?.message||"الرمز غير صحيح أو انتهت صلاحيته."}
