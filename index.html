@@ -7408,14 +7408,14 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  }
  async function renderOwnerSettingsManager(panel){
   if(!owner())return;
-  panel.innerHTML='<h3>⚙️ إعدادات التطبيق العامة</h3><p class="nx-owner-note">إعدادات إتاحة خدمات الدليفري والتاكسي خارج الجزائر، وإعدادات الإعلانات الخارجية.</p><div id="nxOwnerSettingsBody" class="nx-owner-inner">جارٍ تحميل الإعدادات...</div><button type="button" id="nxOwnerSettingsRefresh" style="margin-top:10px">↻ تحديث الإعدادات</button>';
+  panel.innerHTML='<h3>⚙️ إعدادات التطبيق العامة</h3><p class="nx-owner-note">تحكم مركزي في ظهور الحسابات واكتشاف الأعضاء، وإتاحة الخدمات والإعلانات.</p><div id="nxOwnerSettingsBody" class="nx-owner-inner">جارٍ تحميل الإعدادات...</div><button type="button" id="nxOwnerSettingsRefresh" style="margin-top:10px">↻ تحديث الإعدادات</button>';
   const body=el("nxOwnerSettingsBody");
   const mk=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;if(cls)n.className=cls;return n};
   function field(label,value,type="text"){const wrap=mk("label",label,"nx-owner-note");const input=mk("input");input.type=type;input.className="field";input.value=value??"";wrap.append(input);return {wrap,input}}
   async function load(){
    if(!owner()){body.textContent="انتهت صلاحية الوصول.";return}
    body.textContent="جارٍ تحميل الإعدادات...";
-   const [geo,ads]=await Promise.all([db.rpc("nexora_geo_access_settings"),db.from("nexora_ad_settings").select("id,adsense_enabled,adsense_client,adsense_slot,updated_at").eq("id",true).maybeSingle()]);
+   const [geo,ads,discovery]=await Promise.all([db.rpc("nexora_geo_access_settings"),db.from("nexora_ad_settings").select("id,adsense_enabled,adsense_client,adsense_slot,updated_at").eq("id",true).maybeSingle(),db.rpc("nexora_get_member_discovery_setting")]);
    body.innerHTML="";
    const geoData=Array.isArray(geo.data)?geo.data[0]:(geo.data||{});
    const geoCard=mk("section",undefined,"nx-owner-inner");geoCard.style.cssText="margin:10px 0;padding:13px";geoCard.append(mk("strong","🌍 إتاحة الخدمات خارج الجزائر"));
@@ -7428,6 +7428,15 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     const save=mk("button","حفظ إتاحة الخدمات","primary");save.type="button";save.onclick=async()=>{save.disabled=true;const q=await db.rpc("nexora_update_geo_access_settings",{p_allow_delivery_outside_algeria:delivery.checked,p_allow_taxi_outside_algeria:taxi.checked});save.disabled=false;if(q.error){alert("تعذر حفظ الإعدادات: "+q.error.message);return}alert("تم حفظ إعدادات الإتاحة الدولية.");await load()};geoCard.append(save);
    }
    body.append(geoCard);
+   const discoveryCard=mk("section",undefined,"nx-owner-inner");discoveryCard.style.cssText="margin:10px 0;padding:13px";discoveryCard.append(mk("strong","👥 ظهور الحسابات واكتشاف الأعضاء"));
+   if(discovery.error){discoveryCard.append(mk("p","تعذر تحميل إعداد ظهور الحسابات: "+discovery.error.message,"nx-owner-note"))}
+   else{
+    const enabled=mk("input");enabled.type="checkbox";enabled.checked=discovery.data===true;
+    const toggle=mk("label"," السماح بظهور الحسابات تلقائياً في الاقتراحات وقوائم الاكتشاف","nx-owner-note");toggle.prepend(enabled);
+    discoveryCard.append(toggle,mk("p","عند إيقاف الخيار لا تُعرض حسابات الأعضاء تلقائياً. يبقى البحث المقصود باسم الشخص أو اسم المستخدم متاحاً دائماً.","nx-owner-note"));
+    const save=mk("button","حفظ إعداد ظهور الحسابات","primary");save.type="button";save.onclick=async()=>{save.disabled=true;const q=await db.rpc("nexora_owner_set_member_discovery",{p_enabled:enabled.checked});save.disabled=false;if(q.error){alert("تعذر حفظ إعداد ظهور الحسابات: "+q.error.message);return}alert(enabled.checked?"تم السماح باكتشاف الحسابات تلقائياً.":"تم إيقاف ظهور الحسابات تلقائياً. البحث بالاسم ما زال متاحاً.");await load()};discoveryCard.append(save);
+   }
+   body.append(discoveryCard);
    const adsCard=mk("section",undefined,"nx-owner-inner");adsCard.style.cssText="margin:10px 0;padding:13px";adsCard.append(mk("strong","📢 إعدادات الإعلانات الخارجية"));
    if(ads.error||!ads.data){adsCard.append(mk("p","تعذر تحميل إعدادات الإعلانات: "+(ads.error?.message||"لا يوجد سجل إعدادات."),"nx-owner-note"))}
    else{
