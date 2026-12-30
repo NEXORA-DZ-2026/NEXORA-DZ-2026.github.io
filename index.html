@@ -1561,7 +1561,32 @@ el("nxOtpResendBtn").onclick=async()=>{
  el("nxOtpResendBtn").disabled=false;
  el("phoneOtpMessage").textContent=error?"تعذر إعادة الإرسال: "+error.message:"تم طلب إرسال رمز جديد. تحقق من بريدك أو رسائلك.";
 };
-async function enterApp(user,skipProfileSetup=false){currentUser=user;await loadProfile();if(!skipProfileSetup&&!String(currentProfile.display_name||"").trim()){el("nxBootSplash").classList.add("hidden");el("app").classList.add("hidden");el("authScreen").classList.remove("hidden");el("loginForm").classList.add("hidden");el("signupForm").classList.add("hidden");el("returningUserPanel").classList.add("hidden");el("profileSetupForm").classList.remove("hidden");el("setupDisplayName").value=currentProfile.display_name||user?.user_metadata?.full_name||"";el("setupUsername").value=currentProfile.username||"";el("setupBio").value=currentProfile.bio||"";el("setupCountry").value=currentProfile.country||user?.user_metadata?.country||"";return}el("profileSetupForm").classList.add("hidden");nexoraStartLiveSounds();el("authScreen").classList.add("hidden");el("app").classList.remove("hidden");el("nxBootSplash").classList.add("hidden");await nexoraStartPresence();await loadPosts();await loadStats();await loadStories();nexoraLiveSubscribeInvites();nexoraLiveCheckInvites();const sharedProfileId=new URLSearchParams(window.location.search).get("profile");if(sharedProfileId&&/^[0-9a-f-]{36}$/i.test(sharedProfileId)){setTimeout(()=>openMemberProfile(sharedProfileId),350)}const openSection=new URLSearchParams(window.location.search).get("open");if(openSection==="notifications"){setTimeout(()=>window.nexoraNavigate?.("notifications"),500);return}const savedPage=sessionStorage.getItem("nexora-last-page");if(savedPage&&savedPage!=="home"&&!sharedProfileId){setTimeout(()=>{if(currentUser&&typeof showPage==="function")showPage(savedPage)},120)}}
+async function enterApp(user,skipProfileSetup=false){
+ currentUser=user;
+ await loadProfile();
+ if(!skipProfileSetup&&!String(currentProfile.display_name||"").trim()){
+  el("nxBootSplash").classList.add("hidden");el("app").classList.add("hidden");el("authScreen").classList.remove("hidden");el("loginForm").classList.add("hidden");el("signupForm").classList.add("hidden");el("returningUserPanel").classList.add("hidden");el("profileSetupForm").classList.remove("hidden");
+  el("setupDisplayName").value=currentProfile.display_name||user?.user_metadata?.full_name||"";el("setupUsername").value=currentProfile.username||"";el("setupBio").value=currentProfile.bio||"";el("setupCountry").value=currentProfile.country||user?.user_metadata?.country||"";
+  return;
+ }
+ el("profileSetupForm").classList.add("hidden");
+ nexoraStartLiveSounds();
+ el("authScreen").classList.add("hidden");el("app").classList.remove("hidden");el("nxBootSplash").classList.add("hidden");
+ // Do not block the interface on presence or feed rendering. Start independent loads together.
+ Promise.allSettled([
+  Promise.resolve().then(()=>nexoraStartPresence()),
+  loadPosts({silent:true,force:true}),
+  loadStats(),
+  loadStories()
+ ]).then(results=>{results.forEach((r,i)=>{if(r.status==="rejected")console.warn("NEXORA startup task failed",i,r.reason)})});
+ nexoraLiveSubscribeInvites();nexoraLiveCheckInvites();
+ const sharedProfileId=new URLSearchParams(window.location.search).get("profile");
+ if(sharedProfileId&&/^[0-9a-f-]{36}$/i.test(sharedProfileId))setTimeout(()=>openMemberProfile(sharedProfileId),350);
+ const openSection=new URLSearchParams(window.location.search).get("open");
+ if(openSection==="notifications"){setTimeout(()=>window.nexoraNavigate?.("notifications"),500);return}
+ const savedPage=sessionStorage.getItem("nexora-last-page");
+ if(savedPage&&savedPage!=="home"&&!sharedProfileId)setTimeout(()=>{if(currentUser&&typeof showPage==="function")showPage(savedPage)},120);
+}
 window.enterApp=enterApp;
 async function logout(){if(currentUser){const identifier=currentUser.email||currentUser.phone||currentUser.id;const label=nexoraIsOwner()?"NEXORA — المالك":(currentProfile.display_name||currentUser.user_metadata?.full_name||currentUser.email||currentUser.phone||"حساب محفوظ");nexoraSaveAccount(identifier,label,currentUser.id)}if(nexoraPresenceTimer){clearInterval(nexoraPresenceTimer);nexoraPresenceTimer=null}if(nxCourierLocationWatch!==null&&navigator.geolocation){navigator.geolocation.clearWatch(nxCourierLocationWatch);nxCourierLocationWatch=null}if(nxCourierLocationHeartbeat!==null){clearInterval(nxCourierLocationHeartbeat);nxCourierLocationHeartbeat=null}if(nxCourierMapRefreshTimer!==null){clearInterval(nxCourierMapRefreshTimer);nxCourierMapRefreshTimer=null}if(nexoraNotificationChannel){await db.removeChannel(nexoraNotificationChannel);nexoraNotificationChannel=null}if(nexoraMessageSoundChannel){await db.removeChannel(nexoraMessageSoundChannel);nexoraMessageSoundChannel=null}if(nexoraLiveInviteChannel){await db.removeChannel(nexoraLiveInviteChannel);nexoraLiveInviteChannel=null}await db.auth.signOut();try{sessionStorage.removeItem("nexora-last-page")}catch(e){}currentUser=null;el("app").classList.add("hidden");el("authScreen").classList.remove("hidden");showLogin()}
 let nexoraSetupAvatarFile=null;el("setupAvatar").onchange=()=>{nexoraSetupAvatarFile=el("setupAvatar").files[0]||null;const preview=el("setupAvatarPreview");if(nexoraSetupAvatarFile){preview.src=URL.createObjectURL(nexoraSetupAvatarFile);preview.classList.remove("hidden")}else{preview.removeAttribute("src");preview.classList.add("hidden")}};
@@ -1775,10 +1800,19 @@ async function loadPosts(options={}){
   const items=[...posts.map(x=>({...x,__nxType:"post",__nxDate:new Date(x.created_at||0).getTime()})),...news.map(x=>({...x,__nxType:"news",__nxDate:new Date(x.published_at||x.created_at||0).getTime()})),...sharedNews,...externalVideos.map(x=>({...x,__nxType:"external-video",__nxDate:new Date(x.published_at||x.created_at||0).getTime()}))].sort((x,y)=>y.__nxDate-x.__nxDate);
  const fragment=document.createDocumentFragment();
  if(!items.length){const empty=document.createElement("div");empty.className="card empty";empty.textContent="لا توجد منشورات بعد. كن أول من ينشر!";fragment.append(empty)}
- for(let i=0;i<items.length;i++){
-  const item=items[i];if(item.__nxType==="news")await renderNexoraNewsItem(item,fragment,newsInteractions);else if(item.__nxType==="external-video")await renderNexoraExternalVideo(item,fragment);else await renderPost(item,fragment);
-  if((i+1)%5===0&&ads.length){const ad=ads[Math.floor(i/5)%ads.length];await renderNexoraSponsoredAd(ad,fragment)}
-  if((i+1)%8===0)await renderNexoraAutoGoogleAd(googleSettings,fragment);
+ for(let offset=0;offset<items.length;offset+=6){
+  const batch=items.slice(offset,offset+6);
+  const rendered=await Promise.all(batch.map(async item=>{
+   const itemFragment=document.createDocumentFragment();
+   if(item.__nxType==="news")await renderNexoraNewsItem(item,itemFragment,newsInteractions);
+   else if(item.__nxType==="external-video")await renderNexoraExternalVideo(item,itemFragment);
+   else await renderPost(item,itemFragment);
+   return itemFragment;
+  }));
+  rendered.forEach(itemFragment=>fragment.append(itemFragment));
+  const count=Math.min(offset+batch.length,items.length);
+  if(count%5===0&&ads.length){const ad=ads[Math.floor((count-1)/5)%ads.length];await renderNexoraSponsoredAd(ad,fragment)}
+  if(count%8===0)await renderNexoraAutoGoogleAd(googleSettings,fragment);
  }
  if(ads.length&&items.length%5!==0){const ad=ads[Math.floor(items.length/5)%ads.length];await renderNexoraSponsoredAd(ad,fragment)}
  if(!items.length&&ads.length)await renderNexoraSponsoredAd(ads[0],fragment);
@@ -6223,7 +6257,7 @@ window.nexoraRefreshHome=async function(){
  const app=document.getElementById("app");
  const navBar=document.querySelector(".nav-bar");
  const bottom=document.querySelector(".nx-bottom-controls");
- let activePage="home",busy=false,navTimer=null,pullY=null,pullTarget=null,pullDone=false;
+ let activePage="home",busy=false,refreshQueued=false,navTimer=null,pullY=null,pullTarget=null,pullDone=false;
  try{activePage=sessionStorage.getItem("nexora-last-page")||"home"}catch(e){}
  function setPage(page){
   activePage=page||"home";
@@ -6248,7 +6282,8 @@ window.nexoraRefreshHome=async function(){
   window.nexoraNavigate=async function(page){setPage(page);return originalNavigate(page)};
  }
  async function refreshCurrentPage(){
-  if(busy||typeof currentUser==="undefined"||!currentUser)return;
+  if(typeof currentUser==="undefined"||!currentUser)return;
+  if(busy){refreshQueued=true;return;}
   busy=true;
   try{
    if(activePage==="home"){
@@ -6271,7 +6306,7 @@ window.nexoraRefreshHome=async function(){
     await showOther(activePage);
    }
   }catch(error){console.error("NEXORA refresh failed",error)}
-  finally{busy=false}
+  finally{busy=false;if(refreshQueued){refreshQueued=false;setTimeout(refresh,0)}}
  }
  window.nexoraRefreshHome=async function(){setPage("home");return refreshCurrentPage()};
  window.nexoraHomeTap=function(event){
@@ -6286,7 +6321,7 @@ window.nexoraRefreshHome=async function(){
  };
  const home=document.querySelector(".nx-bottom-home");
  if(home){
-  home.onclick=null;
+  home.onclick=null;home.removeAttribute("onclick");
   home.addEventListener("click",event=>window.nexoraHomeTap(event),{capture:true});
  }
  function scrollTopFor(target){
@@ -6313,10 +6348,6 @@ window.nexoraRefreshHome=async function(){
    refreshCurrentPage();
   }
  }
- document.addEventListener("pointerdown",e=>{if(e.pointerType==="touch")beginPull(e.target,e.clientY)},{passive:true,capture:true});
- document.addEventListener("pointermove",e=>{if(e.pointerType==="touch")movePull(e.clientY)},{passive:true,capture:true});
- document.addEventListener("pointerup",e=>{if(e.pointerType==="touch"){pullY=null;pullTarget=null;pullDone=false}},{passive:true,capture:true});
- document.addEventListener("pointercancel",()=>{pullY=null;pullTarget=null;pullDone=false},{passive:true,capture:true});
  document.addEventListener("touchstart",e=>{if(e.touches.length===1)beginPull(e.target,e.touches[0].clientY)},{passive:true,capture:true});
  document.addEventListener("touchmove",e=>{if(e.touches.length===1)movePull(e.touches[0].clientY)},{passive:true,capture:true});
  document.addEventListener("touchend",()=>{pullY=null;pullTarget=null;pullDone=false},{passive:true,capture:true});
