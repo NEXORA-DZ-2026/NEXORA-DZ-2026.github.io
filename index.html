@@ -5336,7 +5336,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
   await nexoraLiveRoom.connect(credentials.server_url,credentials.token);
   nexoraLiveCanPublish=credentials.role==="host"||credentials.role==="guest";nexoraLiveHostMuted=false;el("nlMic").disabled=false;
   el("nlCamera").classList.toggle("hidden",!nexoraLiveCanPublish);el("nlMic").classList.toggle("hidden",!nexoraLiveCanPublish);
-  if(nexoraLiveCanPublish){nexoraLiveLocalMic=true;nexoraLiveLocalCamera=!window.nexoraLiveAudioOnly;await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(nexoraLiveLocalMic);await nexoraLiveRoom.localParticipant.setCameraEnabled(nexoraLiveLocalCamera);await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:nexoraLiveLocalCamera,p_microphone:nexoraLiveLocalMic})}
+  if(nexoraLiveCanPublish){nexoraLiveLocalMic=true;nexoraLiveLocalCamera=false;await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(true);await nexoraLiveRoom.localParticipant.setCameraEnabled(false);const {error:mediaError}=await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:false,p_microphone:true});if(mediaError)throw mediaError}
   el("nlTitle").textContent=(window.nexoraLiveAudioOnly?"🎙️ ":"")+(credentials.title||"بث NEXORA مباشر");
   nexoraLivePaused=false;el("nlPause").textContent="⏹ إيقاف البث";
   el("nlStatus").textContent=nexoraLiveCanPublish?(nexoraLiveLocalCamera?"أنت متصل · الفيديو والصوت متاحان ويمكنك إغلاق أيٍّ منهما":"أنت متصل · الصوت يعمل والكاميرا مغلقة ويمكنك تشغيلها"):"أنت متصل بالبث · في وضع المشاهدة";
@@ -5403,16 +5403,15 @@ async function nexoraLiveEnd(){
  await nexoraLiveClose();
 }
 async function nexoraLiveToggleCamera(){
- if(!nexoraLiveRoom)return;
- nexoraLiveLocalCamera=!nexoraLiveLocalCamera;
- try{await nexoraLiveRoom.localParticipant.setCameraEnabled(nexoraLiveLocalCamera);await db.rpc("nexora_live_set_media",{p_session_id:nexoraLiveSessionId,p_camera:nexoraLiveLocalCamera,p_microphone:nexoraLiveLocalMic});el("nlCamera").textContent=nexoraLiveLocalCamera?"🙈 إخفاء الكاميرا":"📷 تشغيل الكاميرا";el("nlStatus").textContent=nexoraLiveLocalCamera?"الكاميرا مفتوحة":"الكاميرا مغلقة"}catch(e){nexoraLiveLocalCamera=!nexoraLiveLocalCamera;alert(e.message)}
+ if(!nexoraLiveRoom||!nexoraLiveCanPublish)return;
+ const next=!nexoraLiveLocalCamera;
+ try{await nexoraLiveRoom.localParticipant.setCameraEnabled(next);const {error}=await db.rpc("nexora_live_set_media",{p_session_id:nexoraLiveSessionId,p_camera:next,p_microphone:nexoraLiveLocalMic});if(error)throw error;nexoraLiveLocalCamera=next;el("nlCamera").textContent=next?"🙈 إغلاق الكاميرا":"📷 تشغيل الكاميرا";el("nlStatus").textContent=next?"الكاميرا مفتوحة":"الكاميرا مغلقة — صوتك مستمر"}catch(e){try{await nexoraLiveRoom.localParticipant.setCameraEnabled(nexoraLiveLocalCamera)}catch(_){}alert(e.message)}
 }
 async function nexoraLiveToggleMic(){
- if(!nexoraLiveRoom)return;
- nexoraLiveLocalMic=!nexoraLiveLocalMic;
- try{await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(nexoraLiveLocalMic);await db.rpc("nexora_live_set_media",{p_session_id:nexoraLiveSessionId,p_camera:nexoraLiveLocalCamera,p_microphone:nexoraLiveLocalMic});el("nlMic").textContent=nexoraLiveLocalMic?"🎙️ إيقاف الصوت":"🔇 تشغيل الصوت"}catch(e){nexoraLiveLocalMic=!nexoraLiveLocalMic;alert(e.message)}
+ if(!nexoraLiveRoom||!nexoraLiveCanPublish)return;
+ const next=!nexoraLiveLocalMic;
+ try{await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(next);const {error}=await db.rpc("nexora_live_set_media",{p_session_id:nexoraLiveSessionId,p_camera:nexoraLiveLocalCamera,p_microphone:next});if(error)throw error;nexoraLiveLocalMic=next;el("nlMic").textContent=next?"🎙️ كتم الميكروفون":"🔊 تشغيل الميكروفون"}catch(e){try{await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(nexoraLiveLocalMic)}catch(_){}alert(e.message)}
 }
-
 async function nexoraLiveHandlePause(paused){
  if(paused===undefined||paused===nexoraLivePaused||nexoraLivePauseHandling)return;
  nexoraLivePaused=paused;nexoraLivePauseHandling=true;el("nlPause").textContent=paused?"▶ استئناف البث":"⏸ إيقاف مؤقت";
