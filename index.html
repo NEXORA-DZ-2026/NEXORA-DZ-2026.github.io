@@ -7952,9 +7952,9 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   let b=el("nxOwnerDrawerEntry");
   if(!b){
    b=document.createElement("button");b.id="nxOwnerDrawerEntry";b.type="button";
-   b.textContent="👑 إدارة NEXORA";b.setAttribute("aria-label","فتح لوحة إدارة NEXORA");
-   b.title="لوحة إدارة المنصة الخاصة بالمالك";
-   b.onclick=()=>{if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}closeDrawer();window.showPage("owner")};
+   b.textContent="👑 مركز المالك العام";b.setAttribute("aria-label","فتح مركز المالك العام في NEXORA");
+   b.title="المركز العام الذي يجمع أقسام NEXORA الإدارية — للمالك فقط";
+   b.onclick=()=>{if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}closeDrawer();showHub()};
    const divider=document.createElement("div");divider.className="drawer-divider";
    menu.insertBefore(b,menu.firstChild);menu.insertBefore(divider,b.nextSibling);
   }
