@@ -1074,7 +1074,15 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 #homePage #postsList>.post-card video.post-feed-video{display:block;width:100%!important;height:auto!important;aspect-ratio:auto!important;max-height:min(78vh,760px)!important;object-fit:contain!important;background:#080808!important;border-radius:0!important;margin:8px 0 0!important;cursor:pointer}
 #homePage #postsList>.post-card:has(video.post-feed-video){overflow:hidden}
 #homePage #postsList>.post-card:has(video.post-feed-video) .post-content{margin:10px 0!important}
-.video-reel-actions .nx-reel-toggle{font-size:25px;min-height:42px;justify-content:center;text-shadow:0 1px 6px #000,0 0 3px #000}.video-reel-actions .nx-reel-toggle:disabled{opacity:.55} .nx-instant-loading{min-height:72px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted,#8b93a7)}\n</style>
+.video-reel-actions .nx-reel-toggle{font-size:25px;min-height:42px;justify-content:center;text-shadow:0 1px 6px #000,0 0 3px #000}.video-reel-actions .nx-reel-toggle:disabled{opacity:.55} .nx-instant-loading{min-height:72px;display:flex;align-items:center;justify-content:center;gap:10px;color:var(--muted,#8b93a7)}\n
+/* NEXORA draggable OTP panel */
+#phoneOtpForm.nx-otp-floating{position:fixed!important;z-index:10050!important;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,calc(100vw - 24px))!important;max-width:calc(100vw - 24px)!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow-y:auto!important;overscroll-behavior:contain!important;margin:0!important;padding:18px!important;border-radius:18px!important;background:var(--card,#fff)!important;box-shadow:0 18px 60px rgba(0,0,0,.35)!important;border:1px solid var(--border,rgba(120,130,150,.3))!important}
+#phoneOtpForm.nx-otp-floating #nxOtpTitle{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;padding:9px 6px;margin:-5px -4px 12px;border-radius:10px;background:rgba(120,140,170,.10)}
+#phoneOtpForm.nx-otp-floating #nxOtpTitle:active{cursor:grabbing}
+#phoneOtpForm.nx-otp-floating #nxOtpTitle:after{content:"⠿ اسحب النافذة من هنا";display:block;font-size:11px;font-weight:500;opacity:.65;margin-top:5px}
+@media(max-width:480px){#phoneOtpForm.nx-otp-floating{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;padding:15px!important}}
+
+</style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#073b31,#087f5b 58%,#2a9d78);color:#fff;box-shadow:0 12px 30px #087f5b22}
 .nx-market-hero h2{font-size:clamp(21px,4vw,30px);line-height:1.35;margin:8px 0;font-weight:900}.nx-market-hero p{margin:0;max-width:580px;color:#e1fff3;font-size:13px;line-height:1.8}.nx-market-eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:900;color:#b9f4db}.nx-market-hero-mark{flex:0 0 78px;width:78px;height:78px;border:1px solid #ffffff55;border-radius:25px;display:grid;place-items:center;font-size:44px;font-weight:900;background:#ffffff16;transform:rotate(8deg)}
@@ -7802,6 +7810,59 @@ body.dark .nx-delivery .nx-delivery-card .field::placeholder{color:#aeb7c5!impor
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});else install();
 })();
 </script>
+
+<script>
+/* NEXORA draggable OTP panel */
+(function(){
+  function init(){
+    var panel=document.getElementById("phoneOtpForm");
+    var handle=document.getElementById("nxOtpTitle");
+    if(!panel||!handle||panel.dataset.nxDragReady==="1")return;
+    panel.dataset.nxDragReady="1";
+    var moved=false,drag=null;
+    function placeCenter(){
+      if(panel.classList.contains("hidden"))return;
+      panel.classList.add("nx-otp-floating");
+      panel.style.left="50%";panel.style.top="50%";panel.style.right="auto";panel.style.bottom="auto";
+      panel.style.transform="translate(-50%,-50%)";
+      requestAnimationFrame(function(){
+        var r=panel.getBoundingClientRect(),pad=10;
+        if(r.height>window.innerHeight-pad*2){panel.style.top=pad+"px";panel.style.transform="translateX(-50%)";}
+      });
+    }
+    var observer=new MutationObserver(function(){
+      if(!panel.classList.contains("hidden")&&!panel.classList.contains("nx-otp-floating"))placeCenter();
+    });
+    observer.observe(panel,{attributes:true,attributeFilter:["class"]});
+    handle.addEventListener("pointerdown",function(e){
+      if(e.button!==undefined&&e.button!==0)return;
+      var r=panel.getBoundingClientRect();
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:r.left,top:r.top};
+      moved=false;handle.setPointerCapture?.(e.pointerId);e.preventDefault();
+    });
+    handle.addEventListener("pointermove",function(e){
+      if(!drag||drag.id!==e.pointerId)return;
+      var dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+      if(Math.abs(dx)+Math.abs(dy)>3)moved=true;
+      var maxLeft=Math.max(8,window.innerWidth-panel.offsetWidth-8);
+      var maxTop=Math.max(8,window.innerHeight-panel.offsetHeight-8);
+      var left=Math.min(maxLeft,Math.max(8,drag.left+dx));
+      var top=Math.min(maxTop,Math.max(8,drag.top+dy));
+      panel.style.left=left+"px";panel.style.top=top+"px";panel.style.right="auto";panel.style.bottom="auto";panel.style.transform="none";
+    });
+    function end(e){if(drag&&(!e||drag.id===e.pointerId)){drag=null;}}
+    handle.addEventListener("pointerup",end);handle.addEventListener("pointercancel",end);
+    window.addEventListener("resize",function(){
+      if(!panel.classList.contains("nx-otp-floating")||panel.classList.contains("hidden"))return;
+      var r=panel.getBoundingClientRect(),left=Math.min(Math.max(8,r.left),Math.max(8,innerWidth-panel.offsetWidth-8)),top=Math.min(Math.max(8,r.top),Math.max(8,innerHeight-panel.offsetHeight-8));
+      panel.style.left=left+"px";panel.style.top=top+"px";panel.style.transform="none";
+    });
+    if(!panel.classList.contains("hidden"))placeCenter();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+</script>
+
 </body>
 </html>
 
