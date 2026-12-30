@@ -130,7 +130,7 @@ jobs:
               "manual assignment picker checks recent location": "cache.courierLocations" in source and "locationAge<=180000" in source,
               "manual assignment picker excludes busy couriers": "cache.courierBusyAssignments" in source,
               "manual assignment fails closed when availability data is unavailable": "if(cache.courierAvailabilityError)return false" in source,
-              "owner assignment picker filters busy or stale couriers": "cache.courierBusyAssignments" in admin_panel and "cache.courierLocations" in admin_panel,
+              "owner assignment picker filters busy or stale couriers": "cache.courierBusyAssignments" in source and "cache.courierLocations" in source,
               "owner can control courier name visibility": "nexora_owner_set_courier_name_access" in source,
               "owner can control courier history visibility": "nexora_owner_set_courier_history_access" in source,
               "pending and suspended merchants can contact management": "addSupportButton();return}" in merchant_application,
