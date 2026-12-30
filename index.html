@@ -1640,6 +1640,9 @@ async function enterApp(user,skipProfileSetup=false){
   loadStories()
  ]);
  await profileReady;
+ if(!skipProfileSetup&&user?.app_metadata?.nexora_verified!==true&&typeof window.nexoraSendSignupVerification==="function"){
+  await window.nexoraSendSignupVerification(user);
+ }
  if(!skipProfileSetup&&!String(currentProfile.display_name||"").trim()){
   el("app").classList.add("hidden");el("authScreen").classList.remove("hidden");el("loginForm").classList.add("hidden");el("signupForm").classList.add("hidden");el("returningUserPanel").classList.add("hidden");el("profileSetupForm").classList.remove("hidden");
   el("setupDisplayName").value=currentProfile.display_name||user?.user_metadata?.full_name||"";el("setupUsername").value=currentProfile.username||"";el("setupBio").value=currentProfile.bio||"";el("setupCountry").value=currentProfile.country||user?.user_metadata?.country||"";
@@ -7606,22 +7609,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 })();
 </script>
 
-<script>
-/* NEXORA: show app-level push OTP after the authenticated home feed opens. */
-(function(){
-  const original=window.enterApp;
-  if(typeof original!=="function"||window.__nxEnterAppVerificationWrapped)return;
-  window.__nxEnterAppVerificationWrapped=true;
-  window.enterApp=async function(user,...args){
-    const result=await original.call(this,user,...args);
-    const active=user||(await window.db?.auth?.getUser?.())?.data?.user;
-    if(active&&active.app_metadata?.nexora_verified===false&&typeof window.nexoraSendSignupVerification==="function"){
-      await window.nexoraSendSignupVerification(active);
-    }
-    return result;
-  };
-})();
-</script>
+
 
 <style id="nxSavedAccountsStyles">
 #nxSavedAccountsScreen{position:fixed;inset:0;z-index:150;background:var(--bg);color:var(--text);display:none;flex-direction:column;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 14px calc(18px + env(safe-area-inset-bottom))}
