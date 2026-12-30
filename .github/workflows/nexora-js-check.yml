@@ -196,4 +196,41 @@ jobs:
           if failed:
               raise SystemExit("NEXORA section checks failed: " + ", ".join(failed))
           print(f"Passed {len(routes) + len(features)} section and feature smoke checks.")
+
+      - name: Linked profile page regression checks
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          source = Path("index.html").read_text(encoding="utf-8")
+
+          def section(start, end):
+              first = source.index(start)
+              last = source.index(end, first + len(start))
+              return source[first:last]
+
+          mode = section("async function nexoraSetAccountPageMode(nextMode)", "const accountModeButton=el(")
+          public_page = section("async function openPublicPage(id)", "async function renderNotifications(")
+
+          checks = {
+              "account mode toggle supports page and personal modes": 'currentProfile?.account_mode==="page"?"personal":"page"' in source,
+              "linked page is associated with the signed-in profile": 'linked_profile_id:currentUser.id' in mode,
+              "existing linked page is reused instead of duplicated": '.eq("linked_profile_id",currentUser.id).maybeSingle()' in mode,
+              "page username receives a profile-specific suffix": 'currentUser.id.replace(/-/g,"").slice(0,8)' in mode,
+              "profile mode is persisted after page creation": '.update({account_mode:"page"})' in mode,
+              "failed mode save attempts to roll back a newly created page": 'if(saved.error||!saved.data){if(!pageResult.data)await db.from("nexora_pages").delete()' in mode,
+              "returning to personal mode unpublishes but preserves linked page": '.update({is_public:false,updated_at:new Date().toISOString()}).eq("linked_profile_id",currentUser.id)' in mode,
+              "linked page shows profile posts only when not separately assigned to a page": '.eq("user_id",p.linked_profile_id).is("page_id",null)' in public_page,
+              "linked page supports all, photo, and reels filters": '["all","الكل"]' in public_page and '["photos","الصور"]' in public_page and '["reels","Reels"]' in public_page,
+              "linked page excludes expired stories": '.gt("expires_at",new Date().toISOString())' in public_page,
+              "linked page story viewer uses the linked profile owner": 'renderStoryAt(storyGroups,p.linked_profile_id' in public_page,
+              "linked page delete action is owner-only": 'p.owner_id===currentUser.id?\'<button class="danger" id="deleteOwnedPageBtn">حذف الصفحة</button>\'' in public_page,
+          }
+          failed = [name for name, passed in checks.items() if not passed]
+          for name, passed in checks.items():
+              print(("PASS" if passed else "FAIL") + ": " + name)
+          if failed:
+              raise SystemExit("Linked-page regression checks failed: " + ", ".join(failed))
+          print(f"Passed {len(checks)} linked-page regression checks.")
+          PY
+
           PY
