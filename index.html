@@ -6201,53 +6201,44 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       card.append(title,desc,save,later);overlay.appendChild(card);document.body.appendChild(overlay);later.focus();
     });
   };
-  const loginButton=document.getElementById("loginBtn");
-  if(loginButton){
-    loginButton.type="button";
-    loginButton.onclick=null;
-    loginButton.addEventListener("click",async function(event){
-      event.preventDefault();
-      if(loginButton.dataset.nxBusy==="1")return;
-      const message=document.getElementById("authMessage");
-      const identifier=(document.getElementById("loginEmail")?.value||"").trim();
-      const password=document.getElementById("loginPassword")?.value||"";
-      if(!identifier||!password){if(message)message.textContent="أدخل البريد الإلكتروني أو رقم الهاتف وكلمة المرور.";return;}
-      const isEmail=identifier.includes("@");
-      if(!isEmail&&!/^\+?[0-9][0-9\s().-]{6,19}$/.test(identifier)){if(message)message.textContent="أدخل رقم هاتف صحيحاً مع رمز الدولة، مثل +213...";return;}
-      const client=ensureClient();
-      if(!client || !client.auth || typeof client.auth.signInWithPassword!=="function"){
-        if(message)message.textContent="خدمة تسجيل الدخول غير جاهزة. تحقق من الإنترنت ثم أعد تحميل الصفحة.";
-        return;
-      }
-      loginButton.dataset.nxBusy="1";
-      loginButton.disabled=true;
-      loginButton.textContent="جارٍ تسجيل الدخول...";
-      if(message)message.textContent="جارٍ تسجيل الدخول...";
-      try{
-        const phone=identifier.replace(/[\s().-]/g,"");
-        const normalizedPhone=(typeof window.nexoraNormalizeAlgerianPhone==="function"&&window.nexoraNormalizeAlgerianPhone(identifier))||(typeof window.nexoraNormalizeInternationalPhone==="function"&&window.nexoraNormalizeInternationalPhone(identifier))||phone;
-        const credentials=isEmail?{email:identifier,password}:{phone:normalizedPhone,password};
-        const {data,error}=await client.auth.signInWithPassword(credentials);
-        if(error)throw error;
-        if(!data?.user)throw new Error("لم يرجع خادم الدخول بيانات الحساب.");
-        if(typeof window.nexoraPromptSaveAccount==="function")await window.nexoraPromptSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier,data.user.id);
-        if(typeof window.enterApp!=="function")throw new Error("تم التحقق من الحساب لكن واجهة التطبيق لم تجهز بعد. أعد تحميل الصفحة.");
-        if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
-        if(data.user.app_metadata?.nexora_verified!==true && typeof window.nexoraSendSignupVerification==="function"){
-          await window.nexoraSendSignupVerification(data.user);
-        }else{
-          await window.enterApp(data.user,true);
-        }
-      }catch(error){
-        console.error("NEXORA login:",error);
-        if(message)message.textContent="تعذر تسجيل الدخول: "+(error?.message||"خطأ غير معروف");
-      }finally{
-        loginButton.dataset.nxBusy="0";
-        loginButton.disabled=false;
-        loginButton.textContent="تسجيل دخول";
-      }
-    },{passive:false});
-  }
+  document.addEventListener("click",async function(event){
+    const loginButton=event.target&&event.target.closest?event.target.closest("#loginBtn"):null;
+    if(!loginButton)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if(loginButton.dataset.nxBusy==="1")return;
+    const message=document.getElementById("authMessage");
+    const identifier=(document.getElementById("loginEmail")?.value||"").trim();
+    const password=document.getElementById("loginPassword")?.value||"";
+    if(!identifier||!password){if(message)message.textContent="أدخل البريد الإلكتروني أو رقم الهاتف وكلمة المرور.";return;}
+    const isEmail=identifier.includes("@");
+    if(!isEmail&&!/^\+?[0-9][0-9\s().-]{6,19}$/.test(identifier)){if(message)message.textContent="أدخل رقم هاتف صحيحاً مع رمز الدولة، مثل +213...";return;}
+    const client=ensureClient();
+    if(!client||!client.auth||typeof client.auth.signInWithPassword!=="function"){
+      if(message)message.textContent="خدمة تسجيل الدخول غير جاهزة. تحقق من الإنترنت ثم أعد تحميل الصفحة.";
+      return;
+    }
+    loginButton.dataset.nxBusy="1";loginButton.disabled=true;loginButton.textContent="جارٍ تسجيل الدخول...";
+    if(message)message.textContent="جارٍ تسجيل الدخول...";
+    try{
+      const phone=identifier.replace(/[\s().-]/g,"");
+      const normalizedPhone=(typeof window.nexoraNormalizeAlgerianPhone==="function"&&window.nexoraNormalizeAlgerianPhone(identifier))||(typeof window.nexoraNormalizeInternationalPhone==="function"&&window.nexoraNormalizeInternationalPhone(identifier))||phone;
+      const credentials=isEmail?{email:identifier,password}:{phone:normalizedPhone,password};
+      const {data,error}=await client.auth.signInWithPassword(credentials);
+      if(error)throw error;
+      if(!data?.user)throw new Error("لم يرجع خادم الدخول بيانات الحساب.");
+      if(typeof window.nexoraPromptSaveAccount==="function")await window.nexoraPromptSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier,data.user.id);
+      if(typeof window.enterApp!=="function")throw new Error("تم التحقق من الحساب لكن واجهة التطبيق لم تجهز بعد. أعد تحميل الصفحة.");
+      if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
+      if(data.user.app_metadata?.nexora_verified!==true&&typeof window.nexoraSendSignupVerification==="function")await window.nexoraSendSignupVerification(data.user);
+      else await window.enterApp(data.user,true);
+    }catch(error){
+      console.error("NEXORA login:",error);
+      if(message)message.textContent="تعذر تسجيل الدخول: "+(error?.message||"خطأ غير معروف");
+    }finally{
+      loginButton.dataset.nxBusy="0";loginButton.disabled=false;loginButton.textContent="تسجيل دخول";
+    }
+  },true);
 })();
 </script>
 
