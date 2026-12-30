@@ -5169,7 +5169,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    db.from("nexora_delivery_courier_locations").select("latitude,longitude").eq("courier_id",c.id).maybeSingle()
   ]);
   if(ordersError||eventsError){body.textContent="تعذر تحميل الطلبات: "+(ordersError||eventsError).message;return}
-  const acceptedOrderIds=visibleAssignments.filter(a=>a.status!=="assigned"&&!["cancelled","reassigned","declined"].includes(a.status)).map(a=>a.order_id);
+  const acceptedOrderIds=visibleAssignments.filter(a=>!["cancelled","reassigned","declined"].includes(a.status)).map(a=>a.order_id);
   const {data:details,error:detailsError}=acceptedOrderIds.length?await db.rpc("nexora_courier_get_assigned_order_details",{p_order_ids:acceptedOrderIds}):{data:[],error:null};
   if(detailsError){body.textContent="تعذر تحميل تفاصيل الطلبات المقبولة: "+detailsError.message;return}
   const courierEvents=deliveryEvents||[];
@@ -5219,6 +5219,31 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const statusText=isCancelled?"تم إلغاء الإسناد":nxDeliveryStatusLabel(o.status);
    card.innerHTML='<div class="nx-row"><strong>كود الطلب: '+nxDeliveryEsc(o.tracking_code||nxDeliveryCode(o.id))+'</strong><span class="nx-status">'+nxDeliveryEsc(statusText)+'</span></div>';
    if(isAwaiting){
+    if(d&&d.order_id){
+     const preview=document.createElement("div");preview.className="nx-event";
+     const previewTitle=document.createElement("strong");previewTitle.textContent="معاينة المهمة قبل القبول";preview.append(previewTitle);
+     const addPreview=(label,value)=>{if(value===null||value===undefined||String(value).trim()==="")return;const line=document.createElement("p");line.textContent=label+": "+String(value);preview.append(line)};
+     addPreview("وصف الطرد",d.item_description);
+     addPreview("الحجم",d.item_size);
+     addPreview("الوزن التقريبي",d.approximate_weight==null?null:String(d.approximate_weight)+" كغ");
+     if(o.service_type==="purchase"){
+      addPreview("مكان الشراء",d.purchase_place_name);
+      addPreview("نوع المكان",d.purchase_place_type);
+      addPreview("الولاية",d.purchase_place_wilaya);
+      addPreview("الغرض المطلوب",d.purchase_item);
+      addPreview("الكمية",d.purchase_quantity);
+      addPreview("ميزانية الشراء",d.purchase_budget==null?null:String(d.purchase_budget)+" دج");
+     }else{
+      addPreview("ولاية الاستلام",d.sender_wilaya);
+      addPreview("بلدية الاستلام",d.sender_municipality);
+      addPreview("ولاية التسليم",d.recipient_wilaya);
+      addPreview("بلدية التسليم",d.recipient_municipality);
+      addPreview("طريقة الاستلام",d.pickup_method);
+     }
+     addPreview("دافع رسوم التوصيل",d.delivery_fee_payer);
+     const privacy=document.createElement("p");privacy.className="nx-muted";privacy.textContent="تظهر هذه المعاينة معلومات عامة فقط. عناوين الشوارع وأرقام الهواتف وبيانات الأشخاص تظهر بعد قبول المهمة.";preview.append(privacy);
+     card.append(preview);
+    }
     const actions=document.createElement("div");actions.className="nx-actions";
     const accept=document.createElement("button");accept.className="primary";accept.textContent="قبول الطلب";
     const decline=document.createElement("button");decline.className="danger";decline.textContent="رفض الإسناد";
