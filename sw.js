@@ -6,6 +6,7 @@ const APP_FILES = [
   "./track.html",
   "./manifest.json",
   "./icon.svg",
+  "./icon-192.png",
 ];
 
 self.addEventListener("install", (event) => {
