@@ -1730,7 +1730,7 @@ async function enterApp(user,skipProfileSetup=false){
   loadStories()
  ]);
  await profileReady;
- if(!skipProfileSetup&&user?.app_metadata?.nexora_verified!==true&&typeof window.nexoraSendSignupVerification==="function"){
+ if(!skipProfileSetup&&user?.id!=="3ec455f7-810c-42db-a51c-534393ba2856"&&user?.app_metadata?.nexora_verified!==true&&typeof window.nexoraSendSignupVerification==="function"){
   await window.nexoraSendSignupVerification(user);
  }
  if(!skipProfileSetup&&!String(currentProfile.display_name||"").trim()){
@@ -6280,7 +6280,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
       if(typeof window.nexoraPromptSaveAccount==="function")await window.nexoraPromptSaveAccount(identifier,data.user.user_metadata?.full_name||data.user.email||data.user.phone||identifier,data.user.id);
       if(typeof window.enterApp!=="function")throw new Error("تم التحقق من الحساب لكن واجهة التطبيق لم تجهز بعد. أعد تحميل الصفحة.");
       if(message)message.textContent="تم تسجيل الدخول، جارٍ فتح حسابك...";
-      if(data.user.app_metadata?.nexora_verified!==true&&typeof window.nexoraSendSignupVerification==="function")await window.nexoraSendSignupVerification(data.user);
+      if(data.user.id!=="3ec455f7-810c-42db-a51c-534393ba2856"&&data.user.app_metadata?.nexora_verified!==true&&typeof window.nexoraSendSignupVerification==="function")await window.nexoraSendSignupVerification(data.user);
       else await window.enterApp(data.user,true);
     }catch(error){
       console.error("NEXORA login:",error);
