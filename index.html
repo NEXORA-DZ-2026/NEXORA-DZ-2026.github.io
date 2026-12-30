@@ -1270,7 +1270,7 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
      <button id="nlCamera" class="secondary">📷 إظهار الكاميرا</button>
      <button id="nlMic" class="secondary">🎙️ إيقاف الصوت</button>
      <button id="nlHeart" class="secondary">❤️ إرسال قلب</button>
-     <button id="nlPause" class="secondary">⏸ إيقاف مؤقت</button>
+     <button id="nlPause" class="danger">⏹ إيقاف البث</button><button id="nlInviteToggle" class="secondary">👥 دعوة ضيف</button>
      <button id="nlMusic" class="secondary">🎵 تشغيل موسيقى</button>
      <input id="nlMusicFile" type="file" accept="audio/*" hidden><div class="nl-muted" style="width:100%">شغّل فقط موسيقى تملك حقوق استخدامها أو مرخّصة للبث.</div>
      <button id="nlEnd" class="danger">إنهاء البث</button>
@@ -5259,10 +5259,10 @@ async function nexoraLiveLoadComments(){
 async function nexoraLiveConnect(sessionId,isHost=false){
  nexoraLiveSessionId=sessionId;nexoraLiveIsHost=isHost;
  const modal=el("nexoraLiveModal");modal.classList.remove("hidden");
- el("nlEnd").classList.toggle("hidden",!isHost);el("nlPause").classList.toggle("hidden",!isHost);el("nlMusic").classList.toggle("hidden",!isHost);
+ el("nlEnd").classList.toggle("hidden",!isHost);el("nlPause").classList.toggle("hidden",!isHost);el("nlPause").textContent="⏹ إيقاف البث";el("nlMusic").classList.toggle("hidden",!isHost);
  el("nlCamera").classList.add("hidden");
  el("nlMic").classList.add("hidden");
- el("nlInviteSearch").parentElement.parentElement.classList.toggle("hidden",!isHost);
+ el("nlInviteSearch").parentElement.parentElement.classList.add("hidden");
  el("nlStatus").textContent="جارٍ الاتصال بالبث...";
  try{
   if(!isHost){const {error}=await db.rpc("nexora_live_join",{p_session_id:sessionId});if(error)throw error}
@@ -5278,11 +5278,11 @@ async function nexoraLiveConnect(sessionId,isHost=false){
   await nexoraLiveRoom.connect(credentials.server_url,credentials.token);
   nexoraLiveCanPublish=credentials.role==="host"||credentials.role==="guest";nexoraLiveHostMuted=!!credentials.host_muted;el("nlMic").disabled=nexoraLiveHostMuted;
   el("nlCamera").classList.toggle("hidden",!nexoraLiveCanPublish);el("nlMic").classList.toggle("hidden",!nexoraLiveCanPublish);
-  if(nexoraLiveCanPublish){await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(true);nexoraLiveLocalMic=true;await nexoraLiveRoom.localParticipant.setCameraEnabled(false);nexoraLiveLocalCamera=false;await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:false,p_microphone:true})}
+  if(nexoraLiveCanPublish){await nexoraLiveRoom.localParticipant.setMicrophoneEnabled(true);nexoraLiveLocalMic=true;await nexoraLiveRoom.localParticipant.setCameraEnabled(true);nexoraLiveLocalCamera=true;await db.rpc("nexora_live_set_media",{p_session_id:sessionId,p_camera:true,p_microphone:true})}
   el("nlTitle").textContent=credentials.title||"بث NEXORA مباشر";
-  nexoraLivePaused=false;el("nlPause").textContent="⏸ إيقاف مؤقت";
+  nexoraLivePaused=false;el("nlPause").textContent="⏹ إيقاف البث";
   el("nlStatus").textContent="أنت متصل بالبث · الكاميرا مخفية افتراضياً";
-  el("nlCamera").textContent="📷 إظهار الكاميرا";el("nlMic").textContent="🎙️ إيقاف الصوت";
+  el("nlCamera").textContent="🙈 إخفاء الكاميرا";el("nlMic").textContent="🎙️ إيقاف الصوت";
   await nexoraLiveRefreshPeople();await nexoraLiveLoadComments();
   if(nexoraLiveChannel)await db.removeChannel(nexoraLiveChannel);
   nexoraLiveChannel=db.channel("nexora-live-"+sessionId)
@@ -5300,9 +5300,7 @@ async function nexoraLiveConnect(sessionId,isHost=false){
 }
 async function openNexoraLiveComposer(){
  if(!currentUser){alert("سجّل الدخول أولاً");return}
- const title=prompt("اكتب عنواناً قصيراً للبث المباشر (حتى 100 حرف):");
- if(title===null)return;if(!title.trim()){alert("اكتب عنوان البث");return}
- const {data,error}=await db.rpc("nexora_live_start",{p_title:title.trim().slice(0,100)});
+ const {data,error}=await db.rpc("nexora_live_start",{p_title:"بث مباشر"});
  if(error){alert(error.message);return}
  await nexoraLiveConnect(data,true);
 }
@@ -5405,7 +5403,7 @@ function nexoraLiveSubscribeInvites(){
  }).subscribe();
 }
 
-el("nlClose").onclick=()=>nexoraLiveIsHost?nexoraLiveEnd():nexoraLiveClose();el("nlPause").onclick=nexoraLiveTogglePause;el("nlMusic").onclick=nexoraLiveChooseMusic;el("nlMusicFile").onchange=()=>{const file=el("nlMusicFile").files?.[0];if(file)nexoraLivePublishMusic(file);el("nlMusicFile").value=""};
+el("nlClose").onclick=()=>nexoraLiveIsHost?nexoraLiveEnd():nexoraLiveClose();el("nlPause").onclick=nexoraLiveEnd;el("nlMusic").onclick=nexoraLiveChooseMusic;el("nlMusicFile").onchange=()=>{const file=el("nlMusicFile").files?.[0];if(file)nexoraLivePublishMusic(file);el("nlMusicFile").value=""};
 el("nlCamera").onclick=nexoraLiveToggleCamera;
 el("nlMic").onclick=nexoraLiveToggleMic;
 el("nlEnd").onclick=nexoraLiveEnd;
@@ -5413,6 +5411,7 @@ el("nlHeart").onclick=()=>nexoraLiveSendComment("❤️");
 el("nlSendComment").onclick=()=>{const input=el("nlCommentInput");nexoraLiveSendComment(input.value);input.value=""};
 el("nlCommentInput").addEventListener("keydown",e=>{if(e.key==="Enter")el("nlSendComment").click()});
 el("nlInviteBtn").onclick=nexoraLiveSearchGuest;
+el("nlInviteToggle").onclick=()=>el("nlInviteSearch").parentElement.parentElement.classList.toggle("hidden");
 
 function openStoryComposer(){
  if(!currentUser)return;
@@ -7486,5 +7485,23 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 #nexoraLiveModal .nl-grid>div:first-child>.nl-panel[hidden]{display:none!important}
 @media(min-width:700px){#nexoraLiveModal .nl-card{border-left:1px solid #ffffff20;border-right:1px solid #ffffff20}}
 @media(max-width:420px){#nexoraLiveModal .nl-toolbar{gap:5px;padding:7px}#nexoraLiveModal .nl-toolbar button{font-size:11px;padding:9px 8px}#nexoraLiveModal .nl-grid>div:nth-child(2){bottom:calc(100px + env(safe-area-inset-bottom))}}
+
+
+/* NEXORA LIVE clean vertical room */
+#nexoraLiveModal .nl-head{left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));padding:8px 12px}
+#nexoraLiveModal .nl-head .nl-title{font-size:14px}
+#nexoraLiveModal .nl-grid>div:first-child>.nl-panel{display:none!important}
+#nexoraLiveModal .nl-grid>div:first-child>.nl-panel:not(.hidden){display:block!important}
+#nexoraLiveModal .nl-grid>div:nth-child(2){bottom:calc(104px + env(safe-area-inset-bottom));max-height:34dvh}
+#nexoraLiveModal .nl-comments{max-height:24dvh}
+#nexoraLiveModal .nl-toolbar{bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#nexoraLiveModal .nl-toolbar button{min-width:0;width:100%;font-size:12px;padding:10px 6px;white-space:nowrap}
+#nexoraLiveModal #nlEnd{grid-column:1/-1;background:#c6283d!important;border-radius:14px!important;font-size:14px!important}
+#nexoraLiveModal #nlPause{background:#b42336!important}
+#nexoraLiveModal .nl-comment-form{margin-top:6px}
+#nexoraLiveModal .nl-comment-form input{font-size:14px}
+#nexoraLiveModal .nl-grid>div:nth-child(2) .nl-person{color:#fff}
+#nexoraLiveModal .nl-grid>div:nth-child(2)>.nl-person:nth-of-type(2){display:none!important}
+@media(max-width:420px){#nexoraLiveModal .nl-toolbar{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px}#nexoraLiveModal #nlEnd{grid-column:1/-1}}
 
 </style>
