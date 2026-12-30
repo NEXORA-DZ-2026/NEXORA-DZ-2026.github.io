@@ -6003,13 +6003,42 @@ window.addEventListener("beforeinstallprompt",event=>{event.preventDefault();def
 function nexoraInstallHelp(){const ua=navigator.userAgent||"";const ios=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);const isSafari=/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);if(ios&&isSafari){alert("لتثبيت NEXORA على iPhone أو iPad: اضغط زر المشاركة في Safari، ثم اختر «إضافة إلى الشاشة الرئيسية»، وبعدها اضغط «إضافة».");return}if(/Firefox/i.test(ua)){alert("لتثبيت NEXORA في Firefox: افتح قائمة المتصفح وابحث عن «Install» أو «Add to Home screen» إذا كان الخيار متاحاً.");return}alert("افتح قائمة المتصفح وابحث عن «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». يجب فتح NEXORA عبر HTTPS.");}
 if(installAppBtn)installAppBtn.addEventListener("click",async()=>{if(!deferredInstallPrompt){nexoraInstallHelp();return}deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice&&choice.outcome==="accepted")installAppBtn.classList.add("hidden");deferredInstallPrompt=null});
 const nxLandingInstallBtn=document.getElementById("nxLandingInstallBtn");
-if(nxLandingInstallBtn)nxLandingInstallBtn.addEventListener("click",async()=>{
+window.nexoraInstallFromLanding=async function(){
+ const hint=document.getElementById("nxInstallHint");
+ const ua=navigator.userAgent||"";
+ const isAndroid=/Android/i.test(ua);
+ const isChrome=/Chrome\//i.test(ua)&&!/EdgA|OPR|SamsungBrowser|Firefox/i.test(ua);
  if(deferredInstallPrompt){
-  try{deferredInstallPrompt.prompt();const choice=await deferredInstallPrompt.userChoice;if(choice?.outcome==="accepted"){const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم قبول التثبيت. بعد اكتماله، افتح أيقونة NEXORA من شاشة هاتفك.";} }
-  catch(error){console.warn("NEXORA install prompt:",error);nexoraInstallHelp();}
-  finally{deferredInstallPrompt=null;}
- }else{nexoraInstallHelp();}
-});
+  try{
+   nxLandingInstallBtn.disabled=true;
+   if(hint)hint.textContent="جارٍ فتح نافذة تثبيت NEXORA…";
+   deferredInstallPrompt.prompt();
+   const choice=await deferredInstallPrompt.userChoice;
+   if(hint)hint.textContent=choice?.outcome==="accepted"?"تم قبول التثبيت. انتظر اكتماله ثم افتح أيقونة NEXORA.":"لم يكتمل التثبيت. يمكنك المحاولة مرة أخرى.";
+  }catch(error){
+   console.warn("NEXORA install prompt:",error);
+   if(hint)hint.textContent="افتح قائمة المتصفح ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».";
+  }finally{
+   deferredInstallPrompt=null;
+   nxLandingInstallBtn.disabled=false;
+  }
+  return;
+ }
+ if(hint){
+  hint.textContent=isAndroid&&isChrome
+   ?"للتثبيت: اضغط ⋮ في Chrome أعلى الشاشة، ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»، ثم أكّد «تثبيت»."
+   :isAndroid
+   ?"افتح الرابط في Google Chrome، ثم اضغط ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»."
+   :"افتح قائمة المتصفح واختر «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».";
+  hint.style.padding="12px";hint.style.border="1px solid #8baaff66";hint.style.borderRadius="12px";hint.style.background="#07122f";
+ }
+};
+if(nxLandingInstallBtn){
+ nxLandingInstallBtn.type="button";
+ nxLandingInstallBtn.addEventListener("click",function(event){
+  event.preventDefault();window.nexoraInstallFromLanding();
+ });
+}
 window.addEventListener("load",()=>{const standalone=window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;if(installAppBtn&&!standalone&&!deferredInstallPrompt)installAppBtn.classList.remove("hidden")});
 window.addEventListener("appinstalled",()=>{if(installAppBtn)installAppBtn.classList.add("hidden");deferredInstallPrompt=null;const hint=document.getElementById("nxInstallHint");if(hint)hint.textContent="تم تثبيت NEXORA. افتح أيقونة التطبيق من شاشة هاتفك لتسجيل الدخول أو إنشاء حساب.";});
 if("serviceWorker" in navigator){navigator.serviceWorker.addEventListener("controllerchange",()=>{window.dispatchEvent(new CustomEvent("nexora:serviceworker-updated"))});window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(registration=>{const checkForUpdate=()=>registration.update().catch(()=>{});checkForUpdate();window.addEventListener("focus",checkForUpdate);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")checkForUpdate()});window.setInterval(checkForUpdate,60*60*1000)}).catch(error=>console.warn("NEXORA offline support unavailable:",error))})}
