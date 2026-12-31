@@ -7710,22 +7710,183 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  }
  function renderOwnerCreativeStudio(panel){
   if(!owner())return;
-  panel.innerHTML='<h3>🎼 استوديو الإبداع — خاص بالمالك</h3><p class="nx-owner-note">أنشئ أفكاراً وأعمالاً أصلية لـ NEXORA أو لاستخدامك الخاص. هذه الصفحة لا تظهر للحسابات العادية.</p><div class="nx-owner-inner"><div class="nx-owner-note">اختر نوع العمل</div><div class="nx-owner-grid"><button type="button" class="nx-owner-folder" id="nxCreativeSong"><span class="art">🎵</span><strong>تأليف أغنية</strong><small>كلمات جديدة، فكرة لحن، نوع موسيقي وصوت مقترح</small></button><button type="button" class="nx-owner-folder" id="nxCreativeStory"><span class="art">📖</span><strong>كتابة قصة</strong><small>قصة أصلية أو سيناريو أو حوار أو سلسلة حلقات</small></button></div><div id="nxCreativeForm" style="margin-top:14px"></div></div><p class="nx-owner-note" style="margin-top:10px">تنبيه: واجهة إعداد الطلب جاهزة، لكن إنشاء ملف صوتي مغنّى أو موسيقى نهائية أو إنتاج قصة مصوّرة لم يُربط بمحرك توليد بعد. لا يتم الادعاء بأن العمل فريد عالمياً أو أن لا أحد استخدم فكرة مشابهة؛ سننشئ محتوى جديداً ونفحص التشابه قدر الإمكان.</p>';
-  const form=el("nxCreativeForm");
-  function show(kind){
+  if(!currentUser?.id||currentUser.id!==NEXORA_OWNER_ID)return;
+  panel.innerHTML='<h3>🎬 استوديو المالك الإبداعي والتجاري</h3><p class="nx-owner-note">مساحة خاصة بك داخل NEXORA: أنشئ مشاريعك، تابعها من آخر نقطة، جهّزها للمنصات، وسجّل دخلها ومصاريفها. لا يتم تحويلك إلى مواقع أخرى من هذه الواجهة.</p><div class="nx-owner-grid" id="nxCreatorTabs"></div><div id="nxCreatorWorkspace" class="nx-owner-inner" style="margin-top:12px">جارٍ تحميل مشاريعك الخاصة...</div>';
+  const tabs=el("nxCreatorTabs"),workspace=el("nxCreatorWorkspace");
+  const make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+  const field=(label,type,value,placeholder)=>{const wrap=make("label","nx-creator-field");wrap.append(make("span","",label));let n;if(type==="textarea"){n=make("textarea","field");n.rows=4;}else if(type==="select"){n=make("select","field");}else{n=make("input","field");n.type=type||"text";}if(value!==undefined&&value!==null)n.value=value;if(placeholder)n.placeholder=placeholder;wrap.append(n);return {wrap,input:n}};
+  const button=(label,fn,cls="primary")=>{const b=make("button",cls,label);b.type="button";b.addEventListener("click",fn);return b};
+  const statusLine=()=>make("p","nx-owner-note","");
+  const platformOptions=["YouTube","TikTok","Instagram","Facebook","Spotify","X","LinkedIn","NEXORA","منصات أخرى"];
+  let projects=[];
+  const show=(mode)=>{tabs.innerHTML="";[
+   ["projects","📁 مشاريعي"],["new","✨ مشروع جديد"],["analytics","📊 متابعة الانتشار"],["income","💰 الدخل والأرباح"]
+  ].forEach(([id,label])=>tabs.append(button(label,()=>mode==="projects"&&id==="projects"?loadProjects():id==="new"?newProject():id==="income"?incomePage():id==="analytics"?analyticsPage():loadProjects(),"nx-owner-folder")))};
+  const loadProjects=async()=>{
    if(!owner())return;
-   const song=kind==="song";
-   form.innerHTML=song
-    ? '<h4>🎵 إعداد أغنيتك</h4><label>موضوع الأغنية أو قصتها</label><textarea id="nxCreativeIdea" class="field" maxlength="1200" placeholder="مثلاً: أغنية حب ووفاء باللهجة الجزائرية..."></textarea><label>اللهجة واللغة</label><select id="nxCreativeLang" class="field"><option>الدارجة الجزائرية</option><option>العربية الفصحى</option><option>الفرنسية</option><option>الإنجليزية</option><option>مزيج لغات</option></select><label>الطابع الموسيقي</label><select id="nxCreativeStyle" class="field"><option>راي عصري</option><option>شعبي جزائري</option><option>بوب</option><option>رومانسي هادئ</option><option>حزين</option><option>حماسي</option><option>اختيار حر حسب الوصف</option></select><label>نوع الصوت</label><select id="nxCreativeVoice" class="field"><option>صوت رجالي افتراضي</option><option>صوت نسائي افتراضي</option><option>بدون غناء — موسيقى فقط</option></select><label>تفاصيل إضافية</label><textarea id="nxCreativeMore" class="field" maxlength="800" placeholder="الإيقاع، الآلات، المدة، أسماء أو إهداء..."></textarea>'
-    : '<h4>📖 إعداد قصتك</h4><label>فكرة القصة</label><textarea id="nxCreativeIdea" class="field" maxlength="1600" placeholder="اكتب الفكرة أو اترك وصفاً قصيراً ليبتكر NEXORA القصة..."></textarea><label>نوع القصة</label><select id="nxCreativeStyle" class="field"><option>قصة اجتماعية</option><option>مغامرة</option><option>خيال علمي</option><option>غموض وتشويق</option><option>رومانسية</option><option>كوميديا</option><option>قصة أطفال</option><option>سيناريو فيلم</option><option>مسلسل وحلقات</option></select><label>اللغة</label><select id="nxCreativeLang" class="field"><option>العربية</option><option>الدارجة الجزائرية</option><option>الفرنسية</option><option>الإنجليزية</option></select><label>الطول أو عدد الحلقات</label><input id="nxCreativeMore" class="field" maxlength="120" placeholder="مثلاً: قصة قصيرة أو 6 حلقات">';
-   const submit=document.createElement("button");submit.type="button";submit.className="primary";submit.textContent="حفظ مواصفات العمل";
-   const status=document.createElement("p");status.className="nx-owner-note";status.setAttribute("aria-live","polite");
-   submit.onclick=()=>{if(!owner()){status.textContent="هذه الميزة مخصصة للمالك فقط.";return}const idea=el("nxCreativeIdea").value.trim();if(!idea){status.textContent="اكتب فكرة العمل أولاً.";return}const spec={type:kind,idea,language:el("nxCreativeLang").value,style:el("nxCreativeStyle").value,voice:song?el("nxCreativeVoice").value:null,details:el("nxCreativeMore").value.trim()};status.textContent="تم تجهيز مواصفات العمل داخل هذه الصفحة فقط. لم يتم إنشاء أغنية صوتية أو قصة نهائية بعد؛ يلزم ربط محرك التوليد واختباره.";console.info("NEXORA owner creative brief prepared",spec)};
-   form.append(submit,status);
-  }
-  el("nxCreativeSong").onclick=()=>show("song");el("nxCreativeStory").onclick=()=>show("story");
- }
- function renderOwnerCompetitions(panel){
+   workspace.textContent="جارٍ تحميل المشاريع...";
+   const {data,error}=await db.from("nexora_owner_creative_projects").select("*").eq("owner_id",currentUser.id).order("updated_at",{ascending:false}).limit(100);
+   if(error){workspace.textContent="تعذر تحميل المشاريع: "+error.message;return}
+   projects=data||[];workspace.innerHTML="";
+   workspace.append(make("h4","","مشاريعك المحفوظة"));
+   if(!projects.length)workspace.append(make("p","nx-owner-note","لا توجد مشاريع بعد. أنشئ أول أغنية أو قصة أو فيديو أو حملة."));
+   projects.forEach(p=>{
+    const card=make("article","card");const h=make("strong","",p.title);const meta=make("p","nx-owner-note",(p.project_type||"عمل")+" · "+(p.status||"in_progress")+" · آخر تحديث: "+new Date(p.updated_at).toLocaleString("ar-DZ"));
+    const checkpoint=make("p","nx-owner-note","آخر نقطة: "+(p.last_checkpoint||"لم تحدد بعد")+" | التالي: "+(p.next_step||"لم يحدد بعد"));
+    card.append(h,meta,checkpoint,button("فتح ومتابعة المشروع",()=>openProject(p)));workspace.append(card);
+   });
+  };
+  const newProject=()=>{
+   if(!owner())return;
+   workspace.innerHTML="";workspace.append(make("h4","","إنشاء مشروع إبداعي جديد"));
+   const title=field("اسم المشروع","text","","مثلاً: أغنيتي الأولى / مسلسل قصير");
+   const type=field("نوع المشروع","select");[["song","أغنية"],["story","قصة أو رواية"],["video","فيديو كليب"],["film","فيلم أو مسلسل"],["design","صور وتصاميم"],["campaign","حملة إعلانية"],["other","مشروع آخر"]].forEach(([v,l])=>type.input.add(new Option(l,v)));
+   const idea=field("الفكرة والوصف الأساسي","textarea","","اكتب فكرتك أو اطلب من المساعد ابتكارها لاحقاً");
+   const targets=make("div","nx-creator-platforms");targets.append(make("strong","","أماكن النشر المستهدفة (تجهيز داخل NEXORA)"));
+   const checks=[];platformOptions.forEach(v=>{const l=make("label","nx-owner-note");const c=make("input","");c.type="checkbox";c.value=v;l.append(c,document.createTextNode(" "+v));targets.append(l);checks.push(c)});
+   const plan=field("طريقة الربح المتوقعة","select");[["ads","الإعلانات ومشاركة أرباح المنصات"],["license","بيع أو ترخيص العمل"],["sponsor","الرعاية والإعلانات التجارية"],["client","إنتاج محتوى للزبائن"],["affiliate","التسويق بالعمولة"],["mixed","أكثر من مصدر"],["none","مشروع إبداعي دون خطة ربح حالياً"]].forEach(([v,l])=>plan.input.add(new Option(l,v)));
+   const msg=statusLine();
+   workspace.append(title.wrap,type.wrap,idea.wrap,targets,plan.wrap,button("حفظ المشروع",async()=>{
+    if(!owner())return;
+    const name=title.input.value.trim();if(!name){msg.textContent="اكتب اسم المشروع.";return}
+    const brief={idea:idea.input.value.trim(),monetization_method:plan.input.value};
+    const {data,error}=await db.from("nexora_owner_creative_projects").insert({owner_id:currentUser.id,title:name,project_type:type.input.value,brief,platform_targets:checks.filter(c=>c.checked).map(c=>c.value),monetization_plan:{method:plan.input.value},status:"idea"}).select("*").single();
+    if(error){msg.textContent="لم يُحفظ المشروع: "+error.message;return}
+    msg.textContent="تم حفظ المشروع في مساحة المالك الخاصة.";projects.unshift(data);openProject(data);
+   }),msg);
+  };
+  const openProject=(p)=>{
+   if(!owner())return;
+   workspace.innerHTML="";workspace.append(make("h4","","متابعة المشروع: "+p.title));
+   const title=field("اسم المشروع","text",p.title);
+   const content=field("المحتوى الحالي / النص / تسلسل المشاهد","textarea",p.working_content||"","اكتب ما تم إنجازه حتى الآن...");
+   content.input.rows=9;
+   const checkpoint=field("آخر نقطة وصل إليها العمل","textarea",p.last_checkpoint||"","مثلاً: انتهى المشهد الثالث عند...");
+   const next=field("الخطوة التالية","textarea",p.next_step||"","ما الذي يجب إكماله بعد ذلك؟");
+   const status=field("حالة المشروع","select",p.status);[["idea","فكرة"],["in_progress","قيد العمل"],["paused","متوقف مؤقتاً"],["ready","جاهز"],["published","تم نشره"],["archived","مؤرشف"]].forEach(([v,l])=>status.input.add(new Option(l,v)));status.input.value=p.status||"in_progress";
+   const details=field("ملاحظات وهوية العمل (شخصيات، ألوان، صوت، أسلوب...)","textarea",JSON.stringify(p.brief||{},null,2));
+   const targets=field("المنصات المستهدفة (افصل بينها بفاصلة)","text",(p.platform_targets||[]).join("، "));
+   const money=field("خطة الربح وملاحظاتها","textarea",JSON.stringify(p.monetization_plan||{},null,2));
+   const msg=statusLine();
+   workspace.append(title.wrap,content.wrap,checkpoint.wrap,next.wrap,status.wrap,details.wrap,targets.wrap,money.wrap,
+    button("حفظ التقدم وإنشاء نسخة جديدة",async()=>{
+     if(!owner())return;
+     let brief,monetization;try{brief=JSON.parse(details.input.value||"{}");monetization=JSON.parse(money.input.value||"{}");}catch(e){msg.textContent="صيغة بيانات الهوية أو خطة الربح غير صحيحة؛ أدخل JSON صحيحاً.";return}
+     const previous={...p};
+     const {data,error}=await db.from("nexora_owner_creative_projects").update({title:title.input.value.trim(),working_content:content.input.value,last_checkpoint:checkpoint.input.value,next_step:next.input.value,status:status.input.value,brief,platform_targets:targets.input.value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),monetization_plan:monetization,version:Number(p.version||1)+1,updated_at:new Date().toISOString()}).eq("id",p.id).eq("owner_id",currentUser.id).eq("version",Number(p.version||1)).select("*").maybeSingle();
+     if(error){msg.textContent="تعذر حفظ التقدم: "+error.message;return}
+     if(!data){msg.textContent="لم يتم الحفظ لأن نسخة المشروع تغيرت في مكان آخر. أعد تحميل المشروع لتجنب ضياع التعديلات.";return}
+     const snapshot={project_id:previous.id,owner_id:currentUser.id,version:Number(previous.version||1),title:previous.title,project_type:previous.project_type,status:previous.status,brief:previous.brief||{},working_content:previous.working_content||"",last_checkpoint:previous.last_checkpoint||"",next_step:previous.next_step||"",platform_targets:previous.platform_targets||[],monetization_plan:previous.monetization_plan||{}};
+     const archived=await db.from("nexora_owner_creative_project_versions").upsert(snapshot,{onConflict:"project_id,version"});
+     Object.assign(p,data);
+     msg.textContent=archived.error?"حُفظ التقدم، لكن تعذر أرشفة النسخة السابقة: "+archived.error.message:"حُفظ التقدم والنسخة السابقة. رقم النسخة الحالية: "+data.version;
+    }),button("العودة إلى المشاريع",loadProjects,"nx-owner-folder"),msg,
+    make("p","nx-owner-note","ملاحظة: سجل المشروع محفوظ ويمكنك استكماله لاحقاً. الإكمال التلقائي بالذكاء الاصطناعي وتوليد الصوت/الفيديو وربط النشر ما زالت تحتاج محرك إنتاج آمن ومتاح؛ هذه الصفحة لا تدّعي تنفيذ توليد غير موصول."));
+   const history=make("div","");
+   workspace.append(button("عرض النسخ السابقة",async()=>{
+    if(!owner())return;
+    history.innerHTML="جارٍ تحميل النسخ السابقة...";
+    const {data,error}=await db.from("nexora_owner_creative_project_versions").select("*").eq("project_id",p.id).eq("owner_id",currentUser.id).order("version",{ascending:false}).limit(30);
+    history.innerHTML="";
+    if(error){history.textContent="تعذر تحميل النسخ: "+error.message;return}
+    if(!data?.length){history.textContent="لا توجد نسخ سابقة محفوظة بعد. تُحفظ النسخة السابقة عند أول تحديث.";return}
+    data.forEach(v=>{
+     const c=make("article","card");c.append(make("strong","","النسخة "+v.version+" · "+new Date(v.saved_at).toLocaleString("ar-DZ")),make("p","nx-owner-note",v.last_checkpoint||"لا توجد نقطة توقف مسجلة"));
+     c.append(button("تحميل هذه النسخة إلى المحرر",()=>{content.input.value=v.working_content||"";checkpoint.input.value=v.last_checkpoint||"";next.input.value=v.next_step||"";title.input.value=v.title||title.input.value;status.input.value=v.status||status.input.value;details.input.value=JSON.stringify(v.brief||{},null,2);targets.input.value=(v.platform_targets||[]).join("، ");money.input.value=JSON.stringify(v.monetization_plan||{},null,2);msg.textContent="تم تحميل النسخة "+v.version+" في المحرر. اضغط حفظ التقدم لاعتمادها كنسخة جديدة.";}, "nx-owner-folder"));
+     history.append(c);
+    });
+   },"nx-owner-folder"),history);
+  };
+  const analyticsPage=async()=>{
+   if(!owner())return;
+   workspace.innerHTML="";workspace.append(make("h4","","متابعة المحتوى وانتشاره عبر المنصات"));
+   workspace.append(make("p","nx-owner-note","أضف رابط المحتوى المنشور مرة واحدة، ثم اربطه بحسابك بعد توفر الربط الرسمي. حالياً يمكنك تسجيل الإحصاءات يدوياً؛ لا توجد مزامنة تلقائية مع المنصات بعد."));
+   const type=field("المنصة","select");platformOptions.forEach(v=>type.input.add(new Option(v,v.toLowerCase())));
+   const title=field("عنوان الفيديو أو المنشور","text","","اسم العمل");
+   const url=field("رابط المحتوى المنشور","url","","https://...");
+   const project=field("مشروع NEXORA المرتبط (اختياري)","select");
+   project.input.add(new Option("بدون ربط مشروع",""));
+   projects.forEach(p=>project.input.add(new Option(p.title,p.id)));
+   const msg=statusLine();
+   workspace.append(type.wrap,title.wrap,url.wrap,project.wrap,button("إضافة محتوى للمتابعة",async()=>{
+    if(!owner())return;
+    if(!title.input.value.trim()){msg.textContent="أدخل عنوان المحتوى.";return}
+    const {data,error}=await db.from("nexora_owner_published_content").insert({owner_id:currentUser.id,platform:type.input.value,title:title.input.value.trim(),content_url:url.input.value.trim(),project_id:project.input.value||null,tracking_status:"manual"}).select("*").single();
+    if(error){msg.textContent="تعذرت إضافة المحتوى: "+error.message;return}
+    msg.textContent="تمت إضافة المحتوى إلى قائمة المتابعة.";await listContent();
+   }),msg);
+   const list=make("div","");workspace.append(list);
+   const metricForm=(c)=>{
+    const wrap=make("div","nx-owner-inner");wrap.append(make("strong","","تسجيل آخر إحصاءات: "+c.title));
+    const names=[["views","المشاهدات"],["reach","الوصول"],["impressions","مرات الظهور"],["likes","الإعجابات"],["comments","التعليقات"],["shares","المشاركات"],["saves","الحفظ"],["watch_time_seconds","وقت المشاهدة بالثواني"],["followers_gained","متابعون جدد"],["estimated_revenue","الأرباح التقديرية"]];
+    const inputs={};names.forEach(([k,l])=>{const f=field(l,"number","");f.input.min="0";f.input.step="1";wrap.append(f.wrap);inputs[k]=f.input});
+    const currency=field("عملة الأرباح","select");["USD","DZD","EUR","GBP"].forEach(v=>currency.input.add(new Option(v,v)));wrap.append(currency.wrap);
+    const source=field("مصدر الأرقام","select");[["manual","إدخال يدوي"],["imported","مستوردة من تقرير"],["official_api","واجهة رسمية موثقة"]].forEach(([v,l])=>source.input.add(new Option(l,v)));wrap.append(source.wrap);
+    const level=field("تقييم مستوى الأداء","select");["غير مقيم","بداية","ينمو","جيد","قوي","ممتاز"].forEach(v=>level.input.add(new Option(v,v)));wrap.append(level.wrap);
+    const recommendation=field("ملاحظات وتحسينات مقترحة","textarea","");wrap.append(recommendation.wrap);
+    wrap.append(button("حفظ لقطة الإحصاءات",async()=>{
+     if(!owner())return;
+     const payload={owner_id:currentUser.id,content_id:c.id,metric_source:source.input.value,performance_level:level.input.value,recommendations:recommendation.input.value?[recommendation.input.value]:[],revenue_currency:currency.input.value};
+     names.forEach(([k])=>{if(inputs[k].value!=="")payload[k]=Number(inputs[k].value)});
+     const {error}=await db.from("nexora_owner_content_metrics").insert(payload);
+     if(error){msg.textContent="تعذر حفظ الإحصاءات: "+error.message;return}
+     msg.textContent="تم حفظ لقطة الإحصاءات.";await listContent();
+    }));
+    return wrap;
+   };
+   async function listContent(){
+    const {data,error}=await db.from("nexora_owner_published_content").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+    list.innerHTML="";if(error){list.textContent="تعذر تحميل قائمة المحتوى: "+error.message;return}
+    (data||[]).forEach(c=>{
+     const card=make("article","card");card.append(make("strong","",c.title),make("p","nx-owner-note",c.platform+" · "+c.tracking_status));
+     if(c.content_url){const a=make("a","","فتح المحتوى المنشور");a.href=c.content_url;a.target="_blank";a.rel="noopener noreferrer";card.append(a)}
+     card.append(button("إضافة إحصاءات جديدة",()=>card.append(metricForm(c)),"nx-owner-folder"));
+     const history=make("div","");card.append(history);
+     db.from("nexora_owner_content_metrics").select("*").eq("content_id",c.id).eq("owner_id",currentUser.id).order("captured_at",{ascending:false}).limit(20).then(({data:rows,error:e})=>{
+      if(e){history.textContent="تعذر تحميل سجل الأداء.";return}
+      (rows||[]).forEach(m=>history.append(make("p","nx-owner-note",new Date(m.captured_at).toLocaleString("ar-DZ")+" · مشاهدات: "+(m.views??"—")+" · إعجابات: "+(m.likes??"—")+" · تعليقات: "+(m.comments??"—")+" · مشاركات: "+(m.shares??"—")+" · أرباح: "+(m.estimated_revenue??"—")+" "+m.revenue_currency+" · التقييم: "+m.performance_level)));
+      if(!rows?.length)history.textContent="لم تسجل إحصاءات لهذا المحتوى بعد.";
+     });
+     list.append(card);
+    });
+    if(!data?.length)list.append(make("p","nx-owner-note","لم تضف أي محتوى للمتابعة بعد."));
+   }
+   await listContent();
+   workspace.append(make("p","nx-owner-note","المؤشرات التي يمكن توفيرها تختلف حسب المنصة ونوع الحساب وصلاحيات API. الأرقام الرسمية فقط تُوسم بأنها من واجهة رسمية؛ أما المدخلات اليدوية أو المستوردة فلا تُعرض كأنها مباشرة أو مؤكدة."));
+  };
+  const incomePage=async()=>{
+   if(!owner())return;
+   workspace.innerHTML="";workspace.append(make("h4","","دخل المالك من صناعة المحتوى"));
+   const kind=field("نوع العملية","select");[["platform_payout","أرباح منصة"],["license","ترخيص أو بيع عمل"],["sponsorship","رعاية وإعلان"],["commission","عمولة"],["client_work","عمل لزبون"],["affiliate","تسويق بالعمولة"],["sale","بيع منتج رقمي"],["other","دخل آخر"],["expense","مصروف"]].forEach(([v,l])=>kind.input.add(new Option(l,v)));
+   const platform=field("المنصة أو الجهة","text","","YouTube / عميل / جهة راعية");
+   const title=field("وصف العملية","text","","مثلاً: عائد فيديو شهر ديسمبر");
+   const amount=field("المبلغ بالدينار الجزائري","number","");amount.input.min="0";amount.input.step="0.01";
+   const entryStatus=field("الحالة","select");[["estimated","تقديري"],["pending","قيد الانتظار"],["received","تم استلامه"],["paid","تم دفع المصروف"],["cancelled","ملغى"]].forEach(([v,l])=>entryStatus.input.add(new Option(l,v)));
+   const notes=field("ملاحظات","textarea","");
+   const msg=statusLine();
+   workspace.append(kind.wrap,platform.wrap,title.wrap,amount.wrap,entryStatus.wrap,notes.wrap,button("تسجيل العملية",async()=>{
+    if(!owner())return;
+    if(!title.input.value.trim()||amount.input.value===""||Number(amount.input.value)<0){msg.textContent="أدخل وصف العملية ومبلغاً صحيحاً.";return}
+    const {error}=await db.from("nexora_owner_creator_revenue").insert({owner_id:currentUser.id,revenue_type:kind.input.value,platform:platform.input.value.trim(),title:title.input.value.trim(),amount_dzd:Number(amount.input.value),entry_status:entryStatus.input.value,notes:notes.input.value});
+    msg.textContent=error?"تعذر تسجيل العملية: "+error.message:"تم تسجيل العملية في سجل المالك الخاص.";
+    if(!error)loadLedger();
+   }),msg);
+   const ledger=make("div","");workspace.append(ledger);
+   async function loadLedger(){
+    const {data,error}=await db.from("nexora_owner_creator_revenue").select("*").eq("owner_id",currentUser.id).order("entry_date",{ascending:false}).limit(200);
+    ledger.innerHTML="";if(error){ledger.textContent="تعذر تحميل سجل الدخل: "+error.message;return}
+    const rows=data||[];const received=rows.filter(x=>x.entry_status==="received"&&x.revenue_type!=="expense").reduce((a,x)=>a+Number(x.amount_dzd),0);
+    const pending=rows.filter(x=>x.entry_status==="pending"||x.entry_status==="estimated").reduce((a,x)=>a+Number(x.amount_dzd),0);
+    const expenses=rows.filter(x=>x.revenue_type==="expense"&&x.entry_status==="paid").reduce((a,x)=>a+Number(x.amount_dzd),0);
+    ledger.append(make("p","nx-owner-note","المستلم المسجل: "+received.toLocaleString("ar-DZ")+" دج · المتوقع/المعلق: "+pending.toLocaleString("ar-DZ")+" دج · المصاريف المدفوعة: "+expenses.toLocaleString("ar-DZ")+" دج"));
+    rows.forEach(x=>{const c=make("article","card");c.append(make("strong","",x.title),make("p","nx-owner-note",(x.platform||"بدون منصة")+" · "+x.revenue_type+" · "+x.entry_status+" · "+Number(x.amount_dzd).toLocaleString("ar-DZ")+" دج · "+x.entry_date));if(x.notes)c.append(make("p","nx-owner-note",x.notes));ledger.append(c)});
+    if(!rows.length)ledger.append(make("p","nx-owner-note","لا توجد عمليات مالية مسجلة بعد."));
+   }
+   await loadLedger();
+   workspace.append(make("p","nx-owner-note","هذا سجل مالي يدوي خاص بك، وليس ربطاً تلقائياً بأرباح YouTube أو Spotify أو غيرها. لا تُعرض الأرباح على المستخدمين، ولا نضمن دخلاً قبل تحقيق المشاهدات أو المبيعات واستيفاء شروط كل جهة."));
+  };
+  show();loadProjects();
+ } function renderOwnerCompetitions(panel){
   if(!owner())return;
   panel.innerHTML='<h3>🏆 المسابقات والفرص</h3><p class="nx-owner-note">ابحث عن مسابقات وجوائز وفرص متاحة. افتح النتائج وتحقق من الجهة المنظمة والشروط والموعد النهائي قبل أي مشاركة.</p><div class="nx-owner-inner"><label for="nxCompetitionQuery">ماذا تريد أن يبحث عنه NEXORA؟</label><input id="nxCompetitionQuery" class="field" maxlength="180" placeholder="مثال: مسابقات مجانية في الجزائر بجوائز مالية"><label for="nxCompetitionScope">نطاق البحث</label><select id="nxCompetitionScope" class="field"><option value="الجزائر">الجزائر</option><option value="العالم">العالم</option><option value="الجزائر والعالم">الجزائر والعالم</option></select><label for="nxCompetitionKind">نوع الفرصة</label><select id="nxCompetitionKind" class="field"><option value="كل المسابقات والجوائز">كل المسابقات والجوائز</option><option value="مسابقات مجانية">مسابقات مجانية</option><option value="مسابقات تقنية وابتكار">مسابقات تقنية وابتكار</option><option value="مسابقات مشاريع وريادة أعمال">مسابقات مشاريع وريادة أعمال</option><option value="مسابقات ثقافية وإبداعية">مسابقات ثقافية وإبداعية</option><option value="منح وفرص">منح وفرص</option></select><button type="button" class="primary" id="nxCompetitionSearch">🔎 ابحث عن مسابقات</button><p class="nx-owner-note" id="nxCompetitionHint">سيُفتح البحث في الويب. هذه النسخة لا تراقب المواقع تلقائياً ولا ترسل التسجيلات نيابةً عنك بعد.</p></div><div class="nx-owner-inner" style="margin-top:12px"><h4>🛡️ قبل التسجيل</h4><p class="nx-owner-note">تحقق من الموقع الرسمي، شروط الأهلية، تاريخ الإغلاق، الرسوم، والبيانات المطلوبة. لا تُرسل بيانات شخصية أو تدفع رسوماً إلا بعد مراجعتك وموافقتك.</p></div>';
   const query=el("nxCompetitionQuery"),scope=el("nxCompetitionScope"),kind=el("nxCompetitionKind"),button=el("nxCompetitionSearch"),hint=el("nxCompetitionHint");
