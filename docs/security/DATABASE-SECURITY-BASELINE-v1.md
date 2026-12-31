@@ -1,0 +1,100 @@
+# NEXORA — Database Security Baseline v1
+
+**Assessment date:** 2026-12-31  
+**Target:** Supabase project `axobukkkzamsejlemzhn`  
+**Scope:** Read-only catalog inspection and Supabase Security Issues checks. No production schema, policy, credential, or Auth setting was changed.
+
+## Executive result
+
+The database is **not yet security-verified**. Supabase's security checks returned warnings that require deliberate review. The assessment is a baseline, not a penetration test and not proof that no compromise has occurred.
+
+## Observed snapshot
+
+- 153 tables across application and platform schemas.
+- 127 tables have RLS enabled; 26 tables do not. The RLS-disabled list includes Supabase-managed `auth`, `net`, `realtime`, `vault`, migration metadata, and two `private` schema tables. Do not bulk-enable RLS across managed schemas.
+- 327 RLS policies were present.
+- No RLS-disabled table was reported in the `public` schema in the catalog review.
+- Seven tables were flagged by the Supabase linter as RLS-enabled with no policies. This commonly means deny-by-default, but grants and intended server access still need verification.
+- Five `public SECURITY DEFINER` functions are executable by `anon`; 126 are executable by `authenticated`.
+- Supabase Auth reports leaked-password protection disabled and phone OTP length below its recommended minimum.
+- The GitHub development branch `ai/nexora-ai-foundation` was reported with branch protection disabled. No production branch or release was changed.
+
+## Anonymous SECURITY DEFINER functions requiring explicit product-owner review
+
+1. `nexora_public_submit_recipient_baridimob_payment(text,text)`
+2. `nexora_public_track_delivery_parcel(text)`
+3. `nexora_public_track_merchant_parcel(text)`
+4. `nexora_public_track_purchase(text)`
+5. `nexora_record_app_install(uuid,text)`
+
+These are not all automatically vulnerabilities. Public tracking and recipient payment submission may be intentional product flows. Before changing grants, review the exact returned fields, tracking-code entropy, abuse/rate limits, replay behavior, idempotency, and notification-spam resistance. The app-install RPC should be assessed separately for whether anonymous access is actually required.
+
+The inspected functions set an empty `search_path`, which is a positive hardening control. It does not replace authorization and abuse testing.
+
+## Seven RLS-enabled tables with no policies
+
+- `private.nexora_signup_verifications`
+- `public.nexora_ad_event_dedup`
+- `public.nexora_ai_image_usage`
+- `public.nexora_ai_model_registry`
+- `public.nexora_app_installations`
+- `public.nexora_platform_settings`
+- `public.nexora_video_sources`
+
+No-policy RLS usually denies API roles, but verify grants and intended server-only access. Do not add broad policies just to silence the linter.
+
+## Private schema findings
+
+The two inspected private tables `private.nexora_phone_signup_attempts` and `private.nexora_verified_rpc_function_backup` have no RLS. The inspected table grants were limited to `postgres` and `service_role`, with no `anon` or `authenticated` table grants. Keep the schema unexposed and consider enabling RLS as defense in depth after confirming every server-side access path and testing it. The function-backup table should be treated as highly sensitive source material.
+
+## Required remediation order
+
+### P0 — Close exposure and protect privileged operations
+- Review every anonymous RPC above; remove anonymous execution only where the product does not require it.
+- Add abuse controls for public tracking/payment submission: request throttling, idempotency, strict response minimization, monitoring, and generic errors.
+- Review every authenticated SECURITY DEFINER function by signature and body. Verify identity, ownership, staff permission, owner permission, input bounds, transaction safety, and no caller-controlled privilege escalation.
+- Confirm no client-controlled `user_metadata` is used for authorization; use trusted app metadata or server-side role tables.
+- Ensure every SECURITY DEFINER function uses a fixed safe search path and schema-qualified object references.
+
+### P1 — Auth and account protection
+- Enable leaked-password protection after reviewing the current Auth configuration.
+- Increase phone OTP length to at least the current Supabase recommendation (8 digits), and test expiry, resend throttling, replay prevention, and brute-force limits.
+- Review session lifetime, refresh-token rotation, account recovery, phone/email change, and MFA for owner/staff accounts.
+- Require stronger authentication for owner and staff actions; never rely on a UI-hidden control.
+
+### P2 — Data access and storage
+- Inventory every public table, view, RPC, Storage bucket, and object policy.
+- Verify RLS on every exposed table and view; use security-invoker views where supported.
+- Check UPDATE policies for both `USING` and `WITH CHECK`.
+- Test cross-account access denial for profiles, messages, groups, media, delivery addresses, store orders, staff records, and AI jobs.
+- Verify private buckets, signed URL expiry, upload size/type limits, and object ownership.
+
+### P3 — Recovery and operational independence
+- Establish encrypted, independent database and object-storage backups with a separate access boundary.
+- Run a restore drill into an isolated environment and measure RPO/RTO; a backup that has never been restored is unproven.
+- Export schema, migrations, policies, Storage metadata, and deployment configuration regularly.
+- Maintain a documented migration path away from hosted Supabase while preserving a tested rollback path. Do not cut over until parity, restore, security, and load tests pass.
+- Keep service-role keys and all secrets server-side; rotate credentials through a documented process.
+
+### P4 — Supply chain and release integrity
+- Enable GitHub branch protection/rulesets: require pull requests, required CI checks, block force pushes and branch deletion, and restrict direct pushes to release branches.
+- Pin dependencies, commit lockfiles, scan dependencies and secrets, and produce reproducible release artifacts.
+- Sign releases where practical and keep an audit trail of deployments.
+
+## Acceptance gates
+
+Do not call the database hardened until:
+1. All P0 functions have reviewed authorization tests, including cross-user and anonymous negative tests.
+2. RLS/GRANT tests cover every exposed table, view, and Storage bucket.
+3. Auth brute-force, OTP expiry/replay, session revocation, and owner MFA tests pass.
+4. Backup restore has been executed successfully in an isolated environment.
+5. Security advisors show no unresolved critical/high issues, and remaining warnings have documented owner-approved exceptions.
+6. A repeatable security test run is attached to the release commit.
+
+## Evidence and limitations
+
+- Supabase Security Issues check: completed; findings described above.
+- PostgreSQL catalog queries: read-only.
+- GitHub Actions run `53020128482`: all 14 listed steps completed successfully, including the private chat worker type-check.
+- No penetration test, production attack simulation, Storage policy audit, restore drill, or full RPC body review has been completed.
+- This report contains no user records, credentials, or private keys.
