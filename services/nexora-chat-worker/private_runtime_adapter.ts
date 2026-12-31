@@ -29,11 +29,10 @@ function safeCount(value: unknown): number | undefined {
 }
 
 function hasJsonContentType(response: Response): boolean {
-  return /^application\\/(?:[a-z0-9.+-]*\\+)?json(?:\\s*;|\\s*$)/i.test(
+  return /^application\/(?:[a-z0-9.+-]*\+)?json(?:\s*;|\s*$)/i.test(
     response.headers.get("content-type") ?? "",
   );
 }
-
 async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
   const declared = Number(response.headers.get("content-length") ?? "0");
   if (Number.isFinite(declared) && declared > maxBytes) {
