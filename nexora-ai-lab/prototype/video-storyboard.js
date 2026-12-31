@@ -6,10 +6,10 @@ const SAFE_STATUSES = new Set(['passed', 'verified', 'implemented_and_tested']);
 function buildVideoStoryboard({ inventory, title = 'NEXORA — منصة واحدة لخدمات متعددة', language = 'ar', includeUnverifiedAsPlanned = false } = {}) {
   if (!Array.isArray(inventory)) throw new TypeError('inventory must be an array.');
   const scenes = [
-    { id: 'brand-open', kind: 'brand', title: 'التعريف بمنصة NEXORA', narration: 'مرحباً بكم في NEXORA، منصة تجمع التواصل والخدمات في مكان واحد.', durationSeconds: 6, featureId: 'platform.brand', route: '/', factualStatus: 'verified' },
-    { id: 'app-launch', kind: 'app', title: 'فتح التطبيق', narration: 'نبدأ بفتح تطبيق NEXORA والتعرف على واجهته الرئيسية.', durationSeconds: 5, featureId: 'platform.launch', route: '/', factualStatus: 'verified' },
+    { id: 'brand-open', kind: 'brand', title: 'التعريف بمنصة NEXORA', narration: 'مرحباً بكم في NEXORA، منصة تجمع التواصل والخدمات في مكان واحد.', durationSeconds: 6, featureId: 'platform.brand', route: '/', factualStatus: 'planned_not_captured' },
+    { id: 'app-launch', kind: 'app', title: 'فتح التطبيق', narration: 'نبدأ بفتح تطبيق NEXORA والتعرف على واجهته الرئيسية.', durationSeconds: 5, featureId: 'platform.launch', route: '/', factualStatus: 'planned_not_captured' },
     { id: 'demo-sign-in', kind: 'account', title: 'التسجيل والدخول التجريبي', narration: 'نتعرف على خطوات إنشاء حساب تجريبي وتسجيل الدخول، دون عرض أي كلمة مرور أو رمز تحقق.', durationSeconds: 8, featureId: 'account.demo-auth', route: '/login', factualStatus: 'demo_flow_only', privacy: 'credentials_and_otp_never_recorded' },
-    { id: 'home-overview', kind: 'navigation', title: 'الصفحة الرئيسية', narration: 'من الصفحة الرئيسية يمكن الوصول بسهولة إلى أقسام المنصة.', durationSeconds: 7, featureId: 'platform.home', route: '/', factualStatus: 'verified' },
+    { id: 'home-overview', kind: 'navigation', title: 'الصفحة الرئيسية', narration: 'من الصفحة الرئيسية يمكن الوصول بسهولة إلى أقسام المنصة.', durationSeconds: 7, featureId: 'platform.home', route: '/', factualStatus: 'planned_not_captured' },
   ];
   const seen = new Set();
   for (const item of inventory) {
@@ -34,7 +34,7 @@ function buildVideoStoryboard({ inventory, title = 'NEXORA — منصة واحد
   }
   scenes.push(
     { id: 'safe-sign-out', kind: 'account', title: 'تسجيل الخروج', narration: 'وفي النهاية، نتعرف على طريقة تسجيل الخروج بأمان.', durationSeconds: 5, featureId: 'account.sign-out', route: '/settings', factualStatus: 'demo_flow_only', privacy: 'session_invalidated_no_secrets_shown' },
-    { id: 'brand-close', kind: 'closing', title: 'NEXORA — كل ما تحتاجه في مكان واحد', narration: 'NEXORA، تواصل وشارك واكتشف.', durationSeconds: 6, featureId: 'platform.brand', route: '/', factualStatus: 'verified' }
+    { id: 'brand-close', kind: 'closing', title: 'NEXORA — كل ما تحتاجه في مكان واحد', narration: 'NEXORA، تواصل وشارك واكتشف.', durationSeconds: 6, featureId: 'platform.brand', route: '/', factualStatus: 'planned_not_captured' }
   );
   const totalSeconds = scenes.reduce((sum, scene) => sum + scene.durationSeconds, 0);
   return Object.freeze({
