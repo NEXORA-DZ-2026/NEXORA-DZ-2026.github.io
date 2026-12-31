@@ -3046,7 +3046,6 @@ async function renderJamendoMusic(box,onSelect=null){
     const audioFile=new File([buffer],baseName+".wav",{type:"audio/wav"});
     sourceStatus.textContent="تم استخراج الصوت. جارٍ رفعه إلى مكتبة الأغاني...";
     const saved=await uploadLibraryFile(audioFile);sourceStatus.textContent="تم حفظ الصوت المستخرج في مكتبة NEXORA: "+saved.title;active="songs";categoryOpened=true;categoryTitle.textContent="🎵 الأغاني";tabs.classList.add("hidden");categoryPanel.classList.remove("hidden");await render();
-    await saveSourceDirect({audio:url,title:baseName,artist:""},"song");
    }catch(e){sourceStatus.textContent="تعذر استخراج الصوت: "+(e.message||"صيغة الفيديو غير مدعومة أو لا يحتوي على صوت.")}
    finally{if(audioContext)try{await audioContext.close()}catch(_){}videoFileInput.value=""}
   };
