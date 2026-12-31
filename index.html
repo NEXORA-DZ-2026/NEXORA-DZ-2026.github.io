@@ -3983,7 +3983,28 @@ if(p==="jobs"){await renderNexoraJobs(box);return}if(p==="videos"){
  }
  box.dataset.nxVideosReady="1";window.__nxVideosLoadedAt=Date.now();return
 }
-if(p==="friends"){const {data,error}=await db.from("friend_requests").select("*").eq("receiver_id",currentUser.id).eq("status","pending").order("created_at",{ascending:false});if(error){box.textContent="تعذر تحميل الطلبات: "+error.message;return}box.innerHTML="";if(!data?.length){box.textContent="لا توجد طلبات صداقة حالياً.";return}for(const r of data){const row=document.createElement("div");row.className="card";row.textContent="طلب صداقة من عضو";const accept=document.createElement("button");accept.className="primary";accept.textContent="قبول";accept.onclick=async()=>{accept.disabled=true;const {error}=await db.from("friend_requests").update({status:"accepted"}).eq("id",r.id);if(error){accept.disabled=false;alert("تعذر قبول الطلب: "+error.message)}else{await loadStats();await loadProfileFriends();await loadProfileFollowers();showOther("friends")}};const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض";reject.onclick=async()=>{const {error}=await db.from("friend_requests").update({status:"rejected"}).eq("id",r.id);if(error)alert(error.message);else showOther("friends")};row.append(accept,reject);box.append(row)}return}
+if(p==="friends"){
+ const {data,error}=await db.from("friend_requests").select("*").eq("receiver_id",currentUser.id).eq("status","pending").order("created_at",{ascending:false});
+ if(error){box.textContent="تعذر تحميل الطلبات: "+error.message;return}
+ box.innerHTML="";
+ if(!data?.length){box.textContent="لا توجد طلبات صداقة حالياً.";return}
+ const senderIds=[...new Set(data.map(r=>r.sender_id))];
+ const {data:senders}=await db.from("profiles").select("id,display_name,avatar_url").in("id",senderIds);
+ const byId=Object.fromEntries((senders||[]).map(p=>[p.id,p]));
+ for(const r of data){
+  const sender=byId[r.sender_id]||{};
+  const row=document.createElement("div");row.className="card";row.style.cssText="display:flex;align-items:center;gap:10px;flex-wrap:wrap";
+  const identity=document.createElement("button");identity.type="button";identity.className="secondary";identity.style.cssText="display:flex;align-items:center;gap:8px;flex:1;min-width:150px";
+  if(sender.avatar_url){const img=document.createElement("img");img.src=sender.avatar_url;img.alt="";img.style.cssText="width:38px;height:38px;object-fit:cover;border-radius:50%";identity.append(img)}
+  const name=document.createElement("strong");name.textContent=sender.display_name||"عضو في NEXORA";identity.append(name);identity.onclick=()=>openMemberProfile(r.sender_id);
+  const accept=document.createElement("button");accept.className="primary";accept.textContent="قبول";
+  accept.onclick=async()=>{accept.disabled=true;const {error}=await db.from("friend_requests").update({status:"accepted"}).eq("id",r.id);if(error){accept.disabled=false;alert("تعذر قبول الطلب: "+error.message)}else{await loadStats();await loadProfileFriends();await loadProfileFollowers();await showOther("friends")}};
+  const reject=document.createElement("button");reject.className="danger";reject.textContent="رفض";
+  reject.onclick=async()=>{reject.disabled=true;const {error}=await db.from("friend_requests").update({status:"rejected"}).eq("id",r.id);if(error){reject.disabled=false;alert("تعذر رفض الطلب: "+error.message)}else await showOther("friends")};
+  row.append(identity,accept,reject);box.append(row);
+ }
+ return
+}
 if(p==="notifications"){await renderNotifications(box);return}
 if(p==="messages"){renderMessagesHome(box);return}
 const texts={stories:"أنشئ قصة من زر إضافة قصة في الصفحة الرئيسية.",jobs:"قسم الوظائف لم يُفعّل بعد؛ يحتاج إلى جداول الوظائف وسياسات النشر والترشح.",delivery:"قسم التوصيل لم يُفعّل بعد؛ يحتاج إلى جداول الطلبات والصلاحيات.",pages:"الصفحات العامة تحتاج إلى جداول الصفحات والمتابعين والمسؤولين.",help:"سيتم إضافة مركز المساعدة والدعم."};box.textContent=texts[p]||"هذا القسم قيد التطوير."}
