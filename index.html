@@ -3964,7 +3964,7 @@ async function nxJobsApply(job){
  alert("تم إرسال ترشحك. لا يرى صاحب العمل اسمك أو رقم هاتفك.");
 }
 
-const nxDeliveryStatus={new:"طلب جديد",under_review:"قيد المراجعة",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",purchased:"تم شراء الغرض",in_transit:"الطرد في الطريق",delivery_reported:"أبلغ المندوب عن التسليم — بانتظار تأكيد الزبون",delivered:"تم تأكيد التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة إلى المقر",returned:"تم استلام الطرد في المقر",rejected:"مرفوض",cancelled:"ملغي"};
+const nxDeliveryStatus={new:"تم استلام طلبك",under_review:"قيد التنفيذ",accepted:"قيد التنفيذ",assigned:"قيد التنفيذ",picked_up:"قيد التنفيذ",purchased:"تم شراء المنتجات",in_transit:"في الطريق إليك",delivery_reported:"وصل إلى الموقع المتفق عليه",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطلب في طريق العودة",returned:"تم إرجاع الطلب",rejected:"مرفوض",cancelled:"ملغي"};
 const nxDeliveryEsc=v=>escapeHTML(v??"");
 function nxDeliveryCode(id){return "ORD-"+String(id||"").replace(/-/g,"").slice(0,8).toUpperCase()}
 function nxDeliveryStatusLabel(s){return nxDeliveryStatus[s]||s||"غير محدد"}
@@ -5052,7 +5052,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     db.from("nexora_delivery_purchase_invoices").select("*").in("order_id",orderIds),
     db.from("nexora_delivery_complaints").select("id,order_id,complaint_type,description,status,created_at,admin_decision").in("order_id",orderIds).order("created_at",{ascending:false})
   ]);
-  body.innerHTML='<div class="nx-delivery-card"><strong>طلباتي</strong><p class="nx-muted">بطاقات للعرض فقط. تصلك التحديثات والفواتير النهائية عبر إشعارات NEXORA.</p></div>';
+  body.innerHTML='<div class="nx-delivery-card"><strong>طلباتي</strong><p class="nx-muted">كل طلب في بطاقة واحدة، وتتحدث حالته والفاتورة تلقائياً هنا.</p></div>';
   for(const o of orders){
     const d=(details||[]).find(x=>x.order_id===o.id)||{};
     const evs=(events||[]).filter(x=>x.order_id===o.id);
@@ -5085,7 +5085,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
       addTo(parties,"حالة الدفع",o.payment_status==="paid"?"تم التأكيد":o.payment_status==="pending_verification"?"بانتظار التحقق":"لم يسجل بعد");
       const track=document.createElement("div");track.style.margin="10px 0";track.style.padding="9px";track.style.borderRadius="10px";track.style.background="var(--surface-2, rgba(127,127,127,.08))";
       const trackTitle=document.createElement("strong");trackTitle.textContent="مراحل الطلب";track.append(trackTitle);
-      const steps=[["تم شراء الطلب",["purchased","in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="purchased")],["في الطريق إليك",["in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="in_transit")],["وصل إلى الموقع",["delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="delivery_reported")],["تم التسليم",o.status==="delivered"||evs.some(x=>x.event_type==="delivered")]];
+      const steps=[["تم استلام طلبك",true],["قيد التنفيذ",["under_review","accepted","assigned","picked_up","purchased","in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>["accepted","assigned","picked_up"].includes(x.event_type))],["تم شراء المنتجات",["purchased","in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="purchased")],["في الطريق إليك",["in_transit","delivery_reported","delivered"].includes(o.status)||evs.some(x=>x.event_type==="in_transit")],["تم التسليم",o.status==="delivered"||evs.some(x=>x.event_type==="delivered")]];
       for(const [label,done] of steps){const line=document.createElement("p");line.style.margin="5px 0";line.style.color=done?"var(--success, #16834a)":"var(--muted)";line.textContent=(done?"● ":"○ ")+label;track.append(line)}
       panel.append(track);
       if(invoice){
