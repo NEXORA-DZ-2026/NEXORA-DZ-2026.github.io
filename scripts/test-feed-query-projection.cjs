@@ -136,4 +136,15 @@ assert.equal((friendHandler.match(/\.eq\("id",r\.id\)/g) || []).length, 2, "Acce
 assert.match(friendHandler, /update\(\{status:"accepted"\}\)/, "Accept action must remain wired");
 assert.match(friendHandler, /update\(\{status:"rejected"\}\)/, "Reject action must remain wired");
 
+
+const notificationsStart = html.indexOf("async function renderNotifications(box)");
+const notificationsEnd = html.indexOf("\nasync function ", notificationsStart + 30);
+assert.ok(notificationsStart >= 0 && notificationsEnd > notificationsStart, "Notification renderer boundaries must exist");
+const notifications = html.slice(notificationsStart, notificationsEnd);
+const notificationPost = notifications.match(/db\.from\("posts"\)\.select\("([^"]+)"\)\.eq\("id",n\.target_post_id\)\.maybeSingle\(\)/);
+assert.ok(notificationPost, "Opening a post notification must use an explicit post projection");
+assert.deepEqual(notificationPost[1].split(","), expected, "Notification post detail must retain reviewed post fields");
+assert.match(notifications, /if\(n\.target_comment_id\)openCommentsScreen\(post,null,n\.target_comment_id\)/, "Notification comment deep-link must remain wired");
+assert.match(notifications, /else openPostDetail\(post\)/, "Notification post deep-link must remain wired");
+
 console.log("NEXORA feed query projection tests passed");
