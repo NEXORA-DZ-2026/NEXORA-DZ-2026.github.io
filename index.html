@@ -4368,7 +4368,7 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  async function renderDeliveryServices(){
   body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>إرسال الطرود</h3><p>اختر الخدمة التي تريدها.</p></div><div class="nx-delivery-cover-grid" id="nxServiceGrid"></div></div>';
   const grid=el("nxServiceGrid");
-  const cards=[["send","إرسال طرد جديد","املأ بيانات المرسل والمستلم والشحنة","new"],["receive","طرودي","تتبع شحناتك وأكوادها","customer"]];
+  const cards=[["send","إرسال طرد جديد","املأ بيانات المرسل والمستلم والشحنة","new"],["receive","طلباتي","كل الطرود والمشتريات والتتبع في مكان واحد","customer"],["member","العضوية الدائمة","احفظ بياناتك لتسهيل إرسال الطرود","customerMembership"]];
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>{
    if(button.dataset.coverRoute==="purchase"){requestedDeliveryService="purchase";changeTab("new")}
@@ -4379,8 +4379,9 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  async function renderAqdiliHome(){
   body.innerHTML='<div class="nx-delivery-home"><div class="nx-delivery-home-intro"><h3>اقضيلي</h3></div><div class="nx-delivery-cover-grid" id="nxAqdiliCovers"></div></div>';
   const grid=el("nxAqdiliCovers");
-  const cards=[["shop","طلب شراء غرض","شراء غرض وتوصيله","aqdiliNew"],["receive","متابعة طلباتي","متابعة طلبات قضاء الأغراض","aqdiliOrders"]];
+  const cards=[["shop","طلب شراء غرض","اختر ما تحتاجه وأرسل طلبك","aqdiliNew"]];
   cards.forEach(card=>grid.insertAdjacentHTML("beforeend",nxDeliveryCover(...card)));
+  const orders=document.createElement("button");orders.type="button";orders.className="primary";orders.textContent="عرض طلباتي";orders.style.width="100%";orders.style.marginTop="10px";orders.addEventListener("click",()=>changeTab("customer"));grid.append(orders);
   grid.querySelectorAll("[data-cover-route]").forEach(button=>button.addEventListener("click",()=>changeTab(button.dataset.coverRoute)));
  }
  function nxOrganizeDeliverySections(target,view){
