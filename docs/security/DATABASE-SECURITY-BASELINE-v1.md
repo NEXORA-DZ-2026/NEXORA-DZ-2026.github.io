@@ -132,3 +132,13 @@ Executed a rollback-only SQL claim-context test as an existing ordinary non-owne
 All ten rejected the ordinary account as expected. The exact test is stored at `supabase/tests/nexora_delivery_authorization_negative_smoke.sql` on the development branch. The test used random nonexistent resource identifiers, inserted no rows, and rolled back. This validates one negative ordinary-user path; it does not establish every owner/staff/courier/customer positive and negative permission path, nor a real PostgREST two-session API test.
 
 Rate-limit work remains blocked on validating a trustworthy client identity at the hosted ingress. Supabase documentation lists `cf-connecting-ip` and `x-real-ip` among headers captured in API Gateway logs, but this is not proof that the Edge Function receives an authoritative, unspoofable value. No client-provided forwarding header will be trusted without a controlled ingress verification. No rate-limiting migration, endpoint switch, or production deployment was made.
+
+## Live broadcast session isolation — 2026-12-31
+
+Executed `supabase/tests/nexora_live_session_host_isolation_verification.sql` against the production database inside a transaction that was rolled back:
+- a second authenticated user could not end the first host's session;
+- the same user could end their own session;
+- ending that user's session did not affect the other host's live session;
+- a post-test query confirmed zero synthetic sessions remained.
+
+This confirms the session-specific host predicate for the tested `nexora_live_end` path. It does not validate WebRTC/media transport, concurrent race behavior, or every live-session mutation RPC.
