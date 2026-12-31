@@ -28,6 +28,12 @@ function safeCount(value: unknown): number | undefined {
   return Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : undefined;
 }
 
+function hasJsonContentType(response: Response): boolean {
+  return /^application\\/(?:[a-z0-9.+-]*\\+)?json(?:\\s*;|\\s*$)/i.test(
+    response.headers.get("content-type") ?? "",
+  );
+}
+
 async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
   const declared = Number(response.headers.get("content-length") ?? "0");
   if (Number.isFinite(declared) && declared > maxBytes) {
@@ -77,7 +83,7 @@ export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): Lo
         const response = await fetcher(new URL(`${base.pathname}/health`.replace(/^\/{2,}/, "/"), base), {
           method: "GET", headers, redirect: "error",
         });
-        if (!response.ok) return false;
+        if (!response.ok || !hasJsonContentType(response)) return false;
         const text = await readBoundedText(response, 16_384);
         const payload = JSON.parse(text);
         return payload?.status === "ready" &&
@@ -102,6 +108,7 @@ export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): Lo
         }),
       });
       if (!response.ok) throw new Error("Private inference runtime returned a non-success status.");
+      if (!hasJsonContentType(response)) throw new Error("Private inference runtime returned a non-JSON content type.");
       const raw = await readBoundedText(response, maxResponseBytes);
       let payload: any;
       try { payload = JSON.parse(raw); } catch { throw new Error("Private inference runtime returned invalid JSON."); }
