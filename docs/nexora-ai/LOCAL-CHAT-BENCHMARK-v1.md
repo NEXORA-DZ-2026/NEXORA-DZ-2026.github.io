@@ -50,4 +50,4 @@ Record exact prompt, conversation turns, model repository and immutable revision
 
 ## Current result
 
-Not run. The existing `evaluation.ts` harness provides basic empty-output, size, leak-marker, and required-term smoke checks. It is not a semantic benchmark and its fixture tests do not demonstrate model quality. This document defines the human-reviewed benchmark needed before production selection.
+Not run. The existing `evaluation.ts` harness provides basic empty-output, size, normalized internal-marker, credential-pattern, and required-term smoke checks. It is not a semantic benchmark and its fixture tests do not demonstrate model quality. Credential-pattern checks are heuristic and cannot prove absence of all secret leakage. This document defines the human-reviewed benchmark needed before production selection.
