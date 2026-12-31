@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1877f2"><title>استوديو NEXORA AI للمنتجات</title>
+<style>
+:root{color-scheme:light;--blue:#1877f2;--violet:#7655df;--ink:#171923;--muted:#687080;--line:#e2e5ec;--paper:#f5f6fb}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.wrap{max-width:900px;margin:auto;padding:16px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-weight:900;letter-spacing:.5px;color:#28223f}.brand span{color:var(--violet)}.back{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;color:var(--ink);text-decoration:none;font-weight:700}.hero,.panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 5px 20px #18204408}.hero{background:linear-gradient(120deg,#f0edff,#edf5ff)}h1{font-size:23px;margin:0 0 8px}.muted{color:var(--muted);line-height:1.7;margin:0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:7px;margin-top:13px}label{font-weight:750;font-size:14px}input[type=text],select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:var(--ink);font:inherit}input[type=file]{width:100%;font-size:13px}.preview{height:210px;border:1px dashed #b8bfd0;border-radius:14px;background:#fafbff;display:grid;place-items:center;overflow:hidden;color:var(--muted);margin-top:8px}.preview img{width:100%;height:100%;object-fit:contain}.swatches{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}.swatch{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:13px}.swatch input{accent-color:var(--violet)}.swatch i{width:15px;height:15px;border-radius:50%;border:1px solid #999}.modes{display:flex;gap:9px;flex-wrap:wrap}.mode{flex:1;min-width:130px;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;font:inherit;font-weight:750}.mode:focus,.mode.active{border-color:var(--violet);background:#f3f0ff}.rule{border-right:4px solid var(--violet);background:#f7f5ff;padding:12px;border-radius:10px;line-height:1.7;font-size:13px}.status{padding:12px;border-radius:12px;background:#fff4e5;color:#744500;font-size:13px;line-height:1.7}.actions{display:flex;gap:9px;flex-wrap:wrap}.primary{border:0;border-radius:12px;padding:12px 16px;background:#c8cbd3;color:#4e5360;font-weight:800}.secondary{border:1px solid var(--line);border-radius:12px;padding:12px 16px;background:#fff;font-weight:700}@media(max-width:620px){.grid{grid-template-columns:1fr}.wrap{padding:11px}.hero,.panel{padding:14px}h1{font-size:20px}.preview{height:180px}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">NEX<span>ORA</span> <small>AI STUDIO</small></div><a class="back" href="./">العودة إلى NEXORA</a></header>
+<section class="hero"><h1>استوديو NEXORA AI للمنتجات</h1><p class="muted">حضّر صورة المنتج والألوان والمكان الذي تريد التصوير فيه. هذه واجهة تجهيز أولية؛ التوليد الفعلي للصور والفيديو لم يُفعّل بعد.</p></section>
+<section class="panel">
+<h2>1. صورة المنتج</h2><p class="muted">ارفع صورة واضحة للّباس كما هو، ويفضل أن تظهر تفاصيل القماش والخياطة والنقوش.</p>
+<div class="field"><label for="productFile">صورة اللباس الأصلية</label><input id="productFile" type="file" accept="image/*"><div id="productPreview" class="preview">معاينة صورة المنتج</div></div>
+<div class="field"><label>الألوان المتوفرة فعلياً</label><div class="swatches">
+<label class="swatch"><input type="checkbox" value="أسود"> <i style="background:#171717"></i> أسود</label>
+<label class="swatch"><input type="checkbox" value="أبيض"> <i style="background:#fff"></i> أبيض</label>
+<label class="swatch"><input type="checkbox" value="أحمر"> <i style="background:#d72638"></i> أحمر</label>
+<label class="swatch"><input type="checkbox" value="أزرق"> <i style="background:#2864bd"></i> أزرق</label>
+<label class="swatch"><input type="checkbox" value="وردي"> <i style="background:#e8a4bd"></i> وردي</label>
+<label class="swatch"><input type="checkbox" value="أخضر"> <i style="background:#4d7959"></i> أخضر</label>
+<label class="swatch"><input type="checkbox" value="بيج"> <i style="background:#c9b99c"></i> بيج</label>
+</div><input id="customColor" type="text" placeholder="لون آخر (اختياري)"></div>
+</section>
+<section class="panel">
+<h2>2. المكان والخلفية</h2><p class="muted">ارفع صورة المكان الحقيقي؛ الهدف إبقاء المكان كما في الصورة وإظهار العارضة أو المنتج داخله.</p>
+<div class="field"><label for="backgroundFile">صورة الخلفية / المكان</label><input id="backgroundFile" type="file" accept="image/*"><div id="backgroundPreview" class="preview">معاينة صورة المكان</div></div>
+<div class="field"><label for="backgroundMode">طريقة استخدام الخلفية</label><select id="backgroundMode"><option value="preserve">حافظ على المكان كما هو قدر الإمكان</option><option value="replace">استبدل الخلفية بصورة المكان المرفوعة</option><option value="none">بدون خلفية مخصصة</option></select></div>
+</section>
+<section class="panel">
+<h2>3. شكل الإعلان</h2>
+<div class="field"><label>نوع النتيجة المطلوبة</label><div class="modes"><button class="mode active" type="button" data-mode="image">🖼️ صورة إعلانية</button><button class="mode" type="button" data-mode="video">🎬 فيديو قصير</button></div></div>
+<div class="grid">
+<div class="field"><label for="modelType">العارض</label><select id="modelType"><option>عارضة افتراضية</option><option>عارض افتراضي</option><option>المنتج وحده دون عارض</option></select></div>
+<div class="field"><label for="viewType">زاوية العرض</label><select id="viewType"><option>أمامي</option><option>جانبي</option><option>خلفي</option><option>عدة زوايا</option></select></div>
+</div>
+<div class="field"><label for="notes">ملاحظات إضافية (اختياري)</label><textarea id="notes" rows="3" placeholder="مثلاً: لقطة كاملة، إضاءة طبيعية، لا تضف أي كتابة..."></textarea></div>
+</section>
+<section class="panel">
+<h2>4. شرط مطابقة المنتج</h2>
+<div class="rule"><strong>قاعدة إلزامية:</strong> لا يُسمح بتغيير تصميم اللباس أو لونه أو قماشه أو نقوشه أو قصّته أو طوله أو أكمامه أو أزراره أو خياطته. يجب أن يبقى نفس اللباس في جميع إطارات الفيديو. إذا تعذر الحفاظ على التفاصيل، يجب إيقاف النتيجة وإظهار أنها غير مطابقة، لا تقديمها كمنتج حقيقي.</div>
+<p class="muted" style="margin-top:10px">ملاحظة: أدوات التوليد قد تُحرّف التفاصيل؛ لا يمكن ضمان تطابق 100% قبل إجراء فحص بصري ومقارنة مع الصورة الأصلية.</p>
+<div id="summary" class="status" style="margin-top:12px">أضف صورة المنتج وحدد اللون لتهيئة طلبك.</div>
+<div class="actions" style="margin-top:12px"><button id="generate" class="primary" type="button" disabled>التوليد غير مفعّل بعد</button><button id="reset" class="secondary" type="button">إعادة ضبط الاختيارات</button></div>
+</section>
+</main>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);let mode="image",urls=[];
+ function preview(input,target){input.addEventListener("change",()=>{const file=input.files&&input.files[0];const box=$(target);box.replaceChildren();if(!file){box.textContent="لم يتم اختيار صورة";return}if(!file.type.startsWith("image/")){box.textContent="الملف ليس صورة";input.value="";return}if(file.size>12*1024*1024){box.textContent="حجم الصورة أكبر من 12 ميغابايت";input.value="";return}const url=URL.createObjectURL(file);urls.push(url);const img=document.createElement("img");img.src=url;img.alt="معاينة الصورة المختارة";box.append(img);update()})}
+ preview($("productFile"),"productPreview");preview($("backgroundFile"),"backgroundPreview");
+ document.querySelectorAll("[data-mode]").forEach(b=>b.addEventListener("click",()=>{mode=b.dataset.mode;document.querySelectorAll("[data-mode]").forEach(x=>x.classList.toggle("active",x===b));update()}));
+ function update(){const colors=[...document.querySelectorAll(".swatch input:checked")].map(x=>x.value);if($("customColor").value.trim())colors.push($("customColor").value.trim());const hasProduct=!!$("productFile").files?.[0];const hasBg=!!$("backgroundFile").files?.[0];$("summary").textContent=(hasProduct?"تم اختيار صورة المنتج":"لم تُختر صورة المنتج")+" • الألوان: "+(colors.join("، ")||"لم تحدد")+" • الخلفية: "+(hasBg?"تم اختيار صورة المكان":"غير محددة")+" • النتيجة: "+(mode==="image"?"صورة":"فيديو")+". لا يتم رفع الصور أو إرسالها إلى خادم من هذه الصفحة."}
+ document.querySelectorAll("input,select,textarea").forEach(x=>x.addEventListener("input",update));
+ $("reset").addEventListener("click",()=>{document.querySelectorAll("input[type=file],#customColor,textarea").forEach(x=>x.value="");document.querySelectorAll(".swatch input").forEach(x=>x.checked=false);$("backgroundMode").value="preserve";$("modelType").selectedIndex=0;$("viewType").selectedIndex=0;["productPreview","backgroundPreview"].forEach(id=>$(id).textContent=id==="productPreview"?"معاينة صورة المنتج":"معاينة صورة المكان");urls.forEach(URL.revokeObjectURL);urls=[];update()});
+ update();
+})();
+</script></body></html>
