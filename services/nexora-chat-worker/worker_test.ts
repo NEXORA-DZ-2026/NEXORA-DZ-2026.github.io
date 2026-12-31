@@ -153,6 +153,33 @@ Deno.test("timed-out inference keeps its concurrency slot until the engine settl
   if (recovered.status !== 200) throw new Error("Capacity should recover after the engine actually settles");
 });
 
+Deno.test("worker requires JSON content type", async () => {
+  const handler = createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine() });
+  const response = await handler(request("/v1/chat/completions", {
+    method: "POST",
+    headers: { authorization: "Bearer " + TOKEN, "content-type": "text/plain" },
+    body: JSON.stringify({ model: "nexora-chat-baseline", messages: [{ role: "user", content: "hi" }] }),
+  }));
+  if (response.status !== 415) throw new Error("Non-JSON request must be rejected");
+});
+
+Deno.test("worker rejects oversized engine output and invalid usage metadata", async () => {
+  const headers = { authorization: "Bearer " + TOKEN, "content-type": "application/json" };
+  const body = JSON.stringify({ model: "nexora-chat-baseline", messages: [{ role: "user", content: "hi" }] });
+  const oversized = createNexoraChatWorker({
+    bearerToken: TOKEN, maxOutputChars: 3,
+    engine: makeEngine({ generate: async () => ({ content: "too long" }) }),
+  });
+  const oversizedResponse = await oversized(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (oversizedResponse.status !== 502) throw new Error("Oversized engine output must be rejected");
+  const invalidUsage = createNexoraChatWorker({
+    bearerToken: TOKEN,
+    engine: makeEngine({ generate: async () => ({ content: "ok", promptTokens: -1, completionTokens: 2 }) }),
+  });
+  const usageResponse = await invalidUsage(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (usageResponse.status !== 502) throw new Error("Invalid token usage metadata must be rejected");
+});
+
 Deno.test("worker rejects unsafe resource limit configuration", () => {
   for (const config of [
     { maxBodyBytes: 0 },
