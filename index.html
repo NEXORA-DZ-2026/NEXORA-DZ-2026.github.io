@@ -2698,6 +2698,11 @@ if(coverInput&&coverPickerBtn){
       if(error)throw error;
       if(!data)throw new Error("لم يؤكد الخادم حفظ صورة الغلاف.");
       currentProfile={...currentProfile,cover_url:data.cover_url};
+      const coverPost=await db.from("posts").insert({user_id:currentUser.id,content:"تم تحديث صورة الغلاف",media_url:url,media_type:"image",media_urls:[url],allow_sharing:false,share_permission:"private"}).select("id").maybeSingle();
+      if(coverPost.error||!coverPost.data){
+        console.warn("NEXORA cover post creation failed:",coverPost.error?.message||"no inserted row");
+        if(cover)cover.dataset.postSyncWarning="true";
+      }
       if(currentProfile.account_mode==="page"){
         const linked=await db.from("nexora_pages").update({cover_url:url,updated_at:new Date().toISOString()}).eq("linked_profile_id",currentUser.id).eq("owner_id",currentUser.id).select("id").maybeSingle();
         if(linked.error||!linked.data){
@@ -2710,7 +2715,7 @@ if(coverInput&&coverPickerBtn){
         cover.style.backgroundPosition="center";
         cover.style.backgroundRepeat="no-repeat";
       }
-      alert("تم حفظ صورة الغلاف بنجاح.");
+      if(coverPost.error||!coverPost.data){alert("تم حفظ صورة الغلاف، لكن تعذر إضافتها إلى منشورات ملفك: "+(coverPost.error?.message||"لم يؤكد الخادم إنشاء المنشور."));}else{await loadProfilePosts();await loadPosts({force:true,silent:true});alert("تم حفظ صورة الغلاف وإضافتها إلى منشورات ملفك الشخصي.");}
     }catch(e){
       alert("تعذر حفظ صورة الغلاف: "+(e&&e.message?e.message:"خطأ غير معروف"));
     }finally{
