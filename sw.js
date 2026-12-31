@@ -1,9 +1,10 @@
-const CACHE_NAME = "nexora-v232";
+const CACHE_NAME = "nexora-v234";
 
 
 const APP_FILES = [
   "./",
   "./index.html",
+  "./product-studio.html",
   "./track.html",
   "./manifest.json",
   "./icon.svg",
