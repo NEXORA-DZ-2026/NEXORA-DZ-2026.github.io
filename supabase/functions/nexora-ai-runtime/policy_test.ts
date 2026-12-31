@@ -2,8 +2,7 @@ import {
   authorizeCapability,
   CAPABILITIES,
   isCapability,
-  OWNER_ID,
-  sanitizeMetadata,
+  sanitizeInput,
 } from "./policy.ts";
 
 Deno.test("all runtime capabilities are recognized", () => {
@@ -18,20 +17,16 @@ Deno.test("unknown capabilities are rejected", () => {
 });
 
 Deno.test("video generation is owner-only", () => {
-  if (!authorizeCapability(OWNER_ID, "video.generate")) throw new Error("Owner was denied");
-  if (authorizeCapability("00000000-0000-0000-0000-000000000001", "video.generate")) {
-    throw new Error("Non-owner was allowed to generate video");
-  }
+  if (!authorizeCapability("video.generate", true)) throw new Error("Configured owner was denied");
+  if (authorizeCapability("video.generate", false)) throw new Error("Non-owner was allowed to generate video");
 });
 
-Deno.test("non-video capabilities are not blocked by owner policy", () => {
-  if (!authorizeCapability("00000000-0000-0000-0000-000000000001", "image.generate")) {
-    throw new Error("Ordinary image generation was blocked");
-  }
+Deno.test("other capabilities do not require owner status", () => {
+  if (!authorizeCapability("image.generate", false)) throw new Error("Ordinary image generation was blocked");
 });
 
-Deno.test("metadata must be a small plain object", () => {
-  if (!sanitizeMetadata({ prompt: "test" })) throw new Error("Valid metadata rejected");
-  if (sanitizeMetadata(["not", "an", "object"])) throw new Error("Array accepted");
-  if (sanitizeMetadata({ payload: "x".repeat(5_000) })) throw new Error("Oversized metadata accepted");
+Deno.test("input must be a small plain object", () => {
+  if (!sanitizeInput({ prompt: "test" })) throw new Error("Valid input rejected");
+  if (sanitizeInput(["not", "an", "object"])) throw new Error("Array accepted");
+  if (sanitizeInput({ payload: "x".repeat(7_000) })) throw new Error("Oversized input accepted");
 });
