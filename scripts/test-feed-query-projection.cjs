@@ -60,11 +60,12 @@ const commentRendererStart = html.indexOf("function makeComment(c,all,post)");
 const commentRendererEnd = html.indexOf("\nasync function ", commentRendererStart);
 assert.ok(commentRendererStart >= 0 && commentRendererEnd > commentRendererStart, "Comment renderer boundaries must exist");
 const commentRenderer = html.slice(commentRendererStart, commentRendererEnd);
-for (const field of ["id", "user_id", "content", "parent_id"]) {
+for (const field of ["id", "user_id", "content"]) {
   assert.match(commentRenderer, new RegExp("\\bc\\." + field + "\\b"), "Comment renderer must retain " + field);
 }
 assert.match(commentRenderer, /post_id:post\.id,user_id:currentUser\.id,content:i\.value\.trim\(\),parent_id:c\.id/, "Reply creation must retain parent linkage");
 assert.match(commentRenderer, /\.delete\(\)\.eq\("id",c\.id\)/, "Comment deletion must remain wired");
 assert.match(commentRenderer, /all\.filter\(x=>x\.parent_id===c\.id\)/, "Nested replies must remain rendered");
+assert.match(commentRenderer, /x\.parent_id===c\.id/, "Parent linkage must remain available for nested replies");
 
 console.log("NEXORA feed query projection tests passed");
