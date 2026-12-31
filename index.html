@@ -5399,9 +5399,28 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     actions.append(accept,decline);card.append(actions);
     const hint=document.createElement("p");hint.className="nx-muted";hint.textContent="اختر تأكيد الاستلام إذا كنت ستنفذ الطلب، أو إلغاء إذا لم تستطع تنفيذه. يمكنك قبول عدة طلبات في الوقت نفسه.";card.append(hint);
    }else if(o.service_type==="purchase"){
-    const next={accepted:["purchased","تم شراء طلبك"],purchased:["in_transit","في الطريق إليك"],in_transit:["delivered","تم التسليم"]}[o.status];
+    if(o.status==="accepted"&&a.status==="accepted"){
+     const purchaseBox=document.createElement("div");purchaseBox.className="nx-event";
+     const purchaseTitle=document.createElement("strong");purchaseTitle.textContent="تسجيل المشتريات الفعلية";purchaseBox.append(purchaseTitle);
+     const purchaseHint=document.createElement("p");purchaseHint.className="nx-muted";purchaseHint.textContent="اكتب كل منتج في سطر: اسم المنتج | الكمية | سعر الوحدة بالدينار. سيحسب التطبيق مجموع المشتريات ويرسله للمالك لمراجعة الفاتورة.";purchaseBox.append(purchaseHint);
+     const purchaseItems=document.createElement("textarea");purchaseItems.className="field";purchaseItems.rows=4;purchaseItems.placeholder="بطاطا | 2 | 80\nحليب | 1 | 120";purchaseBox.append(purchaseItems);
+     const purchaseReceipt=document.createElement("input");purchaseReceipt.className="field";purchaseReceipt.placeholder="رابط صورة وصل الشراء (اختياري)";purchaseBox.append(purchaseReceipt);
+     const savePurchase=document.createElement("button");savePurchase.className="primary";savePurchase.textContent="حفظ المشتريات وإرسالها للمالك";
+     savePurchase.onclick=async()=>{
+      const items=purchaseItems.value.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split("|").map(x=>x.trim());return {name:parts[0]||"",quantity:Number(parts[1]),unit_price:Number(parts[2])}});
+      if(!items.length||items.some(x=>!x.name||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_price)||x.unit_price<0)){alert("راجع المشتريات. اكتب كل منتج بهذا الشكل: الاسم | الكمية | سعر الوحدة.");return}
+      if(!confirm("هل أكملت الشراء فعلياً وتأكدت من الكميات والأسعار؟ سيتم إرسال القائمة للمالك وتحديث حالة الطلب إلى تم شراء المنتجات."))return;
+      savePurchase.disabled=true;
+      const {data,error}=await db.rpc("nexora_courier_submit_purchase_items",{p_assignment_id:a.id,p_items:items,p_receipt_url:purchaseReceipt.value.trim()||null});
+      if(error){alert("تعذر حفظ المشتريات: "+error.message);savePurchase.disabled=false;return}
+      alert("تم إرسال المشتريات للمالك. مجموع المشتريات: "+nexoraFormatNumber(data?.items_total||0)+" دج.");
+      renderCourierPanel();
+     };
+     purchaseBox.append(savePurchase);card.append(purchaseBox);
+    }
+    const next={purchased:["in_transit","في الطريق إليك"],in_transit:["delivered","تم التسليم"]}[o.status];
     if(next){const action=document.createElement("button");action.className="primary";action.textContent=next[1];action.onclick=async()=>{action.disabled=true;const {error}=await db.rpc("nexora_delivery_courier_update_status",{p_assignment_id:a.id,p_status:next[0],p_details:null});if(error){alert(error.message);action.disabled=false}else renderCourierPanel()};card.append(action)}
-    const note=document.createElement("p");note.className="nx-muted";note.textContent="حدّث مراحل الشراء والتوصيل بالترتيب بعد إتمام كل خطوة فعلياً.";card.append(note);
+    const note=document.createElement("p");note.className="nx-muted";note.textContent="سجّل المشتريات أولاً، ثم تابع مرحلة التوصيل والتسليم.";card.append(note);
    }else{
     const statusButtons={accepted:["picked_up","استلمت الطرد"],picked_up:["in_transit","في الطريق"],in_transit:["delivered","تم التسليم نهائياً"]};
     const next=statusButtons[o.status];
@@ -5554,6 +5573,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   ]);
   const {data:isPlatformOwner}=await db.rpc("nexora_is_delivery_owner");
   const {data:purchaseInvoices}=isPlatformOwner===true?await db.from("nexora_delivery_purchase_invoices").select("*"):{data:[]};
+  const {data:purchaseEntries}=isPlatformOwner===true?await db.from("nexora_delivery_purchase_entries").select("*"):{data:[]};
   body.innerHTML="";
   await renderCustomerMembershipAdmin(body);
   const {data:aqdiliOwnerCards,error:aqdiliCardsError}=await db.from("nexora_aqdili_owner_cards").select("order_id,customer_id,service_status,owner_received_at,courier_reported_at,delivered_at,updated_at").order("owner_received_at",{ascending:false});
@@ -5752,7 +5772,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const invoiceEditor=document.createElement("div");invoiceEditor.className="nx-delivery-card";invoiceEditor.style.marginTop="10px";
     const invoiceTitle=document.createElement("strong");invoiceTitle.textContent="إعداد الفاتورة النهائية — المالك فقط";invoiceEditor.append(invoiceTitle);
     const invoiceHelp=document.createElement("p");invoiceHelp.className="nx-muted";invoiceHelp.textContent="كل سطر: اسم المنتج | الكمية | سعر الوحدة بالدينار. النظام يحسب الإجمالي تلقائياً.";invoiceEditor.append(invoiceHelp);
-    const invoiceItems=document.createElement("textarea");invoiceItems.className="field";invoiceItems.rows=4;invoiceItems.placeholder="بطاطا | 2 | 80\nحليب | 1 | 120";invoiceItems.value=(existingInvoice?.items||[]).map(x=>[x.name,x.quantity,x.unit_price].join(" | ")).join("\n");invoiceEditor.append(invoiceItems);
+    const invoiceItems=document.createElement("textarea");invoiceItems.className="field";invoiceItems.rows=4;invoiceItems.placeholder="بطاطا | 2 | 80\nحليب | 1 | 120";const courierPurchaseEntry=(purchaseEntries||[]).find(x=>x.order_id===o.id);invoiceItems.value=(existingInvoice?.items||courierPurchaseEntry?.items||[]).map(x=>[x.name,x.quantity,x.unit_price].join(" | ")).join("\n");invoiceEditor.append(invoiceItems);if(courierPurchaseEntry){const purchaseSummary=document.createElement("p");purchaseSummary.className="nx-muted";purchaseSummary.textContent="قائمة المشتريات التي سجلها المندوب — مجموعها: "+nexoraFormatNumber(courierPurchaseEntry.items_total||0)+" دج. راجع الكميات والأسعار قبل اعتماد الفاتورة.";invoiceEditor.append(purchaseSummary);if(courierPurchaseEntry.receipt_url){const receiptLink=document.createElement("a");receiptLink.href=courierPurchaseEntry.receipt_url;receiptLink.target="_blank";receiptLink.rel="noopener noreferrer";receiptLink.textContent="فتح وصل الشراء المرسل من المندوب";invoiceEditor.append(receiptLink)}}
     const invoiceFees=document.createElement("div");invoiceFees.className="nx-delivery-grid";
     const serviceWrap=document.createElement("div");const serviceLabel=document.createElement("label");serviceLabel.textContent="رسوم اقضيلي (دج)";const serviceInput=document.createElement("input");serviceInput.className="field";serviceInput.type="number";serviceInput.min="0";serviceInput.value=String(existingInvoice?.service_fee??o.service_fee??0);serviceWrap.append(serviceLabel,serviceInput);
     const deliveryWrap=document.createElement("div");const deliveryLabel=document.createElement("label");deliveryLabel.textContent="رسوم التوصيل (دج)";const deliveryInput=document.createElement("input");deliveryInput.className="field";deliveryInput.type="number";deliveryInput.min="0";deliveryInput.value=String(existingInvoice?.delivery_fee??0);deliveryWrap.append(deliveryLabel,deliveryInput);
