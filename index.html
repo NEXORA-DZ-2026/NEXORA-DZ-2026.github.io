@@ -7772,12 +7772,30 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     button("حفظ التقدم وإنشاء نسخة جديدة",async()=>{
      if(!owner())return;
      let brief,monetization;try{brief=JSON.parse(details.input.value||"{}");monetization=JSON.parse(money.input.value||"{}");}catch(e){msg.textContent="صيغة بيانات الهوية أو خطة الربح غير صحيحة؛ أدخل JSON صحيحاً.";return}
+     const previous={...p};
      const {data,error}=await db.from("nexora_owner_creative_projects").update({title:title.input.value.trim(),working_content:content.input.value,last_checkpoint:checkpoint.input.value,next_step:next.input.value,status:status.input.value,brief,platform_targets:targets.input.value.split(/[،,]/).map(x=>x.trim()).filter(Boolean),monetization_plan:monetization,version:Number(p.version||1)+1,updated_at:new Date().toISOString()}).eq("id",p.id).eq("owner_id",currentUser.id).eq("version",Number(p.version||1)).select("*").maybeSingle();
      if(error){msg.textContent="تعذر حفظ التقدم: "+error.message;return}
      if(!data){msg.textContent="لم يتم الحفظ لأن نسخة المشروع تغيرت في مكان آخر. أعد تحميل المشروع لتجنب ضياع التعديلات.";return}
-     msg.textContent="حُفظ التقدم بنجاح. رقم النسخة: "+data.version;Object.assign(p,data);
+     const snapshot={project_id:previous.id,owner_id:currentUser.id,version:Number(previous.version||1),title:previous.title,project_type:previous.project_type,status:previous.status,brief:previous.brief||{},working_content:previous.working_content||"",last_checkpoint:previous.last_checkpoint||"",next_step:previous.next_step||"",platform_targets:previous.platform_targets||[],monetization_plan:previous.monetization_plan||{}};
+     const archived=await db.from("nexora_owner_creative_project_versions").upsert(snapshot,{onConflict:"project_id,version"});
+     Object.assign(p,data);
+     msg.textContent=archived.error?"حُفظ التقدم، لكن تعذر أرشفة النسخة السابقة: "+archived.error.message:"حُفظ التقدم والنسخة السابقة. رقم النسخة الحالية: "+data.version;
     }),button("العودة إلى المشاريع",loadProjects,"nx-owner-folder"),msg,
     make("p","nx-owner-note","ملاحظة: سجل المشروع محفوظ ويمكنك استكماله لاحقاً. الإكمال التلقائي بالذكاء الاصطناعي وتوليد الصوت/الفيديو وربط النشر ما زالت تحتاج محرك إنتاج آمن ومتاح؛ هذه الصفحة لا تدّعي تنفيذ توليد غير موصول."));
+   const history=make("div","");
+   workspace.append(button("عرض النسخ السابقة",async()=>{
+    if(!owner())return;
+    history.innerHTML="جارٍ تحميل النسخ السابقة...";
+    const {data,error}=await db.from("nexora_owner_creative_project_versions").select("*").eq("project_id",p.id).eq("owner_id",currentUser.id).order("version",{ascending:false}).limit(30);
+    history.innerHTML="";
+    if(error){history.textContent="تعذر تحميل النسخ: "+error.message;return}
+    if(!data?.length){history.textContent="لا توجد نسخ سابقة محفوظة بعد. تُحفظ النسخة السابقة عند أول تحديث.";return}
+    data.forEach(v=>{
+     const c=make("article","card");c.append(make("strong","","النسخة "+v.version+" · "+new Date(v.saved_at).toLocaleString("ar-DZ")),make("p","nx-owner-note",v.last_checkpoint||"لا توجد نقطة توقف مسجلة"));
+     c.append(button("تحميل هذه النسخة إلى المحرر",()=>{content.input.value=v.working_content||"";checkpoint.input.value=v.last_checkpoint||"";next.input.value=v.next_step||"";title.input.value=v.title||title.input.value;status.input.value=v.status||status.input.value;details.input.value=JSON.stringify(v.brief||{},null,2);targets.input.value=(v.platform_targets||[]).join("، ");money.input.value=JSON.stringify(v.monetization_plan||{},null,2);msg.textContent="تم تحميل النسخة "+v.version+" في المحرر. اضغط حفظ التقدم لاعتمادها كنسخة جديدة.";}, "nx-owner-folder"));
+     history.append(c);
+    });
+   },"nx-owner-folder"),history);
   };
   const incomePage=async()=>{
    if(!owner())return;
