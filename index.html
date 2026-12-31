@@ -2633,7 +2633,28 @@ async function loadNexoraSavedVideos(){
   wrap.append(remove);box.append(wrap);await renderPost(item.posts,wrap);
  }
 }
-async function loadProfilePosts(){const box=el("profilePosts");if(!box||!currentUser)return;box.innerHTML="جارٍ تحميل المنشورات...";const {data,error}=await db.from("posts").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});if(error){box.textContent="تعذر تحميل المنشورات: "+error.message;return}box.innerHTML="";if(!data?.length){box.innerHTML='<div class="empty">لا توجد منشورات بعد. ابدأ أول منشور لك!</div>';return}for(const post of data)await renderPost(post,box)}
+async function loadProfilePosts(){
+ const box=el("profilePosts");if(!box||!currentUser)return;
+ const ownerId=currentUser.id;
+ box.innerHTML='<div class="empty" role="status" aria-live="polite">جارٍ تحميل المنشورات...</div>';
+ try{
+  const {data,error}=await db.from("posts").select("*").eq("user_id",ownerId).order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  if(!el("profilePosts")||typeof currentUser==="undefined"||!currentUser||currentUser.id!==ownerId)return;
+  box.replaceChildren();
+  if(!data?.length){box.innerHTML='<div class="empty">لا توجد منشورات بعد. ابدأ أول منشور لك!</div>';return}
+  let failed=0;
+  for(const post of data){
+   try{await renderPost(post,box)}catch(renderError){failed++;console.error("NEXORA profile post render failed:",post?.id,renderError)}
+  }
+  if(failed){const note=document.createElement("div");note.className="muted";note.textContent=failed+" منشور/منشورات تعذر عرضها.";box.append(note)}
+  if(!box.children.length)box.innerHTML='<div class="empty">تعذر عرض المنشورات. اسحب الشاشة للتحديث.</div>';
+ }catch(error){
+  console.error("NEXORA profile posts load failed:",error);
+  if(box&&currentUser?.id===ownerId)box.innerHTML='<div class="empty">تعذر تحميل المنشورات: '+escapeHTML(error?.message||"تحقق من الاتصال والصلاحيات")+' <button type="button" class="secondary" id="nxRetryProfilePosts">إعادة المحاولة</button></div>';
+  const retry=el("nxRetryProfilePosts");if(retry)retry.onclick=()=>loadProfilePosts();
+ }
+}
 async function loadProfileFriends(){
  const box=el("profileFriends");if(!box||!currentUser)return;
  box.textContent="جارٍ تحميل الأصدقاء...";
