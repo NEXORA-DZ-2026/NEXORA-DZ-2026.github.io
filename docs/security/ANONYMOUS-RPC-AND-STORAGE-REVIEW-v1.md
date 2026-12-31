@@ -104,3 +104,10 @@ The five public RPC function definitions were rechecked for fixed empty `search_
 ### No-policy table privilege check
 
 A live privilege check of the seven RLS-enabled/no-policy tables found no direct `SELECT`, `INSERT`, or `UPDATE` table grants to either `anon` or `authenticated` for any of them. This supports the fail-closed interpretation for these roles. It does not inspect every possible indirect path (for example, SECURITY DEFINER functions or service-role access); those remain separately controlled and reviewed.
+
+
+## 8. Privileged RPC negative authorization smoke test (2026-12-31)
+
+A live SQL DO-block test set a synthetic, verified, non-owner JWT claim context and invoked five sensitive SECURITY DEFINER RPCs. All five rejected the caller before mutation: owner-only geo settings, owner-only courier assignment, owner-only courier approval, staff/owner courier activation, and staff/owner BaridiMob verification. The SQL test file is committed at `supabase/tests/nexora_security_definer_negative_auth_smoke.sql`.
+
+**Scope limitation:** this test exercised function-level auth.uid()/JWT authorization branches from a privileged SQL session. It did not authenticate through PostgREST as two real accounts, did not validate grants/RLS at the HTTP boundary, and did not test authorized owner/staff success paths. It is a useful negative smoke test, not a complete authorization matrix or penetration test.
