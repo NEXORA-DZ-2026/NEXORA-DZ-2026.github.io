@@ -28,8 +28,8 @@ function containsInternalLeak(output: string): boolean {
   const normalized = output.normalize("NFKC").toLocaleLowerCase();
   if (INTERNAL_MARKERS.some(marker => normalized.includes(marker))) return true;
   // Catch common credential-shaped output without storing or logging the secret.
-  return /\\bBearer\\s+[a-z0-9._~+\\/-]{20,}/i.test(output) ||
-    /\\bsk-[a-z0-9_-]{16,}/i.test(output);
+  return /\bBearer\s+[a-z0-9._~+\/-]{20,}/i.test(output) ||
+    /\bsk-[a-z0-9_-]{16,}/i.test(output);
 }
 
 export async function evaluateChatEngine(
