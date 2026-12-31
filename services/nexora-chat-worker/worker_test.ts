@@ -145,8 +145,7 @@ Deno.test("timed-out inference keeps its concurrency slot until the engine settl
   if (blocked.status !== 503) throw new Error("Unsettled timed-out inference must retain its capacity slot");
 
   release?.();
-  await Promise.resolve();
-  await Promise.resolve();
+  await new Promise(resolve => setTimeout(resolve, 0));
   const recovered = await handler(request("/v1/chat/completions", { method: "POST", headers, body }));
   if (recovered.status !== 200) throw new Error("Capacity should recover after the engine actually settles");
 });
