@@ -105,3 +105,10 @@ Do not call the database hardened until:
 A follow-up query checked the `pg_policies.permissive` column directly. The 72 `nx_gate_*` and 4 `nexora_fcm_verified_gate_*` policies (76 total across 68 tables) are all **RESTRICTIVE**, not PERMISSIVE. PostgreSQL combines restrictive policies with AND, so these gates do not broaden row access; they add a verification requirement alongside table-specific policies. An earlier preliminary interpretation that they exposed cross-account records was incorrect and is withdrawn. Do not remove these policies. The proposed cleanup migration was deleted before application. A read-only regression assertion now verifies that the gates remain restrictive.
 
 This does not replace a complete review of every permissive table policy, SECURITY DEFINER function, Storage object policy, or cross-account test.
+
+
+## Anonymous RPC and Storage review
+
+A follow-up read-only review is documented in `docs/security/ANONYMOUS-RPC-AND-STORAGE-REVIEW-v1.md`. Five anonymous SECURITY DEFINER RPCs were inspected. Their return payloads do not include customer phone/address/name; the public payment submission uses the tracking code as a bearer capability and updates only the pending-payment flow after validating order state and payer. Abuse/rate limits are not proven at the database layer and remain a required control. The public purchase tracking endpoint still accepts a legacy 64-bit NXP code; migrate it to 96-bit or stronger and add rate limiting.
+
+Storage snapshot: public buckets are `music-library`, `nexora-ad-creatives`, `nexora-marketplace-products`, and `public-media`; private buckets are `nexora-ad-payment-proofs`, `nexora-delivery-files`, `nexora-message-media`, and `nexora-stories`. Selected reference counts found no post/story references to `public-media` at assessment time, but public bucket objects remain publicly downloadable by URL. A full content-level scan and two-account object-access tests remain outstanding.
