@@ -3,6 +3,7 @@ import {
   CAPABILITIES,
   isCapability,
   readBoundedText,
+  resolvePrivateChatEndpoint,
   sanitizeInput,
   validateChatMessages,
 } from "./policy.ts";
@@ -70,4 +71,22 @@ Deno.test("bounded reader rejects declared and streamed oversized bodies", async
 Deno.test("bounded reader returns valid bodies unchanged", async () => {
   const request = new Request("https://nexora.invalid", { method: "POST", body: '{"ok":true}' });
   if (await readBoundedText(request, 100) !== '{"ok":true}') throw new Error("Valid body was modified");
+});
+
+Deno.test("private worker endpoint requires a clean HTTPS base URL", () => {
+  const valid = resolvePrivateChatEndpoint("https://runtime.nexora.internal/base");
+  if (valid?.href !== "https://runtime.nexora.internal/v1/chat/completions") {
+    throw new Error("Valid private HTTPS endpoint was not normalized");
+  }
+  for (const invalid of [
+    "http://runtime.nexora.internal",
+    "https://user:pass@runtime.nexora.internal",
+    "https://runtime.nexora.internal?target=attacker",
+    "https://runtime.nexora.internal/#fragment",
+    "not a URL",
+  ]) {
+    if (resolvePrivateChatEndpoint(invalid) !== null) {
+      throw new Error("Unsafe private endpoint accepted: " + invalid);
+    }
+  }
 });
