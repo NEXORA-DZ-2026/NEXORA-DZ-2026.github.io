@@ -89,3 +89,6 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - Dedicated profile regression Run 20 (`53037412671`) passed on commit `8dc2e2435228e0fb7a2884d9d478320f8dbd3dda`.
 - NEXORA validation Run 409 (`53037412596`) passed on the same commit.
 - These are source/CI checks only. They do not prove real image upload, storage object creation, reload, or linked-page E2E behavior. Section 1 remains IN PROGRESS; no production deployment or merge occurred.
+
+- Re-ran the rollback-only column-grant simulation against live Supabase after adding `cover_url` to the safe-column list: passed. Result inside the rolled-back simulation: private `country` and `profile_birth_date` SELECT=false; safe `id`, `profile_visibility`, and `cover_url` SELECT=true.
+- Re-checked actual live grants after rollback: `authenticated` can still SELECT `country`, `profile_birth_date`, and `cover_url`. This confirms the simulation did not persist and migration 004 remains unapplied as intended. The privacy hardening gap is still open until the frontend deployment and coordinated migration are explicitly authorized and completed.
