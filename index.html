@@ -4903,9 +4903,9 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    el("nxPurchaseCatalogSection")?.classList.toggle("hidden",!selecting);
    if(el("nxSenderHeading"))el("nxSenderHeading").textContent="بيانات صاحب الطلب";
    if(submit){submit.hidden=selecting;submit.textContent="إرسال طلب اقضيلي";if(selecting)submit.setAttribute("hidden","");else submit.removeAttribute("hidden");}
-   const continueButton=el("nxPurchaseContinue");if(continueButton){continueButton.hidden=selecting||selectedProducts.size===0;continueButton.textContent="حفظ المنتجات والانتقال إلى الاستمارة";}
+   const continueButton=el("nxPurchaseContinue");if(continueButton){continueButton.hidden=selecting||selectedProducts.size===0;continueButton.textContent="حفظ المنتجات";}
    updateProductSummary();
-   if(!selecting){el("nxSenderHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}
+   if(!selecting){el("nxSenderHeading")?.classList.remove("hidden");submit?.scrollIntoView({behavior:"smooth",block:"center"});}
   };
   el("nxPurchaseEditChoices").onclick=()=>{setPurchaseSelectionStage(true);el("nxPurchaseCatalogSection")?.scrollIntoView({behavior:"smooth",block:"start"});};
   el("nxPurchaseContinue").onclick=()=>{
