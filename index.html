@@ -4893,24 +4893,29 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   renderPurchaseFolders();
   const toggleSpecificPurchasePlace=()=>{};
   const purchaseFormFields=["nxSenderName","nxSenderSurname","nxSenderPhone","nxSenderMunicipality"];
-  const setPurchaseSelectionStage=()=>{
+  const setPurchaseSelectionStage=selecting=>{
    const submit=el("nxDeliveryOrderForm")?.querySelector('button[type="submit"]');
-   purchaseFormFields.forEach(id=>{const field=el(id);if(field?.parentElement)field.parentElement.classList.remove("hidden")});
-   el("nxSenderExtraFields")?.classList.remove("hidden");
-   el("nxSenderHeading")?.classList.remove("hidden");
-   if(el("nxSenderHeading"))el("nxSenderHeading").textContent="معلومات صاحب الطلب";
-   el("nxPaymentCard")?.classList.remove("hidden");
-   el("nxPurchaseSelectionSummary")?.classList.remove("hidden");
-   el("nxPurchaseCatalogSection")?.classList.remove("hidden");
-   if(submit){submit.hidden=false;submit.removeAttribute("hidden");submit.textContent="إرسال طلب اقضيلي";}
-   const continueButton=el("nxPurchaseContinue");if(continueButton)continueButton.hidden=true;
+   purchaseFormFields.forEach(id=>{const field=el(id);if(field?.parentElement)field.parentElement.classList.toggle("hidden",selecting)});
+   el("nxSenderExtraFields")?.classList.toggle("hidden",selecting);
+   el("nxSenderHeading")?.classList.toggle("hidden",selecting);
+   el("nxPaymentCard")?.classList.toggle("hidden",selecting);
+   el("nxPurchaseSelectionSummary")?.classList.toggle("hidden",selecting);
+   el("nxPurchaseCatalogSection")?.classList.toggle("hidden",!selecting);
+   if(el("nxSenderHeading"))el("nxSenderHeading").textContent="بيانات صاحب الطلب";
+   if(submit){submit.hidden=selecting;submit.textContent="إرسال طلب اقضيلي";if(selecting)submit.setAttribute("hidden","");else submit.removeAttribute("hidden");}
+   const continueButton=el("nxPurchaseContinue");if(continueButton){continueButton.hidden=selecting||selectedProducts.size===0;continueButton.textContent="حفظ المنتجات والانتقال إلى الاستمارة";}
    updateProductSummary();
+   if(!selecting){el("nxSenderHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}
   };
-  el("nxPurchaseEditChoices").onclick=()=>{el("nxPurchaseCatalogSection")?.scrollIntoView({behavior:"smooth",block:"start"});};
-  const continueButton=el("nxPurchaseContinue");if(continueButton)continueButton.hidden=true;
+  el("nxPurchaseEditChoices").onclick=()=>{setPurchaseSelectionStage(true);el("nxPurchaseCatalogSection")?.scrollIntoView({behavior:"smooth",block:"start"});};
+  el("nxPurchaseContinue").onclick=()=>{
+   if(!selectedProducts.size){el("nxPurchaseFolderStatus").textContent="اختر منتجاً واحداً على الأقل ثم احفظ اختياراتك.";return;}
+   updateProductSummary();setPurchaseSelectionStage(false);
+   el("nxPurchaseFolderStatus").textContent="تم حفظ المنتجات. أكمل بياناتك ثم اضغط إرسال طلب اقضيلي.";
+  };
   const updatePayerPayment=()=>{const purchase=el("nxService").value==="purchase";const senderPays=!purchase&&el("nxDeliveryFeePayer").value==="sender";const cashOption=el("nxPaymentMethod").querySelector('option[value="cash_on_delivery"]');if(senderPays){el("nxPaymentMethod").value="baridimob";if(cashOption){cashOption.disabled=true;cashOption.hidden=true;}}else{if(cashOption){cashOption.disabled=false;cashOption.hidden=false;}}el("nxPaymentMethod").disabled=false;};
   el("nxDeliveryFeePayer").addEventListener("change",updatePayerPayment);
-  const toggleService=()=>{const serviceField=el("nxService"),purchase=serviceField?.value==="purchase";const setClass=(id,method,...args)=>el(id)?.classList?.[method]?.(...args);setClass("nxPurchaseSelectionSummary","toggle","hidden",!purchase);setClass("nxSenderHeading","toggle","hidden",purchase);setClass("nxPaymentCard","remove","hidden");setClass("nxSenderExtraFields","toggle","hidden",false);setClass("nxPurchaseFields","add","hidden");setClass("nxPurchaseCatalogSection","toggle","hidden",!purchase);setClass("nxPurchaseLegacyFields","toggle","hidden",purchase);setClass("nxParcelFields","toggle","hidden",purchase);setClass("nxPaymentCard","remove","hidden");const item=el("nxItem");if(item){item.required=!purchase;item.placeholder=purchase?"اختر المنتجات من الأقسام أعلاه":"اكتب وصف الطرد أو الغرض المراد إرساله";item.readOnly=purchase;}setClass("nxRecipientFields","toggle","hidden",purchase);setClass("nxParcelOptions","toggle","hidden",purchase);el("nxParcelOptions")?.querySelectorAll("input,select,textarea").forEach(x=>x.required=!purchase);el("nxRecipientFields")?.querySelectorAll("input,select,textarea").forEach(x=>x.required=!purchase);toggleSpecificPurchasePlace();if(purchase){setPurchaseSelectionStage()}else{purchaseFormFields.forEach(id=>{const field=el(id);if(field?.parentElement)field.parentElement.classList.remove("hidden")});el("nxPurchaseSelectionSummary")?.classList.add("hidden");el("nxPurchaseCatalogSection")?.classList.add("hidden");const continueButton=el("nxPurchaseContinue");if(continueButton)continueButton.hidden=true;const submit=el("nxDeliveryOrderForm")?.querySelector('button[type="submit"]');if(submit)submit.hidden=false;}const itemLabel=el("nxItemLabel");if(itemLabel)itemLabel.textContent=purchase?"قائمة المنتجات المطلوبة *":"وصف الطرد أو الغرض *";updatePayerPayment();};
+  const toggleService=()=>{const serviceField=el("nxService"),purchase=serviceField?.value==="purchase";const setClass=(id,method,...args)=>el(id)?.classList?.[method]?.(...args);setClass("nxPurchaseSelectionSummary","toggle","hidden",!purchase);setClass("nxSenderHeading","toggle","hidden",purchase);setClass("nxPaymentCard","remove","hidden");setClass("nxSenderExtraFields","toggle","hidden",false);setClass("nxPurchaseFields","add","hidden");setClass("nxPurchaseCatalogSection","toggle","hidden",!purchase);setClass("nxPurchaseLegacyFields","toggle","hidden",purchase);setClass("nxParcelFields","toggle","hidden",purchase);setClass("nxPaymentCard","remove","hidden");const item=el("nxItem");if(item){item.required=!purchase;item.placeholder=purchase?"اختر المنتجات من الأقسام أعلاه":"اكتب وصف الطرد أو الغرض المراد إرساله";item.readOnly=purchase;}setClass("nxRecipientFields","toggle","hidden",purchase);setClass("nxParcelOptions","toggle","hidden",purchase);el("nxParcelOptions")?.querySelectorAll("input,select,textarea").forEach(x=>x.required=!purchase);el("nxRecipientFields")?.querySelectorAll("input,select,textarea").forEach(x=>x.required=!purchase);toggleSpecificPurchasePlace();if(purchase){setPurchaseSelectionStage(true)}else{purchaseFormFields.forEach(id=>{const field=el(id);if(field?.parentElement)field.parentElement.classList.remove("hidden")});el("nxPurchaseSelectionSummary")?.classList.add("hidden");el("nxPurchaseCatalogSection")?.classList.add("hidden");const continueButton=el("nxPurchaseContinue");if(continueButton)continueButton.hidden=true;const submit=el("nxDeliveryOrderForm")?.querySelector('button[type="submit"]');if(submit)submit.hidden=false;}const itemLabel=el("nxItemLabel");if(itemLabel)itemLabel.textContent=purchase?"قائمة المنتجات المطلوبة *":"وصف الطرد أو الغرض *";updatePayerPayment();};
   const applyPermanentMembership=()=>{const active=!!customerMembership&&el("nxService").value!=="purchase";if(!active){el("nxMembershipAutoNotice")?.remove();return;}el("nxSenderName").value=customerMembership.full_name||"";el("nxSenderSurname").value="";el("nxSenderPhone").value=customerMembership.phone||"";el("nxSenderWilaya").value=customerMembership.wilaya||"";el("nxSenderMunicipality").value=customerMembership.municipality||"";el("nxSenderAddress").value=customerMembership.address||"";["nxSenderName","nxSenderSurname","nxSenderPhone","nxSenderMunicipality"].forEach(id=>el(id)?.parentElement?.classList.add("hidden"));el("nxSenderExtraFields")?.classList.add("hidden");el("nxSenderHeading")?.classList.add("hidden");if(!el("nxMembershipAutoNotice")){const note=document.createElement("div");note.id="nxMembershipAutoNotice";note.className="nx-membership-auto-note";note.textContent="✦ معلومات عضويتك الدائمة محفوظة. سنستخدم بياناتك تلقائياً؛ أدخل معلومات المستلم فقط.";el("nxDeliveryOrderForm")?.insertBefore(note,el("nxSenderHeading")?.nextSibling||null)}};
   el("nxService").onchange=()=>{toggleService();applyPermanentMembership()};
   if(["pickup_delivery","purchase","transport"].includes(initialService))el("nxService").value=initialService;
