@@ -66,3 +66,24 @@ assert.match(html, /content:"تم تحديث الصورة الشخصية"/);
 assert.match(html, /content:"تم تحديث صورة الغلاف"/);
 assert.match(html, /await loadProfilePosts\(\);await loadPosts\(\{force:true,silent:true\}\)/);
 console.log("PASS: avatar and cover changes create posts and refresh profile/home feeds");
+
+
+const pullStart = html.indexOf("function pullScrollContainer(target){");
+const pullEnd = html.indexOf("function visiblePage(){", pullStart);
+assert.ok(pullStart >= 0 && pullEnd > pullStart, "Pull refresh must find the nearest scroll container");
+const pullCode = html.slice(pullStart, pullEnd);
+assert.match(pullCode, /return node/);
+assert.match(pullCode, /pullScrollNode\.scrollTop<=4/);
+assert.doesNotMatch(pullCode, /maxTop=Math\.max/);
+assert.match(html, /function movePull\(y,target\)[\s\S]*?pullIsAtTop\(\)/);
+console.log("PASS: pull-to-refresh checks the active nearest scroll container, not unrelated ancestor scroll offsets");
+const feedStart = html.indexOf("async function loadPosts(options={}){");
+const feedEnd = html.indexOf("\nasync function", feedStart + 30);
+const feedCode = html.slice(feedStart, feedEnd);
+assert.match(feedCode, /const firstPageSize=12/);
+assert.match(feedCode, /id="nxLoadMoreFeed"/);
+assert.match(feedCode, /renderFeedRange\(start,end,false\)/);
+assert.match(feedCode, /\.limit\(15\)/);
+assert.match(feedCode, /\.limit\(8\)/);
+assert.match(feedCode, /\.limit\(400\)/);
+console.log("PASS: feed first paint is staged to 12 items with bounded initial queries and load-more");
