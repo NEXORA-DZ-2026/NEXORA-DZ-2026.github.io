@@ -85,3 +85,98 @@ Example owner request:
 - Phase E: rendering, preview, export, and end-to-end security tests.
 
 This is a specification only. It does not claim that video generation, capture, or export has been implemented.
+
+
+---
+
+## Owner-wide platform audit — "افحص المنصة فحصاً شاملاً"
+
+The same owner-only studio must also expose a separate **Platform Audit** action. The owner can request a full audit in natural language, for example:
+
+> افحص منصة NEXORA كاملة، واكتب لي كل التفاصيل: ما يعمل، ما لا يعمل، ما ينقص، وأين توجد الأخطاء.
+
+This is a real diagnostic workflow, not a chatbot-generated opinion or a decorative score.
+
+### Audit coverage
+
+Build a versioned inventory of the platform and assess each applicable area:
+
+1. **Application and navigation**
+   - Public entry, PWA installation metadata, manifest, service worker/cache behavior, offline fallback, route reachability, broken links, RTL layout, responsive behavior, and visible console/runtime errors.
+2. **Authentication and account lifecycle**
+   - Registration, sign-in, sign-out, session expiry, account recovery, phone/email verification, role boundaries, and unauthorized access attempts using dedicated synthetic test accounts.
+   - Never expose or record passwords, OTP values, access tokens, or recovery secrets.
+3. **Feature modules**
+   - Social feed, profiles/pages, friend requests, messages/groups, notifications, music, videos/Reels, stories, jobs, promotion, stores, delivery, Aqdili, tracking, owner tools, and every additional module found in the live feature inventory.
+   - Test each module's entry point, primary actions, validation, empty/error/loading states, permissions, and cross-module handoffs.
+4. **Backend and data integrity**
+   - Check schema compatibility, required fields, constraints, indexes where inspectable, row-level security and authorization policies, storage bucket access rules, edge-function/API responses, data consistency, duplicate/replayed actions, and error handling.
+   - Use read-only checks by default. Use isolated fixtures and a dedicated test environment for writes.
+   - Existing delivery records are test data; do not classify them as genuine customer activity or delete them as cleanup.
+5. **Security and privacy**
+   - Test role escalation, owner-only endpoints, cross-user data access, exposed secrets, unsafe uploads, public/private storage boundaries, input validation, and sensitive-data leakage.
+   - Use non-destructive, authorized checks only. No exploit attempts against third parties, denial-of-service, load stress, or destructive database operations.
+6. **Performance and reliability**
+   - Measure page/route load timing, failed requests, asset weight, image/media loading, service-worker update behavior, and repeatable responsiveness under a small controlled test load.
+   - Do not run stress tests against production.
+7. **Accessibility and usability**
+   - Check mobile viewport overflow, tap target usability, keyboard focus where applicable, text contrast, Arabic RTL alignment, labels, and confusing or dead-end flows.
+8. **Release and operational readiness**
+   - Review GitHub Actions results, build/test status, deployment commit, environment/configuration presence without revealing secret values, dependency/license warnings, and mismatch between documented features and implemented/tested features.
+
+### Evidence-driven execution
+
+- Each check must have a stable check ID, scope, timestamp, environment, method, result, and evidence reference (sanitized logs, test output, screenshot, HTTP status, or code location).
+- Every feature receives one of: **Passed**, **Failed**, **Needs review**, **Not tested**, or **Not applicable**.
+- A check may be marked Passed only when it actually ran and its acceptance condition was met.
+- Separate confirmed defects from hypotheses, product gaps, and recommendations.
+- Distinguish production-safe read-only observations from tests run only in staging/demo.
+- Never infer that an entire module works because its page opens or because a CI unit-test suite passes.
+- If access, credentials, device coverage, or tooling prevents a check, report exactly what could not be tested and why.
+
+### Detailed owner report
+
+Return an Arabic report with:
+
+- Overall readiness summary, clearly labelled as an estimate rather than a certification.
+- Coverage: modules/checks attempted, passed, failed, blocked, and not tested.
+- A module-by-module table with status, evidence, severity, and next action.
+- Defects ranked **Critical / High / Medium / Low**, including reproducible steps, affected route/component, likely cause (if known), user impact, and safe remediation.
+- Security/privacy findings separated from ordinary UI bugs.
+- Missing features and incomplete workflows, distinguished from defects.
+- Performance measurements with device/environment and sample size.
+- Regression risks and dependencies between fixes.
+- A prioritized repair plan: immediate blockers, next fixes, and later improvements.
+- A clear list of what was not checked, so the report never implies complete coverage where none exists.
+
+### Repair approval and safety
+
+- Default mode is **audit only**: do not edit production code, database rows, policies, user data, or deployment settings.
+- After the report, the owner may explicitly authorize selected fixes.
+- Prepare changes on an isolated branch or staging environment, add regression tests, and show a diff/impact summary before any production deployment.
+- Require a separate explicit approval for production database changes, security-policy changes, data deletion, or deployment.
+- Never automatically delete, reset, migrate, or rewrite real user data during an audit.
+- Never use real customer content in screenshots, logs, video scenes, or report attachments; redact personal data and secrets.
+
+### Audit acceptance criteria
+
+1. Only the owner can start, inspect, and retrieve full audit reports; authorization is enforced server-side.
+2. The audit inventory discovers and tracks every known platform module and its critical user journeys.
+3. Every reported Passed/Failed result links to evidence and a reproducible check.
+4. Unexecuted checks are labelled Not tested or Blocked, never Passed.
+5. Audit mode performs no production writes or destructive operations.
+6. Existing delivery records remain untouched and are treated as test fixtures unless independently verified otherwise.
+7. Reports include per-module findings, severity, evidence, limitations, and a prioritized repair plan.
+8. Fixes are staged separately and require owner approval before production changes.
+9. Tests cover access control, evidence traceability, redaction, audit immutability, and prevention of unauthorized repair actions.
+
+### Implementation sequence
+
+- Phase A: owner authorization, module inventory, audit report schema, redaction rules.
+- Phase B: read-only static/configuration checks and CI/deployment evidence collection.
+- Phase C: browser-based synthetic-user journeys and UI checks in a controlled environment.
+- Phase D: backend/RLS/storage/API checks with read-only probes and isolated test fixtures.
+- Phase E: performance/usability sampling, evidence aggregation, and Arabic report generation.
+- Phase F: optional repair proposals on an isolated branch, with explicit owner approval gates.
+
+This audit capability is a specification until its checks, evidence collectors, and report generation are implemented and verified. It must not claim that NEXORA has been fully audited merely because the specification exists.
