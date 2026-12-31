@@ -6,7 +6,18 @@ const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const PRIVATE_RUNTIME_URL = Deno.env.get("NEXORA_PRIVATE_RUNTIME_URL") ?? "";
 const PRIVATE_RUNTIME_TOKEN = Deno.env.get("NEXORA_PRIVATE_RUNTIME_TOKEN") ?? "";
-const ORIGIN = "https://nexora-dz-2026.github.io";
+// Configure the canonical browser origin per deployment. Keep the current production
+// origin as the safe default until a replacement domain is verified and approved.
+const configuredOrigin = Deno.env.get("NEXORA_PRIMARY_ORIGIN") ?? "https://nexora-dz-2026.github.io";
+let ORIGIN = "https://nexora-dz-2026.github.io";
+try {
+  const parsedOrigin = new URL(configuredOrigin);
+  if (parsedOrigin.protocol === "https:" && parsedOrigin.origin === configuredOrigin && !parsedOrigin.username && !parsedOrigin.password) {
+    ORIGIN = parsedOrigin.origin;
+  }
+} catch {
+  // Invalid deployment configuration must not broaden CORS access.
+}
 const cors = {
   "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-request-id",
