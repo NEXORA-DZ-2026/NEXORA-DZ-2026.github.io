@@ -92,3 +92,11 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 
 - Re-ran the rollback-only column-grant simulation against live Supabase after adding `cover_url` to the safe-column list: passed. Result inside the rolled-back simulation: private `country` and `profile_birth_date` SELECT=false; safe `id`, `profile_visibility`, and `cover_url` SELECT=true.
 - Re-checked actual live grants after rollback: `authenticated` can still SELECT `country`, `profile_birth_date`, and `cover_url`. This confirms the simulation did not persist and migration 004 remains unapplied as intended. The privacy hardening gap is still open until the frontend deployment and coordinated migration are explicitly authorized and completed.
+
+## Confirmed-write hardening — 31 Dec 2026
+- The main profile edit handler now requires a returned `profiles.id` after upsert before reporting the profile save as successful. The initial profile-setup wizard also verifies its upsert response.
+- Linked page profile and cover synchronization now request the updated page `id`; a missing matching row is reported as a sync warning rather than silently treated as success. Both updates remain scoped by `linked_profile_id` and `owner_id`.
+- `loadProfile()` now surfaces base profile query errors instead of continuing with partial data.
+- The first regression attempt on commit `55ebff9729a1716b6347222e33253754fc149e43` failed because the source assertion exposed that the main profile-save upsert had not yet been changed (the prior edit affected the setup wizard instead). Corrected on commit `043406ad3957bd6ac3dd95b338e9df54fdc82f0e`.
+- Corrected commit CI passed: profile regression Run 23 (`53037778152`), NEXORA validation Run 414 (`53037778179`), JavaScript syntax Run 749 (`53037778357`), and AI runtime policy Run 121 (`53037778164`).
+- No real authenticated user session, actual image upload, or linked-page live E2E test has been performed. Section 1 remains IN PROGRESS and 0/15 sections are closed.
