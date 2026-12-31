@@ -117,3 +117,18 @@ Storage snapshot: public buckets are `music-library`, `nexora-ad-creatives`, `ne
 ## Broad SELECT policy review
 
 A read-only scan found three unconditional authenticated SELECT policies. `nexora_ad_pricing` exposes campaign type and public price-per-day values; `nexora_ad_settings` exposes display flags and AdSense client/slot identifiers. These are public-facing configuration and were retained. `nexora_marketplace_product_reactions` exposed all reaction rows regardless of product availability or merchant status; this was judged broader than necessary. A narrowly scoped replacement migration and structural test were committed on the development branch and tested inside a transaction that was rolled back. The production policy remains unchanged pending isolated two-account tests and approval. See `docs/security/BROAD-READ-POLICY-REVIEW-v1.md` and `docs/security/MARKETPLACE-REACTION-PRIVACY-v1.md`.
+
+## Delivery RPC authorization smoke test — 2026-12-31
+
+Executed a rollback-only SQL claim-context test as an existing ordinary non-owner account against ten delivery SECURITY DEFINER operations:
+- courier-wide history read;
+- customer cancellation, return request, and cash-payment selection against a random nonexistent order;
+- courier live-location update;
+- courier assignment status transition;
+- courier delivery report and customer-refusal report;
+- assigned-order details read;
+- purchase-item submission against a random nonexistent assignment.
+
+All ten rejected the ordinary account as expected. The exact test is stored at `supabase/tests/nexora_delivery_authorization_negative_smoke.sql` on the development branch. The test used random nonexistent resource identifiers, inserted no rows, and rolled back. This validates one negative ordinary-user path; it does not establish every owner/staff/courier/customer positive and negative permission path, nor a real PostgREST two-session API test.
+
+Rate-limit work remains blocked on validating a trustworthy client identity at the hosted ingress. Supabase documentation lists `cf-connecting-ip` and `x-real-ip` among headers captured in API Gateway logs, but this is not proof that the Edge Function receives an authoritative, unspoofable value. No client-provided forwarding header will be trusted without a controlled ingress verification. No rate-limiting migration, endpoint switch, or production deployment was made.
