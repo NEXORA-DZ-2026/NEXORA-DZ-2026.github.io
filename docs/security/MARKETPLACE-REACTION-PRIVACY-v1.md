@@ -12,7 +12,7 @@ The table currently contains zero reaction rows, so no existing reaction records
 
 ## Prepared change
 
-Migration `202612310003_scope_marketplace_reaction_reads.sql` replaces the broad SELECT policy with a product-scoped rule:
+Migration `20261231180000_scope_marketplace_reaction_reads.sql` replaces the broad SELECT policy with a product-scoped rule:
 - all authenticated users can read reactions only when the product is available and its merchant is active;
 - the merchant owner can also read reactions on their own products while the merchant is active;
 - the NEXORA delivery owner retains access;
