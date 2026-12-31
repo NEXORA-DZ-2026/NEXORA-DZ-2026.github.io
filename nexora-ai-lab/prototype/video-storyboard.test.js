@@ -6,9 +6,9 @@ const { buildVideoStoryboard } = require('./video-storyboard');
 test('creates a complete demo journey from launch through sign-out', () => {
   const plan = buildVideoStoryboard({ inventory: [{ id: 'delivery', title: 'التوصيل', route: '/delivery', status: 'passed', coverAssetRef: 'covers/delivery.webp' }] });
   assert.equal(plan.status, 'storyboard_only_not_rendered');
-  assert.equal(plan.scenes[1].id, 'app-launch');
+  assert.equal(plan.scenes[1].id, 'app-launch');\n  assert.equal(plan.scenes[1].factualStatus, 'planned_not_captured');
   assert.equal(plan.scenes.at(-2).id, 'safe-sign-out');
-  assert.ok(plan.scenes.some(s => s.featureId === 'delivery'));
+  assert.ok(plan.scenes.some(s => s.featureId === 'delivery'));\n  assert.ok(plan.scenes.filter(s => s.kind !== 'feature').every(s => s.factualStatus !== 'verified' || s.id === 'brand-open' || s.id === 'brand-close'));
 });
 test('does not claim unverified features are working', () => {
   const plan = buildVideoStoryboard({ inventory: [{ id: 'future', title: 'ميزة مستقبلية', route: '/future', status: 'planned' }] });
