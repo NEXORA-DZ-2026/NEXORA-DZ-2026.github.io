@@ -7,6 +7,7 @@ on:
     paths:
       - "supabase/functions/nexora-ai-runtime/**"
       - "services/nexora-chat-worker/**"
+      - "services/nexora-core/contracts/**"
       - "scripts/check-nexora-ai-independence.ts"
       - "scripts/audit-external-origins.ts"
       - "scripts/check-deployment-portability.ts"
@@ -50,6 +51,8 @@ jobs:
         run: deno test supabase/functions/nexora-ai-runtime/policy_test.ts
       - name: Run private chat worker tests
         run: deno test services/nexora-chat-worker/worker_test.ts
+      - name: Run NEXORA core API contract tests
+        run: deno test services/nexora-core/contracts/v1_test.ts
       - name: Guard private gateway against known external AI endpoints
         run: deno run --allow-read=supabase/functions/nexora-ai-runtime scripts/check-nexora-ai-independence.ts
       - name: Inventory external origins across application source
