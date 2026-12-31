@@ -52,3 +52,12 @@ Supabase security advisor reported:
 - No rate-limit control was added or deployed.
 - No production data or policies were changed.
 - No live load/abuse test or two-account API test was performed.
+
+## Follow-up implementation feasibility review (2026-12-31)
+
+- Rechecked the live Supabase security issue feed: no findings at `critical` severity at the time of review. Warnings remain, including five intentionally anonymous SECURITY DEFINER RPCs, leaked-password protection disabled, phone OTP length below eight digits, and 126 authenticated SECURITY DEFINER functions requiring authorization review. The five anonymous RPC warnings are not automatically vulnerabilities; each endpoint is intentionally public and must be protected by its own authorization/input design.
+- Rechecked deployed Edge Functions. The five public RPCs are still directly callable through PostgREST; there is no deployed dedicated rate-limit gateway for them.
+- Supabase documentation confirms API Gateway logs may capture `cf-connecting-ip` and `x-real-ip`, but the available docs do not establish that an Edge Function can safely treat either header as authoritative for this project/request path. Do not trust caller-supplied `X-Forwarded-For`, `X-Real-IP`, or similar values without a verified trusted-proxy contract.
+- Therefore no IP-based rate-limit migration or Edge Function was deployed. A database counter keyed only by a client-provided value would be spoofable; a single global counter could deny service to all customers. Both are rejected as unsafe shortcuts.
+- Safe next implementation boundary: move only the public tracking/payment calls behind a dedicated Edge Function gateway; verify which gateway-injected client-IP header is trustworthy in this hosted project; use a private rate-limit store with atomic increments and hashed client keys; preserve the existing RPC authorization/business logic behind the gateway; then run real HTTP tests for threshold, reset window, spoofed-header resistance, valid customer flows, and owner/staff notification behavior. Only after those tests should frontend calls be switched.
+- No production endpoint, schema, secret, or client route was changed by this feasibility review.
