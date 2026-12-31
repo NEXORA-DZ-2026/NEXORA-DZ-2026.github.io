@@ -30,3 +30,8 @@ The test is a catalog-structure check, not a two-account API authorization test.
 5. A non-owner cannot update or delete another user's reaction.
 
 No production policy or reaction data was changed.
+
+
+## Rollback-only test result
+
+The proposed DROP/CREATE policy sequence was executed inside a transaction against the live database, followed by the structural assertions, and then rolled back. The assertions passed. A follow-up catalog query confirmed the original `Marketplace reactions visible USING (true)` policy remained in production. This validates the SQL shape without changing production state; it does not replace two-account API tests.
