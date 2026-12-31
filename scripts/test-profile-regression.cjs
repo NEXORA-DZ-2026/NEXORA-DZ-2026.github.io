@@ -8,7 +8,7 @@ assert.ok(loadStart >= 0 && loadEnd > loadStart, "Profile loader must remain ide
 const load = html.slice(loadStart, loadEnd);
 assert.ok(load.includes('db.from("profiles").select("id,display_name,username,bio,avatar_url,country,chat_avatar_shape,profile_work_type,profile_gender,profile_birth_date,profile_marital_status,hide_friends,hide_followers,friend_requests_enabled,message_privacy,account_visibility,account_mode").eq("id",currentUser.id).maybeSingle()'),
   "Profile load must use the reviewed explicit column projection scoped to the authenticated user's own profile");
-for (const field of ["display_name", "username", "bio", "avatar_url", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility"]) {
+for (const field of ["display_name", "username", "bio", "avatar_url", "country", "chat_avatar_shape", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility", "account_mode"]) {
   assert.ok(load.includes("currentProfile." + field), "Profile loader must hydrate " + field);
 }
 assert.match(load, /currentUser\.id/, "Profile loader must use current user identity");
@@ -34,5 +34,17 @@ for (const field of ["country", "work_type", "gender", "birth_date", "marital_st
 }
 assert.match(visibility, /db\.auth\.updateUser\(\{data:\{profile_visibility\}\}\)/,
   "Visibility preferences must be stored in authenticated user metadata");
+
+
+const privacyStart = html.indexOf('el("savePrivacyBtn").onclick=');
+const privacyEnd = html.indexOf('const pageNames=', privacyStart);
+assert.ok(privacyStart >= 0 && privacyEnd > privacyStart, "Account privacy save handler must remain identifiable");
+const privacy = html.slice(privacyStart, privacyEnd);
+assert.match(privacy, /\["public","friends","private"\]/, "Account visibility options must be validated");
+assert.match(privacy, /\["everyone","friends"\]/, "Message privacy options must be validated");
+assert.match(privacy, /\.eq\("id",currentUser\.id\)\.select\("id"\)\.maybeSingle\(\)/,
+  "Privacy update must verify that the authenticated user's profile row was actually updated");
+assert.match(privacy, /if\(!data\)throw new Error/, "Privacy save must not report success when RLS updates zero rows");
+assert.match(privacy, /finally\{btn\.disabled=false\}/, "Privacy save button must be re-enabled after success or failure");
 
 console.log("NEXORA profile regression checks passed: authenticated profile scope, required fields, avatar path, owner-bound upsert, linked page sync, visibility preferences.");
