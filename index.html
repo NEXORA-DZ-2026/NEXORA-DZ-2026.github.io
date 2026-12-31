@@ -7571,6 +7571,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 (function(){
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
  const folders=[
+  {id:"incoming",icon:"📥",name:"الطلبات الواردة",desc:"عرض الطلبات الجديدة والحالية مباشرة، فتح ملف كل طلب، ومراسلة صاحبه والرد عليه من بطاقة واحدة.",links:[]},
   {id:"delivery",icon:"🚚",name:"إدارة الدليفري",desc:"مركز موحد لطلبات التوصيل واقضيلي وطلبات الانضمام والمندوبين والشكاوى والتسويات",links:[]},
   {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
   {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
@@ -7593,7 +7594,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   title.textContent="مالك تطبيق NEXORA";
   box.className="";box.innerHTML='<section id="nxOwnerHub"><div class="nx-owner-hero"><h2>مالك تطبيق NEXORA</h2><p>مركز إدارة واحد. تظهر الأقسام في مجلدات مرتبة بعمودين، وتفتح مجلدات كل قسم عند اختياره.</p></div><div class="nx-owner-grid" id="nxOwnerGrid"></div></section>';
   const grid=el("nxOwnerGrid");
-  folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b)});
+  folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b);if(f.id==="incoming"){const badge=document.createElement("span");badge.style.cssText="display:inline-flex;align-self:flex-start;margin-top:4px;padding:4px 9px;border-radius:99px;background:#176fd1;color:#fff;font-size:11px;font-weight:800";badge.textContent="جارٍ تحديث عدد الطلبات";b.append(badge);db.from("nexora_delivery_orders").select("id",{count:"exact",head:true}).then(r=>{if(!badge.isConnected)return;badge.textContent=r.error?"تعذر تحميل العدد":"إجمالي الطلبات: "+Number(r.count||0).toLocaleString("ar-DZ")})}});
  }
 
  function renderOwnerCourierFolders(panel){
@@ -8340,6 +8341,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
   const panel=document.createElement("div");panel.className="nx-owner-inner";const h=document.createElement("h3");h.textContent=f.icon+" "+f.name;panel.append(h);
   const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);hub.append(back,panel);
+  if(f.id==="incoming"){renderOwnerDeliveryManager(panel,"orders",true);return}
   if(f.id==="pages"){renderOwnerPages(panel);return}
   if(f.id==="dashboard"){renderOwnerDashboard(panel);return}
   if(f.id==="members"){renderOwnerMembers(panel);return}
