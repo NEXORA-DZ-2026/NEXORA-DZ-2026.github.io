@@ -2815,7 +2815,7 @@ async function renderNotifications(box){
     return;
    }
    const noticeText=String(n.content||"");
-   const trackingMatch=noticeText.match(/\bNX-[A-Z0-9-]{6,}\b/i);
+   const trackingMatch=noticeText.match(/\b(?:NX|ORD)-[A-Z0-9-]{6,}\b/i);
    const isDeliveryNotice=String(n.type||"").startsWith("delivery_")||/كود\s*(?:التتبع|الطلب)/i.test(noticeText)||!!trackingMatch;
    if(isDeliveryNotice){
     await showOther("delivery");
