@@ -125,6 +125,7 @@ Heavy model inference must not be placed inside short-lived edge request handler
 - The model registry currently has zero enabled models.
 - No dedicated private inference host is configured.
 - The private chat adapter source exists but cannot run until an approved host and model are available.
+- The adapter now requires a pinned 64-character model SHA-256 and a runtime health attestation proving the exact artifact is loaded and verified; missing or mismatched evidence keeps readiness false. This is a code-level gate only—the actual inference server has not yet implemented or passed it.
 - Image, video, and voice adapters for the private gateway are not complete.
 - Video source synchronization is not video generation.
 - Therefore, NEXORA has begun its independence foundation but is **not yet independent at the AI inference layer**.
@@ -134,6 +135,7 @@ Heavy model inference must not be placed inside short-lived edge request handler
 1. Map current external dependencies and mark which ones touch user data.
 2. Define a hardware-neutral inference worker contract and health-check protocol.
 3. Prepare a model evaluation matrix; do not download or deploy weights yet.
+4. Require artifact-pinned readiness: `NEXORA_MODEL_SHA256` must match the loaded model artifact reported by the private runtime before the worker can become ready.
 4. Add automated checks for dependency allowlists and forbidden external fallback.
 5. Keep all changes on the development branch until reviewed and explicitly approved.
 
