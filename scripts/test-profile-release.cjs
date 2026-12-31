@@ -49,6 +49,15 @@ assert.match(profilePostsCode, /nxLoadMoreProfilePosts/);
 assert.doesNotMatch(profilePostsCode, /for\s*\([^)]*of\s*data\)\s*\{\s*try\s*\{\s*await\s+renderPost/);
 console.log("PASS: profile feed loads 20 posts per page, renders with bounded concurrency, and supports load-more");
 
+assert.match(html, /id="nxAIProfilePage"/, "NEXORA AI must have an independent profile screen");
+assert.match(html, /onclick="nxAIShowProfile\(\)"/, "AI personal-account control must open the profile");
+assert.match(html, /class="nx-ai-profile-cover"/, "AI profile must have its own cover");
+assert.match(html, /class="nx-ai-profile-avatar"/, "AI profile must show the NEXORA robot");
+assert.match(html, /function\(\).*nxAIShowProfile/s, "AI profile navigation handler must exist");
+assert.match(html, /nxAIShowProfileInfo/, "AI profile information controls must be wired");
+console.log("PASS: NEXORA AI has an independent robot profile, cover, navigation and profile actions");
+
+
 
 assert.match(html, /id="nxBackToProfile"[^>]*>[\s\S]*?<small>الملف الشخصي<\/small>/);
 assert.match(html, /el\(["']nxBackToProfile["']\)\.onclick=\(\)=>\{el\(["']profileEditor["']\)\.classList\.add\(["']hidden["']\)/);
