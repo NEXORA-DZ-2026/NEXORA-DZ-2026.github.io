@@ -1,55 +1,43 @@
-# Critical RLS finding — permissive verification gate policies
+# RLS verification-gate review — corrected finding
 
 **Date:** 2026-12-31  
 **Project:** NEXORA Supabase `axobukkkzamsejlemzhn`  
-**Status:** Confirmed by live catalog inspection; remediation migration prepared on development branch only. Not yet applied to production.
+**Status:** Read-only catalog finding corrected. No production changes were made.
 
-## Finding
+## Correction
 
-The live public schema contains:
+An earlier preliminary interpretation incorrectly treated the generated verification-gate policies as permissive. A subsequent direct catalog query checked `pg_policies.permissive` and showed that **all 76 are `RESTRICTIVE`**.
+
+This changes the security interpretation materially:
+
+- PostgreSQL combines permissive policies with OR.
+- PostgreSQL combines restrictive policies with AND.
+- Therefore these verification gates do not grant verified users access to every row. They add a verification condition on top of the table's permissive owner/member/role policies.
+- The four `nexora_fcm_verified_gate_*` policies are also restrictive. The table additionally has an owner-scoped `Users manage their own FCM tokens` policy.
+
+The earlier claim that these policies exposed private records was incorrect and is withdrawn. **Do not drop these policies.** Doing so could weaken the verification gate and allow unverified users to use table-specific policies.
+
+## Verified catalog counts
+
 - 72 policies named `nx_gate_*`.
 - 4 policies named `nexora_fcm_verified_gate_*`.
+- 76 total; all catalogued as `RESTRICTIVE`.
 - They affect 68 public tables.
+- The FCM table retains an owner-scoped `ALL` policy based on `auth.uid() = user_id`.
 
-These policies use a broad condition equivalent to:
+## Actions taken to prevent accidental weakening
 
-```sql
-coalesce((auth.jwt()->'app_metadata'->>'nexora_verified')::boolean, false)
-OR auth.uid() = '<owner-id>'
-```
+- The proposed migration to remove the 76 policies was deleted from the development branch before application.
+- The associated verification test was replaced with a read-only assertion that all 76 policies remain `RESTRICTIVE`.
+- No production RLS policy, grant, or data was changed.
 
-PostgreSQL combines permissive policies with OR. Therefore, a verified authenticated user can satisfy the gate policy for every row in the affected table, even when a separate table-specific policy is correctly limited to the row owner, conversation member, courier, merchant, or authorized staff. This defeats the intended row-level boundary.
+## Remaining work
 
-The same defect is present in the FCM device-token policies. The table also has an owner-scoped `Users manage their own FCM tokens` policy, but the additional broad gate policies widen access because permissive policies are OR-combined.
+This catalog classification is not a full authorization test. Continue with:
+1. Review the actual permissive policies for each table and ensure they bind access to owner, participant, assigned courier, merchant, authorized staff, or intentionally public content.
+2. Test cross-account reads and writes with two synthetic accounts in an isolated database.
+3. Review all SECURITY DEFINER function bodies, especially the five anonymous RPCs and all owner/staff operations.
+4. Audit Storage bucket visibility and object policies.
+5. Test backup restoration and disaster recovery.
 
-## Impacted data classes
-
-The affected tables include private conversations and messages, friend/follow relationships, groups, notifications, posts/stories, owner and advertising records, delivery orders and customer details, courier assignments/locations/payouts, marketplace orders, private job applicant/employer data, live session data, page administration, and device tokens.
-
-This is a policy-level exposure finding. The catalog inspection does not prove that any user exploited it or that private records were actually read.
-
-## Prepared remediation
-
-Migration `202612310002_remove_permissive_verification_gate_policies.sql` removes only the 76 known generated broad gate policies. It preserves the existing table-specific policies and the FCM owner-only policy. It does not delete rows or change table grants.
-
-Five tables had no other public RLS policy besides a generated gate:
-- `commandes`
-- `nexora_delivery_order_receipts`
-- `nexora_owner_expenses`
-- `nexora_password_recovery_requests`
-- `nexora_user_presence`
-
-Catalog grants showed no direct anon/authenticated SELECT/INSERT/UPDATE/DELETE grants on these five tables; the relevant access is server-side/service-role only. This must be rechecked immediately before applying the migration.
-
-## Rollout safety
-
-- Migration has a hard expected-count guard (76); if the live catalog differs, it aborts.
-- Apply first to an isolated database clone and run all RLS and critical-flow tests.
-- Test cross-account denial for messages, conversations, notifications, posts, stories, delivery orders, courier data, marketplace orders, jobs, and FCM tokens.
-- Test owner, staff, courier, merchant, customer, and unverified-user legitimate flows.
-- Only after the isolated tests pass should the owner approve production application.
-- Re-run Supabase Security Issues and the post-migration SQL verification.
-
-## Evidence and limits
-
-The finding is based on live `pg_policies` definitions and PostgreSQL's permissive-policy OR semantics. No exploit payload was run and no customer data was queried. No production policy was changed in this assessment.
+No penetration test or data-exfiltration test has been performed. This corrected review does not establish that the database is secure against all attacks.
