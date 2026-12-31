@@ -2924,16 +2924,24 @@ async function renderJamendoMusic(box,onSelect=null){
   }catch(e){if(active==="trending")local.forEach(t=>results.append(trackCard(t,true)));status.textContent=local.length?"تعذر تحميل Jamendo؛ تظهر مقاطع NEXORA المتاحة كبديل.":"تعذر تحميل المكتبة: "+e.message}
  }
  async function refresh(){await loadLocal();await render()}
- async function uploadLibraryFile(file,folder){
+ async function uploadLibraryFile(file){
   if(!file)return null;
   const allowed=["audio/mpeg","audio/mp3","audio/mp4","audio/aac","audio/ogg","audio/wav","audio/webm"];
   if(!allowed.includes((file.type||"").toLowerCase()))throw new Error("صيغة الصوت غير مدعومة. استخدم MP3 أو AAC أو M4A أو OGG أو WAV أو WebM.");
-  if(file.size>50*1024*1024)throw new Error("حجم المقطع الصوتي يجب ألا يتجاوز 50 ميغابايت.");
-  const ext=(file.name.split(".").pop()||"file").replace(/[^a-zA-Z0-9]/g,"");
-  const path="library/"+currentUser.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2)+"."+ext;
-  const {error}=await db.storage.from("music-library").upload(path,file,{upsert:false,contentType:file.type});
+  if(file.size<1||file.size>50*1024*1024)throw new Error("حجم المقطع الصوتي يجب ألا يتجاوز 50 ميغابايت.");
+  const defaultTitle=file.name.replace(/\.[^.]+$/,"").slice(0,160)||"أغنية";
+  const songTitle=(prompt("اسم الأغنية:",defaultTitle)||"").trim();
+  if(!songTitle)throw new Error("لم يتم إدخال اسم الأغنية.");
+  const songArtist=(prompt("اسم الفنان (أو اكتب غير معروف):","غير معروف")||"").trim();
+  if(!songArtist)throw new Error("أدخل اسم الفنان أو اكتب غير معروف.");
+  if(!confirm("أؤكد أن لدي الحق في إضافة هذا الملف إلى مكتبة NEXORA وأن استخدامه مسموح."))throw new Error("تم إلغاء الإضافة لعدم تأكيد حقوق الاستخدام.");
+  const rightsNote=(prompt("اذكر مصدر الملف أو أساس حق استخدامه:","ملف أملكه ولدي حق استخدامه")||"").trim();
+  if(!rightsNote)throw new Error("يجب توضيح مصدر الملف أو حق استخدامه.");
+  const form=new FormData();form.append("file",file,file.name);form.append("title",songTitle);form.append("artist",songArtist);form.append("category","global");form.append("rights_confirmed","true");form.append("rights_note",rightsNote);
+  const {data,error}=await db.functions.invoke("nexora-owner-music-upload",{body:form});
   if(error)throw error;
-  return db.storage.from("music-library").getPublicUrl(path).data.publicUrl;
+  if(!data||data.ok!==true||data.verified!==true||!data.track||!data.track.id)throw new Error(data&&data.error?data.error:"لم يؤكد الخادم حفظ الأغنية.");
+  await refresh();return data.track;
  }
  async function saveTrack(values,id=null){
   const payload={...values,created_by:currentUser.id};
@@ -3012,7 +3020,7 @@ async function renderJamendoMusic(box,onSelect=null){
    const file=phoneInput.files&&phoneInput.files[0];if(!file)return;
    if(!file.type.startsWith("audio/")){sourceStatus.textContent="اختر مقطعاً صوتياً من مكتبة الهاتف.";phoneInput.value="";return}
    sourceStatus.textContent="جارٍ رفع المقطع الصوتي إلى مكتبة NEXORA...";
-    try{const url=await uploadLibraryFile(file,"library");await saveSourceDirect({audio:url,title:file.name.replace(/\.[^.]+$/,""),artist:""},"song")}
+    try{const saved=await uploadLibraryFile(file);sourceStatus.textContent="تم حفظ الأغنية في مكتبة NEXORA: "+saved.title;active="songs";categoryOpened=true;categoryTitle.textContent="🎵 الأغاني";tabs.classList.add("hidden");categoryPanel.classList.remove("hidden");await render()}
    catch(e){sourceStatus.textContent="تعذر رفع الصوت: "+e.message}
    finally{phoneInput.value=""}
   };
@@ -3037,8 +3045,7 @@ async function renderJamendoMusic(box,onSelect=null){
     const baseName=file.name.split(".").slice(0,-1).join(".")||"audio-from-video";
     const audioFile=new File([buffer],baseName+".wav",{type:"audio/wav"});
     sourceStatus.textContent="تم استخراج الصوت. جارٍ رفعه إلى مكتبة الأغاني...";
-    const url=await uploadLibraryFile(audioFile,"library");
-    await saveSourceDirect({audio:url,title:baseName,artist:""},"song");
+    const saved=await uploadLibraryFile(audioFile);sourceStatus.textContent="تم حفظ الصوت المستخرج في مكتبة NEXORA: "+saved.title;active="songs";categoryOpened=true;categoryTitle.textContent="🎵 الأغاني";tabs.classList.add("hidden");categoryPanel.classList.remove("hidden");await render();
    }catch(e){sourceStatus.textContent="تعذر استخراج الصوت: "+(e.message||"صيغة الفيديو غير مدعومة أو لا يحتوي على صوت.")}
    finally{if(audioContext)try{await audioContext.close()}catch(_){}videoFileInput.value=""}
   };
@@ -3156,6 +3163,22 @@ async function renderJamendoMusic(box,onSelect=null){
   const staffCover=document.createElement("button");staffCover.type="button";staffCover.className="nx-music-cover";staffCover.innerHTML="<strong>👥 صلاحيات الموظفين</strong><span>منح الصلاحية أو سحبها</span>";
   adminCovers.append(addCover);
   addSection.append(add,sourcePanel,details);
+  if(isOwner){
+   const commandPanel=document.createElement("section");commandPanel.className="nx-music-admin";
+   const commandTitle=document.createElement("strong");commandTitle.textContent="أوامر المالك لمكتبة الموسيقى";
+   const commandInput=document.createElement("input");commandInput.type="text";commandInput.className="field";commandInput.placeholder="مثال: حمّل أغنية إلى مكتبة الموسيقى";
+   const commandRun=document.createElement("button");commandRun.type="button";commandRun.className="primary";commandRun.textContent="تنفيذ الأمر";
+   const commandStatus=document.createElement("div");commandStatus.className="muted";commandStatus.setAttribute("role","status");
+   commandRun.onclick=()=>{
+    const q=commandInput.value.toLowerCase().normalize("NFKC").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"");
+    const asksUpload=/(حمل|تحميل|اضف|ارفع|نزل|ادخل)/.test(q)&&/(اغنيه|اغاني|موسيقي|مكتبه|music|song|library)/.test(q);
+    if(!asksUpload){commandStatus.textContent="لم أفهم الأمر. اكتب مثلاً: حمّل أغنية إلى مكتبة الموسيقى.";return}
+    commandStatus.textContent="اختر ملف الأغنية من هاتفك، وسأرفعه إلى المكتبة بعد التحقق من الصلاحية وحقوق الاستخدام.";
+    sourcePanel.classList.remove("hidden");details.classList.add("hidden");phoneInput.click();
+   };
+   commandPanel.append(commandTitle,commandInput,commandRun,commandStatus);
+   addSection.prepend(commandPanel);
+  }
   if(staffPanelNode){adminCovers.append(staffCover);staffSection.append(staffPanelNode);}
   function showAdminSection(section){addSection.classList.toggle("hidden",section!=="add");staffSection.classList.toggle("hidden",section!=="staff");adminCovers.classList.toggle("hidden",!!section);}
   addCover.onclick=()=>{showAdminSection("add");add.click()};
@@ -7663,6 +7686,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
  const folders=[
   {id:"incoming",icon:"📥",name:"الطلبات الواردة",desc:"عرض الطلبات الجديدة والحالية مباشرة، فتح ملف كل طلب، ومراسلة صاحبه والرد عليه من بطاقة واحدة.",links:[]},
+  {id:"aiAssistant",icon:"🧠",name:"مساعد NEXORA الذكي",desc:"اسأل عن أعداد الطلبات وتفاصيل أقسام المنصة من مركز واحد.",links:[]},
   {id:"delivery",icon:"🚚",name:"إدارة الدليفري",desc:"مركز موحد لطلبات التوصيل واقضيلي وطلبات الانضمام والمندوبين والشكاوى والتسويات",links:[]},
   {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
   {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
@@ -8509,12 +8533,52 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   }
   el("nxOwnerOpsRefresh").onclick=load;await load();
  }
+ async function renderOwnerAiAssistant(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🧠 مساعد NEXORA الذكي</h3><p class="nx-owner-note">اكتب سؤالك بالعربية. المساعد يقرأ ملخصات محددة فقط ولا يغيّر أي بيانات.</p><div class="nx-owner-grid" id="nxOwnerAiExamples"></div><input id="nxOwnerAiCommand" class="field" maxlength="300" autocomplete="off" placeholder="مثال: كم طلب موجود في اقضيلي؟"><button type="button" class="primary" id="nxOwnerAiRun">تنفيذ السؤال</button><div id="nxOwnerAiResult" class="nx-owner-inner" role="status" aria-live="polite" style="margin-top:12px">جاهز لاستقبال سؤالك.</div>';
+  const input=el("nxOwnerAiCommand"),run=el("nxOwnerAiRun"),result=el("nxOwnerAiResult"),examples=el("nxOwnerAiExamples");
+  ["كم طلب موجود في اقضيلي؟","أعطني تفاصيل طلبات التوصيل","كم متجر مسجل؟","اعرض الوظائف المنشورة"].forEach(q=>{
+   const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";b.textContent=q;b.onclick=()=>{input.value=q;input.focus()};examples.append(b);
+  });
+  const execute=async()=>{
+   if(!owner()){result.textContent="انتهت صلاحية الوصول إلى مركز المالك.";return}
+   const command=input.value.trim();if(!command){result.textContent="اكتب سؤالاً أولاً.";return}
+   run.disabled=true;result.textContent="جارٍ التحقق من الصلاحية وقراءة البيانات...";
+   try{
+    const {data,error}=await db.functions.invoke("nexora-owner-command",{body:{command,limit:30}});
+    if(error)throw error;
+    if(!data||data.ok!==true)throw new Error(data?.error==="owner_only"?"هذه الخدمة للمالك فقط.":data?.error==="unsupported_command"?"لم أتعرف على القسم. جرّب اقضيلي أو التوصيل أو المتاجر أو الوظائف.":"تعذر تنفيذ السؤال. تحقق من نشر الخدمة وصلاحيات الحساب.");
+    result.innerHTML="";
+    const heading=document.createElement("strong");
+    const labels={aqdili:"اقضيلي",delivery:"التوصيل",stores:"المتاجر",jobs:"الوظائف"};
+    heading.textContent=labels[data.module]||"نتيجة السؤال";result.append(heading);
+    const total=document.createElement("p");total.textContent="إجمالي السجلات: "+Number(data.total||0).toLocaleString("ar-DZ");result.append(total);
+    if(data.dataClassification==="existing_records_may_be_test_data"){
+     const note=document.createElement("p");note.className="nx-owner-note";note.textContent="تنبيه: السجلات الحالية قد تكون تجريبية، ولا تُعد دليلاً على معاملات زبائن حقيقية.";result.append(note);
+    }
+    if(Array.isArray(data.records)&&data.records.length){
+     const list=document.createElement("div");list.className="nx-owner-grid";
+     data.records.forEach((record)=>{
+      const card=document.createElement("div");card.className="nx-owner-inner";
+      const id=document.createElement("strong");id.textContent=String(record.order_id||record.id||"سجل");card.append(id);
+      const status=document.createElement("p");status.textContent="الحالة: "+String(record.status||record.service_status||"غير محددة");card.append(status);
+      const date=document.createElement("small");date.textContent="التاريخ: "+String(record.created_at||record.updated_at||record.owner_received_at||"غير متوفر");card.append(date);list.append(card);
+     });result.append(list);
+    }
+    if(data.truncated){const more=document.createElement("p");more.className="nx-owner-note";more.textContent="تم عرض عينة محدودة من النتائج. الإجمالي يشمل جميع السجلات المطابقة.";result.append(more)}
+   }catch(e){result.textContent=e.message||"تعذر الاتصال بخدمة مساعد المالك. لم يتم إجراء أي تعديل."}
+   finally{run.disabled=false}
+  };
+  run.onclick=execute;input.addEventListener("keydown",e=>{if(e.key==="Enter")execute()});
+ }
+
  function openFolder(f){
   if(!owner())return;const hub=el("nxOwnerHub");if(!hub)return;
   hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
   const panel=document.createElement("div");panel.className="nx-owner-inner";const h=document.createElement("h3");h.textContent=f.icon+" "+f.name;panel.append(h);
   const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);hub.append(back,panel);
   if(f.id==="incoming"){renderOwnerDeliveryManager(panel,"orders",false,true);return}
+  if(f.id==="aiAssistant"){renderOwnerAiAssistant(panel);return}
   if(f.id==="pages"){renderOwnerPages(panel);return}
   if(f.id==="dashboard"){renderOwnerDashboard(panel);return}
   if(f.id==="members"){renderOwnerMembers(panel);return}
