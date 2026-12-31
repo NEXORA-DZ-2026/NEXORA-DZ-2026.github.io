@@ -6,9 +6,12 @@ const loadStart = html.indexOf("async function loadProfile()");
 const loadEnd = html.indexOf("async function loadStats()", loadStart);
 assert.ok(loadStart >= 0 && loadEnd > loadStart, "Profile loader must remain identifiable");
 const load = html.slice(loadStart, loadEnd);
-const ownProfileProjection = load.match(/db\\.from\\("profiles"\\)\\.select\\("([^"]+)"\\)\\.eq\\("id",currentUser\\.id\\)\\.maybeSingle\\(\\)/);
-assert.ok(ownProfileProjection, "Own profile must use an explicit user-scoped projection");
-const ownProfileColumns = ownProfileProjection[1].split(",");
+const ownProfileQueryStart = load.indexOf('db.from("profiles").select("');
+const ownProfileQueryEnd = load.indexOf(').eq("id",currentUser.id).maybeSingle()', ownProfileQueryStart);
+assert.ok(ownProfileQueryStart >= 0 && ownProfileQueryEnd > ownProfileQueryStart,
+  "Own profile must use an explicit user-scoped projection");
+const ownProfileSelectStart = load.indexOf('.select("', ownProfileQueryStart) + 9;
+const ownProfileColumns = load.slice(ownProfileSelectStart, load.indexOf('")', ownProfileSelectStart)).split(",");
 for (const privateColumn of ["country", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status"]) {
   assert.ok(!ownProfileColumns.includes(privateColumn), "Private profile column must be retrieved only through the visibility-aware RPC: " + privateColumn);
 }
