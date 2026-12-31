@@ -22,11 +22,13 @@ This is a research hypothesis, **not a claim of novelty or patentability**. Agen
 
 ## Prototype
 
-See `prototype/`. It uses only built-in Node.js modules and can be tested offline:
+See `prototype/`. It uses only built-in Node.js modules and can be tested offline from the repository root:
 
 ```bash
-node --test prototype/goal-contract.test.js
+node --test nexora-ai-lab/prototype/*.test.js
 ```
+
+Selective revalidation is deliberately fail-closed: after a contract change, an artifact is retained only when it declares a complete dependency map and none of those dependencies changed. Missing or unverifiable dependency declarations cause invalidation. This is a safety policy for the prototype, not proof that a dependency map is objectively complete.
 
 ## Non-negotiable constraints
 
