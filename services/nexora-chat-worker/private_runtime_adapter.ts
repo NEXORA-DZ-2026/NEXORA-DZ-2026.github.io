@@ -4,6 +4,7 @@ export type PrivateRuntimeConfig = {
   baseUrl: string;
   bearerToken: string;
   modelKey: string;
+  modelSha256: string;
   fetcher?: typeof fetch;
   maxResponseBytes?: number;
 };
@@ -30,6 +31,8 @@ function safeCount(value: unknown): number | undefined {
 export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): LocalChatEngine {
   if (!config.bearerToken || config.bearerToken.length < 24) throw new Error("A strong private runtime token is required.");
   if (!config.modelKey || config.modelKey.length > 120) throw new Error("A valid fixed model key is required.");
+  if (!/^[a-f0-9]{64}$/i.test(config.modelSha256)) throw new Error("A pinned model SHA-256 checksum is required.");
+  const expectedSha256 = config.modelSha256.toLowerCase();
   const base = validateBaseUrl(config.baseUrl);
   const fetcher = config.fetcher ?? fetch;
   const maxResponseBytes = config.maxResponseBytes ?? 1_048_576;
@@ -49,7 +52,11 @@ export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): Lo
         const text = await response.text();
         if (new TextEncoder().encode(text).byteLength > 16_384) return false;
         const payload = JSON.parse(text);
-        return payload && (payload.status === "ok" || payload.status === "ready");
+        return payload?.status === "ready" &&
+          payload.artifact_loaded === true &&
+          payload.artifact_verified === true &&
+          typeof payload.artifact_sha256 === "string" &&
+          payload.artifact_sha256.toLowerCase() === expectedSha256;
       } catch { return false; }
     },
     generate: async ({ messages, temperature, maxTokens, signal }) => {
