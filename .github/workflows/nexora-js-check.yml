@@ -120,7 +120,7 @@ jobs:
 
           checks = {
               "Aqdili uses its own purchase form heading": 'initialService==="purchase"?"طلب شراء غرض — اقضيلي"' in order_form,
-              "Aqdili product unit label is dynamically rendered": "الكمية ('+unitNames[x.unit]+')" in order_form,
+              "Aqdili product unit label is dynamically rendered": "الكمية (' +unitNames[x.unit]+ ')" in order_form,
 
               "customer location requested automatically": 'getLocation("customer");' in order_form,
               "Aqdili submission reveals required sender address fields after product selection": 'el("nxSenderExtraFields")?.classList.toggle("hidden",selecting)' in order_form,
