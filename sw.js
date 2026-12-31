@@ -1,84 +1,93 @@
-const CACHE_NAME = "nexora-v252";
+/* NEXORA offline shell and runtime cache.
+ * Keep this file ES5-compatible for older Android browsers/WebViews.
+ */
+var CACHE_NAME = "nexora-v254";
+var APP_FILES = ["./","./index.html","./product-studio.html","./track.html","./manifest.json","./icon.svg","./icon-192.png"];
 
-
-const APP_FILES = [
-  "./",
-  "./index.html",
-  "./product-studio.html",
-  "./track.html",
-  "./manifest.json",
-  "./icon.svg",
-  "./icon-192.png",
-];
-
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
-  );
+self.addEventListener("install", function(event) {
+  event.waitUntil(caches.open(CACHE_NAME).then(function(cache) {
+    return cache.addAll(APP_FILES);
+  }).then(function() { return self.skipWaiting(); }));
 });
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key.startsWith("nexora-") && key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener("activate", function(event) {
+  event.waitUntil(caches.keys().then(function(keys) {
+    return Promise.all(keys.filter(function(key) {
+      return key.indexOf("nexora-") === 0 && key !== CACHE_NAME;
+    }).map(function(key) { return caches.delete(key); }));
+  }).then(function() { return self.clients.claim(); }));
 });
 
-self.addEventListener("push", (event) => {
-  let payload = {};
-  try { payload = event.data ? event.data.json() : {}; } catch (_) {
-    try { payload = { notification: { body: event.data ? event.data.text() : "" } }; } catch (_) {}
+self.addEventListener("push", function(event) {
+  var payload = {};
+  try { payload = event.data ? event.data.json() : {}; }
+  catch (error) {
+    try { payload = { notification: { body: event.data ? event.data.text() : "" } }; }
+    catch (ignored) {}
   }
-  const notification = payload.notification || payload.data || {};
-  const title = notification.title || "NEXORA";
-  const options = {
+  var notification = payload.notification || payload.data || {};
+  var data = payload.data || {};
+  var webpush = payload.webpush || {};
+  var webpushOptions = webpush.fcmOptions || {};
+  var fcmOptions = payload.fcmOptions || {};
+  var options = {
     body: notification.body || "لديك إشعار جديد في NEXORA.",
     icon: "./icon.svg",
     badge: "./icon.svg",
-    data: { url: notification.click_action || payload.fcmOptions?.link || payload.webpush?.fcmOptions?.link || payload.data?.url || "./?open=notifications" },
-    tag: payload.data?.tag || "nexora-notification",
+    data: { url: notification.click_action || fcmOptions.link || webpushOptions.link || data.url || "./?open=notifications" },
+    tag: data.tag || "nexora-notification",
     renotify: false
   };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(self.registration.showNotification(notification.title || "NEXORA", options));
 });
 
-self.addEventListener("notificationclick", (event) => {
+self.addEventListener("notificationclick", function(event) {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "./?open=notifications", self.location.origin).href;
-  event.waitUntil((async () => {
-    const clientsList = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-    for (const client of clientsList) {
-      if (client.url.startsWith(self.location.origin) && "focus" in client) {
-        await client.focus();
-        if ("navigate" in client) await client.navigate(target);
-        return;
+  var notificationData = event.notification.data || {};
+  var target = new URL(notificationData.url || "./?open=notifications", self.location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(clientsList) {
+    var chain = Promise.resolve();
+    var focused = false;
+    clientsList.forEach(function(client) {
+      if (!focused && client.url.indexOf(self.location.origin) === 0 && client.focus) {
+        focused = true;
+        chain = Promise.resolve(client.focus()).then(function() {
+          if (client.navigate) return client.navigate(target);
+        });
       }
-    }
-    if (self.clients.openWindow) await self.clients.openWindow(target);
-  })());
+    });
+    return chain.then(function() {
+      if (!focused && self.clients.openWindow) return self.clients.openWindow(target);
+    });
+  }));
 });
 
-self.addEventListener("fetch", (event) => {
-  const request = event.request;
-  const url = new URL(request.url);
+self.addEventListener("fetch", function(event) {
+  var request = event.request;
+  if (request.method !== "GET") return;
+  var url;
+  try { url = new URL(request.url); } catch (error) { return; }
+  if (url.origin !== self.location.origin) return;
 
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  var isNavigation = request.mode === "navigate";
+  var cacheKey = isNavigation ? "./index.html" : request;
+  var update = fetch(request).then(function(response) {
+    if (response && response.ok && response.type !== "opaque") {
+      return caches.open(CACHE_NAME).then(function(cache) {
+        return cache.put(cacheKey, response.clone()).then(function() { return response; });
+      });
+    }
+    return response;
+  });
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html")))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then((cached) => cached || fetch(request))
-  );
+  event.respondWith(caches.match(cacheKey).then(function(cached) {
+    if (cached) {
+      event.waitUntil(update.then(function() {}, function() {}));
+      return cached;
+    }
+    return update.catch(function() {
+      if (isNavigation) return caches.match("./index.html");
+      return undefined;
+    });
+  }));
 });
