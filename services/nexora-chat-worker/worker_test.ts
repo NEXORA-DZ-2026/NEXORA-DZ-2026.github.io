@@ -119,6 +119,38 @@ Deno.test("worker enforces concurrency limit", async () => {
   if (firstResponse.status !== 200) throw new Error("First request should complete successfully");
 });
 
+Deno.test("timed-out inference keeps its concurrency slot until the engine settles", async () => {
+  let release: (() => void) | undefined;
+  let observedSignal: AbortSignal | undefined;
+  const engine = makeEngine({
+    generate: async ({ signal }) => {
+      observedSignal = signal;
+      await new Promise<void>(resolve => { release = resolve; });
+      return { content: "released" };
+    },
+  });
+  const handler = createNexoraChatWorker({
+    bearerToken: TOKEN,
+    engine,
+    maxConcurrent: 1,
+    inferenceTimeoutMs: 1_000,
+  });
+  const headers = { authorization: "Bearer " + TOKEN, "content-type": "application/json" };
+  const body = JSON.stringify({ model: "nexora-chat-baseline", messages: [{ role: "user", content: "timeout test" }] });
+  const first = await handler(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (first.status !== 503) throw new Error("Timed-out inference must return 503");
+  if (!observedSignal?.aborted) throw new Error("Timeout must abort the engine signal");
+
+  const blocked = await handler(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (blocked.status !== 503) throw new Error("Unsettled timed-out inference must retain its capacity slot");
+
+  release?.();
+  await Promise.resolve();
+  await Promise.resolve();
+  const recovered = await handler(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (recovered.status !== 200) throw new Error("Capacity should recover after the engine actually settles");
+});
+
 Deno.test("worker rejects unsafe resource limit configuration", () => {
   for (const config of [
     { maxBodyBytes: 0 },
