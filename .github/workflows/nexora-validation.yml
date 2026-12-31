@@ -56,3 +56,4 @@ jobs:
           console.log('NEXORA static validation passed');
           NODE
           node --check sw.js
+          node scripts/test-service-worker-cache.cjs
