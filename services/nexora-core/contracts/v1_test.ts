@@ -23,3 +23,30 @@ Deno.test("video generation is owner-only", () => {
   assertEquals(mayUseVideoCapability(owner,"video.generate"),true);
   assertEquals(mayUseVideoCapability(user,"chat.generate"),true);
 });
+
+
+Deno.test("rejects unknown fields instead of accepting mass-assigned properties", () => {
+  assertEquals(validateGenerateInput({capability:"chat.generate",messages:[{role:"user",content:"hi"}],userId:"attacker"}), false);
+  assertEquals(validateGenerateInput({capability:"image.generate",prompt:"draw",runtimeUrl:"https://attacker.invalid"}), false);
+});
+
+Deno.test("requires capability-specific media inputs", () => {
+  assertEquals(validateGenerateInput({capability:"image.generate"}), false);
+  assertEquals(validateGenerateInput({capability:"video.generate",prompt:"  "}), false);
+  assertEquals(validateGenerateInput({capability:"image.edit",prompt:"edit this"}), false);
+  assertEquals(validateGenerateInput({capability:"voice.transcribe",prompt:"transcribe"}), false);
+  assert(validateGenerateInput({capability:"voice.transcribe",sourceObjectId:"object_12345678"}));
+  assert(validateGenerateInput({capability:"image.edit",prompt:"remove background",sourceObjectId:"object_12345678"}));
+});
+
+Deno.test("bounds media option count, key names and string values", () => {
+  assertEquals(validateGenerateInput({capability:"image.generate",prompt:"draw",options:{"bad key":true}}), false);
+  assertEquals(validateGenerateInput({capability:"image.generate",prompt:"draw",options:{note:"x".repeat(257)}}), false);
+  const options=Object.fromEntries(Array.from({length:33},(_,i)=>["option"+i,i]));
+  assertEquals(validateGenerateInput({capability:"image.generate",prompt:"draw",options}), false);
+});
+
+Deno.test("rejects whitespace-only chat content and unexpected message fields", () => {
+  assertEquals(validateGenerateInput({capability:"chat.generate",messages:[{role:"user",content:"   "}]}), false);
+  assertEquals(validateGenerateInput({capability:"chat.generate",messages:[{role:"user",content:"hello",userId:"other"}]}), false);
+});
