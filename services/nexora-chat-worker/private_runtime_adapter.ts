@@ -1,0 +1,92 @@
+import type { ChatMessage, ChatResult, LocalChatEngine } from "./worker.ts";
+
+export type PrivateRuntimeConfig = {
+  baseUrl: string;
+  bearerToken: string;
+  modelKey: string;
+  fetcher?: typeof fetch;
+  maxResponseBytes?: number;
+};
+
+function validateBaseUrl(raw: string): URL {
+  let url: URL;
+  try { url = new URL(raw); } catch { throw new Error("Private runtime base URL is invalid."); }
+  const localHttp = url.protocol === "http:" &&
+    (url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]");
+  if (url.protocol !== "https:" && !localHttp) {
+    throw new Error("Private runtime must use HTTPS, except loopback HTTP.");
+  }
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error("Private runtime URL must not contain credentials, query, or fragment.");
+  }
+  url.pathname = url.pathname.replace(/\/$/, "");
+  return url;
+}
+
+function safeCount(value: unknown): number | undefined {
+  return Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : undefined;
+}
+
+export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): LocalChatEngine {
+  if (!config.bearerToken || config.bearerToken.length < 24) throw new Error("A strong private runtime token is required.");
+  if (!config.modelKey || config.modelKey.length > 120) throw new Error("A valid fixed model key is required.");
+  const base = validateBaseUrl(config.baseUrl);
+  const fetcher = config.fetcher ?? fetch;
+  const maxResponseBytes = config.maxResponseBytes ?? 1_048_576;
+  if (!Number.isInteger(maxResponseBytes) || maxResponseBytes < 1024 || maxResponseBytes > 8 * 1024 * 1024) {
+    throw new Error("maxResponseBytes must be between 1024 and 8388608.");
+  }
+
+  const headers = { authorization: `Bearer ${config.bearerToken}` };
+  return {
+    modelKey: config.modelKey,
+    isReady: async () => {
+      try {
+        const response = await fetcher(new URL(`${base.pathname}/health`, base), {
+          method: "GET", headers, redirect: "error",
+        });
+        if (!response.ok) return false;
+        const text = await response.text();
+        if (new TextEncoder().encode(text).byteLength > 16_384) return false;
+        const payload = JSON.parse(text);
+        return payload && (payload.status === "ok" || payload.status === "ready");
+      } catch { return false; }
+    },
+    generate: async ({ messages, temperature, maxTokens, signal }) => {
+      const response = await fetcher(new URL(`${base.pathname}/v1/chat/completions`, base), {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        redirect: "error",
+        signal,
+        body: JSON.stringify({
+          model: config.modelKey,
+          messages,
+          temperature,
+          max_tokens: maxTokens,
+          stream: false,
+        }),
+      });
+      if (!response.ok) throw new Error("Private inference runtime returned a non-success status.");
+      const declared = Number(response.headers.get("content-length") ?? "0");
+      if (Number.isFinite(declared) && declared > maxResponseBytes) throw new Error("Private inference response exceeded its limit.");
+      const raw = await response.text();
+      if (new TextEncoder().encode(raw).byteLength > maxResponseBytes) throw new Error("Private inference response exceeded its limit.");
+      let payload: any;
+      try { payload = JSON.parse(raw); } catch { throw new Error("Private inference runtime returned invalid JSON."); }
+      const content = payload?.choices?.[0]?.message?.content;
+      if (typeof content !== "string" || !content.trim()) throw new Error("Private inference runtime returned no message.");
+      const finish = payload?.choices?.[0]?.finish_reason;
+      const promptTokens = safeCount(payload?.usage?.prompt_tokens);
+      const completionTokens = safeCount(payload?.usage?.completion_tokens);
+      const result: ChatResult = {
+        content,
+        ...(finish === "length" || finish === "stop" ? { finishReason: finish } : {}),
+        ...(promptTokens !== undefined && completionTokens !== undefined ? { promptTokens, completionTokens } : {}),
+      };
+      if (payload?.usage && (promptTokens === undefined || completionTokens === undefined)) {
+        throw new Error("Private inference runtime returned invalid usage metadata.");
+      }
+      return result;
+    },
+  };
+}
