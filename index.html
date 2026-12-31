@@ -2940,7 +2940,7 @@ async function renderJamendoMusic(box,onSelect=null){
   const form=new FormData();form.append("file",file,file.name);form.append("title",songTitle);form.append("artist",songArtist);form.append("category","global");form.append("rights_confirmed","true");form.append("rights_note",rightsNote);
   const {data,error}=await db.functions.invoke("nexora-owner-music-upload",{body:form});
   if(error)throw error;
-  if(!data||data.ok!==true||!data.track||!data.track.id)throw new Error(data&&data.error?data.error:"لم يؤكد الخادم حفظ الأغنية.");
+  if(!data||data.ok!==true||data.verified!==true||!data.track||!data.track.id)throw new Error(data&&data.error?data.error:"لم يؤكد الخادم حفظ الأغنية.");
   await refresh();return data.track;
  }
  async function saveTrack(values,id=null){
