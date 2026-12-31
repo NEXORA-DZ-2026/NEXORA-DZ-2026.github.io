@@ -7843,6 +7843,44 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     await loadProjects();
    }),planMsg);
    workspace.append(plans);
+   const clientCampaign=make("section","nx-owner-inner");
+   clientCampaign.append(make("h4","","📣 حملات ترويج صفحات وحسابات الزبائن"));
+   clientCampaign.append(make("p","nx-owner-note","سجّل طلبات الترويج التي تقدمها للمحلات وصناع المحتوى والشركات. يمكن إعداد خطة عضوية أو حملة إعلانية مدفوعة أو الجمع بينهما. ميزانية الإعلان منفصلة تماماً عن أتعاب خدمتك."));
+   const clientName=field("اسم العميل أو النشاط","text","","اسم المحل أو الشركة أو صاحب الحساب");
+   const clientContact=field("وسيلة تواصل العميل (اختياري)","text","","وسيلة تواصل متفق عليها");
+   const clientPlatform=field("المنصات المطلوب الترويج عليها","select");
+   [["tiktok","TikTok"],["facebook","Facebook"],["instagram","Instagram"],["youtube","YouTube"],["multi","أكثر من منصة"]].forEach(([v,l])=>clientPlatform.input.add(new Option(l,v)));
+   const clientLink=field("رابط الصفحة أو الحساب","url","","https://...");
+   const campaignGoal=field("هدف الحملة","select");
+   [["followers","زيادة متابعين حقيقيين"],["views","زيادة المشاهدات والوصول"],["engagement","زيادة التفاعل"],["sales","جلب زبائن ومبيعات"],["awareness","التعريف بالعلامة التجارية"],["leads","الحصول على طلبات واستفسارات"]].forEach(([v,l])=>campaignGoal.input.add(new Option(l,v)));
+   const campaignMode=field("طريقة الترويج","select");
+   [["organic","ترويج عضوي بالمحتوى"],["paid","إعلانات مدفوعة رسمية"],["mixed","عضوي ومدفوع"]].forEach(([v,l])=>campaignMode.input.add(new Option(l,v)));
+   const targetCountries=field("الدول المستهدفة","text","","الجزائر، فرنسا، كندا...");
+   const targetAudience=field("الجمهور المستهدف","textarea","","العمر التقريبي والاهتمامات ونوع الجمهور");
+   const duration=field("مدة الخدمة بالأيام","number","7");duration.input.min="1";duration.input.max="365";duration.input.step="1";
+   const adBudget=field("ميزانية الإعلانات التي يدفعها العميل","number","0");adBudget.input.min="0";adBudget.input.step="0.01";
+   const currency=field("عملة الميزانية","select");["DZD","EUR","USD","GBP"].forEach(v=>currency.input.add(new Option(v,v)));
+   const serviceFee=field("أتعاب خدمتك (منفصلة عن ميزانية الإعلان)","number","0");serviceFee.input.min="0";serviceFee.input.step="0.01";
+   const campaignNotes=field("تفاصيل الإعلان والمحتوى المطلوب","textarea","","الفكرة، المنتجات، العروض، اللغة، الصور أو الفيديو...");
+   const campaignMsg=statusLine();
+   clientCampaign.append(clientName.wrap,clientContact.wrap,clientPlatform.wrap,clientLink.wrap,campaignGoal.wrap,campaignMode.wrap,targetCountries.wrap,targetAudience.wrap,duration.wrap,adBudget.wrap,currency.wrap,serviceFee.wrap,campaignNotes.wrap,
+    button("حفظ طلب الترويج في مشاريعي",async()=>{
+     if(!owner()||currentUser?.id!==NEXORA_OWNER_ID)return;
+     if(!clientName.input.value.trim()||!clientLink.input.value.trim()){campaignMsg.textContent="أدخل اسم العميل ورابط الصفحة أو الحساب.";return}
+     if(!/^https?:\/\//i.test(clientLink.input.value.trim())){campaignMsg.textContent="أدخل رابطاً يبدأ بـ https:// أو http://";return}
+     const budget=Number(adBudget.input.value||0),fee=Number(serviceFee.input.value||0),days=Number(duration.input.value||0);
+     if(!Number.isFinite(budget)||budget<0||!Number.isFinite(fee)||fee<0||!Number.isInteger(days)||days<1||days>365){campaignMsg.textContent="تحقق من الميزانية والأتعاب والمدة.";return}
+     if(campaignMode.input.value!=="organic"&&budget<=0){campaignMsg.textContent="أدخل ميزانية إعلانية موجبة للحملات المدفوعة أو المختلطة.";return}
+     const platform=clientPlatform.input.value;
+     const title="ترويج "+clientName.input.value.trim()+" — "+platform.toUpperCase();
+     const brief={kind:"client_account_promotion",client_name:clientName.input.value.trim(),client_contact:clientContact.input.value.trim(),platform,account_url:clientLink.input.value.trim(),goal:campaignGoal.input.value,mode:campaignMode.input.value,target_countries:targetCountries.input.value.trim(),target_audience:targetAudience.input.value.trim(),duration_days:days,ad_budget:{amount:budget,currency:currency.input.value,payer:"client"},service_fee:{amount:fee,currency:currency.input.value,recipient:"owner"},campaign_notes:campaignNotes.input.value.trim(),execution_status:"request_saved_only",requires_client_approval:true,requires_official_platform_authorization:true};
+     const {data,error}=await db.from("nexora_owner_creative_projects").insert({owner_id:currentUser.id,title,project_type:"campaign",brief,platform_targets:platform==="multi"?["tiktok","facebook","instagram","youtube"]:[platform],monetization_plan:{method:"client_campaign_service",service_fee:brief.service_fee,ad_budget:brief.ad_budget},status:"idea"}).select("id,title").single();
+     if(error){campaignMsg.textContent="تعذر حفظ طلب الترويج: "+error.message;return}
+     campaignMsg.textContent="تم حفظ طلب الترويج في مشاريعي. هذا تسجيل وإعداد أولي فقط؛ لم تُخصم أموال ولم تبدأ حملة.";
+     clientName.input.value="";clientContact.input.value="";clientLink.input.value="";campaignNotes.input.value="";
+     await loadProjects();
+    }),campaignMsg);
+   workspace.append(clientCampaign);
    const list=make("div","");workspace.append(make("h4","","حساباتي المسجلة"),list);
    async function listAccounts(){
     if(!owner())return;
