@@ -14,7 +14,7 @@ assert.match(handler, /conv\\.id/, "Conversation opening must retain conversatio
 assert.match(handler, /conv\\.title/, "Conversation list must retain title");
 assert.match(handler, /conv\\.is_group/, "Conversation list must retain group indicator");
 assert.match(handler, /conv\\.created_at/, "Conversation list must retain creation timestamp");
-assert.match(handler, /nexora_chat_messages_safe"\\)\\.select\\("id,conversation_id,is_own,sender_label,content,created_at"\\)/, "Latest-message preview must retain the reviewed safe view projection");
+assert.ok(handler.includes('db.from("nexora_chat_messages_safe").select("id,conversation_id,is_own,sender_label,content,created_at")'), "Latest-message preview must retain the reviewed safe view projection");
 assert.match(handler, /openNexoraConversation\\(conv\\.id,label\\)/, "Conversation row must still open the selected conversation");
 
 console.log("NEXORA conversation query projection tests passed");
