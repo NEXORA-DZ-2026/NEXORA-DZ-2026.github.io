@@ -1,7 +1,4 @@
-/* NEXORA deployment configuration.
- * Public values only. Never place service-role keys or private secrets here.
- * Keep this file same-origin so a domain/host migration needs no source rewrite.
- */
+/* NEXORA deployment configuration: public values only; never put private secrets here. */
 (function (root) {
   "use strict";
   const settings = Object.freeze({
@@ -9,16 +6,18 @@
     supabaseUrl: "https://axobukkkzamsejlemzhn.supabase.co",
     supabasePublishableKey: "sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS"
   });
-  const trimSlash = value => String(value || "").replace(/\\/+$/, "");
+  const trimSlash = value => {
+    let result = String(value || "");
+    while (result.endsWith("/")) result = result.slice(0, -1);
+    return result;
+  };
   const backend = trimSlash(settings.supabaseUrl);
   root.NEXORA_CONFIG = Object.freeze({
     ...settings,
     functionsUrl: name => backend + "/functions/v1/" + encodeURIComponent(String(name)),
-    storagePublicUrl: path => backend + "/storage/v1/object/public/" + String(path).replace(/^\\/+/, ""),
-    canonicalUrl: () => root.location.origin + root.location.pathname.replace(/[^/]*$/, "")
+    storagePublicUrl: path => backend + "/storage/v1/object/public/" + String(path).split("/").filter(Boolean).join("/"),
+    canonicalUrl: () => root.location.origin + root.location.pathname.slice(0, root.location.pathname.lastIndexOf("/") + 1)
   });
-
-  // Search/social metadata follows the host serving this build.
   const canonical = root.NEXORA_CONFIG.canonicalUrl();
   const set = (selector, attribute, value) => {
     const element = document.querySelector(selector);
