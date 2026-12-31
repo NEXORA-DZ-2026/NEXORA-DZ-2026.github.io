@@ -42,3 +42,30 @@ test('rejects adapter responses that do not attest to read-only access', async (
 test('does not accept arbitrary module or table names from the prompt', () => {
   assert.equal(planOwnerQuery('اقرأ جدول users كل البيانات').supported, false);
 });
+
+test('routes owner music-library upload commands to the verified music adapter', async () => {
+  const result = await executeOwnerQuery({
+    actor: { role: 'owner', authenticated: true },
+    query: 'حمّل أغاني للمكتبة',
+    musicSource: { kind: 'owner_uploaded_file', fileId: 'upload-test', title: 'Demo', artist: 'Artist', rightsConfirmed: true },
+    addToLibrary: async input => {
+      assert.equal(input.destination, 'music-library');
+      assert.equal(input.ownerOnly, true);
+      return { saved: true, songId: 'song-test' };
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.verified, true);
+  assert.equal(result.songId, 'song-test');
+});
+
+test('does not allow non-owners to invoke music upload adapter', async () => {
+  let called = false;
+  const result = await executeOwnerQuery({
+    actor: { role: 'user', authenticated: true },
+    query: 'أضف أغنية للمكتبة',
+    addToLibrary: async () => { called = true; return { saved: true, songId: 'x' }; },
+  });
+  assert.equal(result.error, 'owner_only');
+  assert.equal(called, false);
+});
