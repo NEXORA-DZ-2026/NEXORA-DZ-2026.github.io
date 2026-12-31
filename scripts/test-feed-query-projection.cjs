@@ -101,7 +101,7 @@ const pagesList = html.slice(pagesListStart, pagesListEnd);
 const pageListQueries = [...pagesList.matchAll(/db\.from\("nexora_pages"\)\.select\("([^"]+)"\)/g)];
 assert.equal(pageListQueries.length, 2, "Public and own page lists must each use a reviewed projection");
 for (const query of pageListQueries) assert.deepEqual(query[1].split(","), ["id","name","username","category","avatar_url","description","created_at"], "Page list projection must match card fields");
-assert.match(pagesList, /pageCardMarkup\(p,c\.error\?0:c\.count\|\|0\)/, "Page list must preserve follower count display");
+assert.ok(pagesList.includes("pageCardMarkup(pages[i],countResult?.error?0:countResult?.count||0)"), "Page list must preserve follower count display with bounded-batch results");
 
 const pageDetailStart = html.indexOf("async function openPublicPage(id)");
 const pageDetailEnd = html.indexOf("\nfunction initPagesHome", pageDetailStart);
