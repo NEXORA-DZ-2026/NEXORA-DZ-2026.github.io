@@ -100,3 +100,10 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - The first regression attempt on commit `55ebff9729a1716b6347222e33253754fc149e43` failed because the source assertion exposed that the main profile-save upsert had not yet been changed (the prior edit affected the setup wizard instead). Corrected on commit `043406ad3957bd6ac3dd95b338e9df54fdc82f0e`.
 - Corrected commit CI passed: profile regression Run 23 (`53037778152`), NEXORA validation Run 414 (`53037778179`), JavaScript syntax Run 749 (`53037778357`), and AI runtime policy Run 121 (`53037778164`).
 - No real authenticated user session, actual image upload, or linked-page live E2E test has been performed. Section 1 remains IN PROGRESS and 0/15 sections are closed.
+
+
+## Live profile privacy regression rerun — 31 Dec 2026
+- Re-executed `nexora_profile_details_visibility_rpc_smoke.sql` against the live Supabase project in a rollback-only transaction: passed all four cases (hidden fields withheld from non-owner; owner reads all; enabled fields visible on public profile; private account details denied).
+- Re-executed `nexora_profile_visibility_update_rls_smoke.sql` rollback-only: non-owner update affected 0 rows; owner update affected 1 row.
+- Re-executed `nexora_profile_column_privileges_smoke.sql` rollback-only: simulated safe columns were readable and sensitive columns were not. After rollback, queried actual live grants and confirmed `authenticated` still has SELECT on `country`, `profile_birth_date`, and `cover_url`; migration 004 remains unapplied and the direct-REST privacy gap is still open.
+- These database tests do not replace authenticated browser tests. Real avatar/cover file upload, reload, and linked-page end-to-end synchronization remain unverified; no production deployment or merge was performed.
