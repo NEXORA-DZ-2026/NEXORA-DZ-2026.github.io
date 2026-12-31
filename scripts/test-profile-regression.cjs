@@ -1,0 +1,38 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const html = fs.readFileSync("index.html", "utf8");
+
+const loadStart = html.indexOf("async function loadProfile()");
+const loadEnd = html.indexOf("async function loadStats()", loadStart);
+assert.ok(loadStart >= 0 && loadEnd > loadStart, "Profile loader must remain identifiable");
+const load = html.slice(loadStart, loadEnd);
+assert.match(load, /from\("profiles"\)\.select\("\*"\)\.eq\("id",currentUser\.id\)\.maybeSingle\(\)/,
+  "Profile load must be scoped to the authenticated user's own profile");
+for (const field of ["display_name", "username", "bio", "avatar_url", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility"]) {
+  assert.ok(load.includes("currentProfile." + field), "Profile loader must hydrate " + field);
+}
+assert.match(load, /currentUser\.id/, "Profile loader must use current user identity");
+
+const saveStart = html.indexOf('el("saveProfileBtn").onclick=');
+const saveEnd = html.indexOf('function loadProfileVisibilitySettings()', saveStart);
+assert.ok(saveStart >= 0 && saveEnd > saveStart, "Profile save handler must remain identifiable");
+const save = html.slice(saveStart, saveEnd);
+assert.match(save, /if\(!display_name\|\|!country\)/, "Profile save must require display name and country");
+assert.match(save, /uploadPublicFile\(selectedAvatarFile,"avatars"\)/, "Avatar upload must use the avatar storage path");
+assert.match(save, /db\.from\("profiles"\)\.upsert\(profile,\{onConflict:"id"\}\)/, "Profile save must upsert by authenticated profile id");
+assert.match(save, /id:currentUser\.id/, "Profile writes must bind the row to the current user");
+assert.match(save, /if\(currentProfile\.account_mode==="page"\)/, "Linked page profile synchronization must be retained");
+assert.match(save, /\.eq\("linked_profile_id",currentUser\.id\)\.eq\("owner_id",currentUser\.id\)/,
+  "Linked page synchronization must be scoped to the current owner");
+
+const visibilityStart = html.indexOf('el("saveProfileVisibilityBtn").onclick=');
+const visibilityEnd = html.indexOf('el("changePasswordBtn").onclick=', visibilityStart);
+assert.ok(visibilityStart >= 0 && visibilityEnd > visibilityStart, "Profile visibility handler must remain identifiable");
+const visibility = html.slice(visibilityStart, visibilityEnd);
+for (const field of ["country", "work_type", "gender", "birth_date", "marital_status"]) {
+  assert.ok(visibility.includes(field + ":"), "Profile visibility preference must retain " + field);
+}
+assert.match(visibility, /db\.auth\.updateUser\(\{data:\{profile_visibility\}\}\)/,
+  "Visibility preferences must be stored in authenticated user metadata");
+
+console.log("NEXORA profile regression checks passed: authenticated profile scope, required fields, avatar path, owner-bound upsert, linked page sync, visibility preferences.");
