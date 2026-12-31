@@ -111,3 +111,16 @@ A live privilege check of the seven RLS-enabled/no-policy tables found no direct
 A live SQL DO-block test set a synthetic, verified, non-owner JWT claim context and invoked five sensitive SECURITY DEFINER RPCs. All five rejected the caller before mutation: owner-only geo settings, owner-only courier assignment, owner-only courier approval, staff/owner courier activation, and staff/owner BaridiMob verification. The SQL test file is committed at `supabase/tests/nexora_security_definer_negative_auth_smoke.sql`.
 
 **Scope limitation:** this test exercised function-level auth.uid()/JWT authorization branches from a privileged SQL session. It did not authenticate through PostgREST as two real accounts, did not validate grants/RLS at the HTTP boundary, and did not test authorized owner/staff success paths. It is a useful negative smoke test, not a complete authorization matrix or penetration test.
+
+
+## 9. Authenticated SECURITY DEFINER first-pass classification (2026-12-31)
+
+A catalog pass found 126 SECURITY DEFINER functions executable by `authenticated`; 118 definitions contain a direct `auth.uid()` reference and 8 do not. The eight were individually inventoried:
+
+- `nexora_delivery_public_settings`, `nexora_geo_access_settings`, `nexora_get_member_discovery_setting`: read-only singleton configuration getters.
+- `nexora_marketplace_public_stores`: public storefront listing; the inspected function explicitly returns `NULL` for `whatsapp_phone` rather than exposing the merchant phone field.
+- `nexora_public_track_delivery_parcel`, `nexora_public_track_merchant_parcel`: bearer-code tracking functions with minimized response fields.
+- `nexora_record_app_install`: anonymous-style installation telemetry insert; unique install UUID prevents duplicate IDs but not unlimited distinct-ID pollution.
+- `nexora_is_delivery_owner_profile(p_user_id)`: boolean owner-profile helper, executable by authenticated but not anon; it is called by `nexora_can_view_profile`. It accepts an arbitrary UUID and can reveal whether that UUID is the configured owner. This is a limited identity-enumeration signal; consider replacing with a no-argument current-user predicate if no caller genuinely needs arbitrary-user checks, after tracing every caller and testing profile visibility.
+
+This classification is only a first pass based on function definitions and grants. It does not prove all 126 functions are safe; 118 functions with `auth.uid()` still require review of the actual role/ownership predicates and cross-account behavior.
