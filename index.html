@@ -38,6 +38,7 @@
 <link rel="manifest" href="./manifest.json?v=6">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png?v=6">
 <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png?v=6">
+<script src="./nexora-config.js?v=1"></script>
 <script async id="nx-google-adsense-script" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6493670605420518" crossorigin="anonymous"></script>
 <title>NEXORA</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
@@ -1336,7 +1337,7 @@ table{max-width:100%}
   // or the user opens the public link instead of the installed app icon.
   document.documentElement.classList.remove("nx-install-gate");
 
- const imageEndpoint="https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-image";
+ const imageEndpoint=window.NEXORA_CONFIG.functionsUrl("nexora-ai-image");
  let imageFile=null;
  document.addEventListener("DOMContentLoaded",function(){
    const picker=document.getElementById("nxPublicAIImageFile");
@@ -1656,8 +1657,8 @@ window.addEventListener("error",function(e){window.__nexoraBootError=(e.message|
 window.addEventListener("unhandledrejection",function(e){const r=e.reason;window.__nexoraBootError="Promise: "+(r&&r.message?r.message:String(r));});
 </script>
 <script>
-const SUPABASE_URL="https://axobukkkzamsejlemzhn.supabase.co";
-const SUPABASE_KEY="sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS";
+const SUPABASE_URL=window.NEXORA_CONFIG.supabaseUrl;
+const SUPABASE_KEY=window.NEXORA_CONFIG.supabasePublishableKey;
 var db=window.db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"nexora-auth-login"}});
 window.nexoraReportInstalledApp=async function(){
  try{
@@ -7911,7 +7912,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     const {data,error}=await db.auth.getSession();
     if(error||!data?.session?.access_token)throw new Error("AUTH");
     const prompt="أنت المخرج والمنتج الإبداعي الرسمي لمنصة NEXORA. جهّز حزمة إنتاج كاملة لفيديو تعريفي احترافي مدته 45 إلى 60 ثانية باللغة العربية الفصحى السهلة مع لمسة جزائرية خفيفة. شرط أساسي: تظهر شخصية المساعد الرسمية NEXORA AI نفسها كشخصية مقدّم/مذيع داخل الفيديو، تتحدث مباشرة إلى المشاهد وتعرّف بالمنصة وتقود الانتقالات بين الأقسام؛ لا تستبدلها بمذيع بشري أو روبوت عشوائي. يجب استخدام تصميم الشخصية المعتمد من مشروع «شخصية NEXORA AI» كمرجع بصري ثابت في كل المشاهد، مع الحفاظ على الوجه والهيئة والألوان والنسب دون تغيير. شرط بصري غير قابل للتفاوض: أغلفة وأيقونات وأصول أقسام NEXORA الأصلية يجب أن تظهر كما هي تماماً من ملفاتها الأصلية، دون إعادة رسم أو توليد بديل أو تغيير ألوان أو كتابة أو قص أو تشويه أو إضافة عناصر فوقها؛ استخدم كل غلاف كصورة أصلية ثابتة كما هي، وغيّر فقط ترتيب اللقطات والانتقال بينها. لا تخترع أغلفة بديلة. عرّف NEXORA كمنصة تجمع التواصل والمجتمع والرسائل والمجموعات والقصص والفيديوهات والمتاجر والتوصيل وطلب التاكسي والوظائف والترويج في مكان واحد. لا تخترع أرقام مستخدمين أو إنجازات أو وعوداً غير مثبتة. أخرج: عنوان الفيديو، الفكرة الإبداعية، نصاً منطوقاً على لسان شخصية NEXORA AI، 6 إلى 8 مشاهد مرتبة مع ظهور الشخصية في دور المقدّم ووصف اللقطات والانتقالات، قائمة الأصول الأصلية المطلوب إدراجها دون تعديل، النصوص القصيرة الظاهرة على الشاشة، توجيه الموسيقى والمؤثرات، وخاتمة دعوة لاستخدام NEXORA. اجعل الهوية البصرية بنفسجية/زرقاء وأنيقة. اختم بفقرة Prompt جاهزة لمولد فيديو تتضمن صراحة قفل تصميم الشخصية وقفل كل الأغلفة الأصلية.";
-    const response=await fetch("https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
+    const response=await fetch(window.NEXORA_CONFIG.functionsUrl("nexora-ai-chat"),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
     const payload=await response.json().catch(()=>({}));
     if(!response.ok){if(response.status===429)throw new Error("LIMIT");if(response.status===503){if(payload.error==="ai_provider_not_configured")throw new Error("PROVIDER_KEY");if(payload.error==="ai_quota_service_unavailable"||payload.error==="quota_service_not_configured")throw new Error("QUOTA_CONFIG");throw new Error("NOT_READY")}throw new Error("FAILED")}
     const script=String(payload.reply||"").trim();if(!script)throw new Error("EMPTY");
@@ -7945,7 +7946,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    generate.disabled=true;generate.textContent="جارٍ تصميم الشخصية...";status.textContent="يتم إنشاء تصور بصري للشخصية.";
    try{
     const {data,error}=await db.auth.getSession();if(error||!data?.session?.access_token)throw new Error("AUTH");
-    const response=await fetch("https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-image",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({prompt:"Create a polished original mascot character concept for the NEXORA AI assistant. Character name: "+name+". Personality: "+role+". Visual design: "+look+". Show one full character, centered, clean premium studio background, professional 3D product character design, no extra text, no watermark.",image_base64:"",image_mime_type:"image/png"})});
+    const response=await fetch(window.NEXORA_CONFIG.functionsUrl("nexora-ai-image"),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({prompt:"Create a polished original mascot character concept for the NEXORA AI assistant. Character name: "+name+". Personality: "+role+". Visual design: "+look+". Show one full character, centered, clean premium studio background, professional 3D product character design, no extra text, no watermark.",image_base64:"",image_mime_type:"image/png"})});
     const payload=await response.json().catch(()=>({}));if(!response.ok||!payload.image_data_url)throw new Error(response.status===429?"LIMIT":"IMAGE");
     imageData=payload.image_data_url;preview.src=imageData;preview.classList.remove("hidden");save.disabled=false;status.textContent="تم إنشاء التصور. احفظه لإضافته إلى مشاريع شخصية NEXORA AI.";
    }catch(err){status.textContent=err.message==="AUTH"?"أعد تسجيل الدخول.":err.message==="LIMIT"?"بلغت الخدمة حد الاستخدام المؤقت. حاول لاحقاً.":"تعذر إنشاء الصورة. تحقق من تفعيل مزود الصور."}
@@ -9896,7 +9897,7 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 (function(){
  const endpoint="https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-chat";
  let history=[];
- window.NEXORA_AI_MASCOT_URL=window.NEXORA_AI_MASCOT_URL||"https://axobukkkzamsejlemzhn.supabase.co/storage/v1/object/public/public-media/nexora-ai/mascot.png?v=mascot-v1";
+ window.NEXORA_AI_MASCOT_URL=window.NEXORA_AI_MASCOT_URL||window.NEXORA_CONFIG.storagePublicUrl("public-media/nexora-ai/mascot.png")+"?v=mascot-v1";
  window.nxApplyMascot=function(){document.querySelectorAll("[data-nx-mascot]").forEach(img=>{img.onerror=function(){img.classList.remove("is-ready");img.removeAttribute("src")};img.onload=function(){img.classList.add("is-ready")};img.src=window.NEXORA_AI_MASCOT_URL})};
  window.nxOpenPublicAI=function(){const m=document.getElementById("nxPublicAIModal");if(!m)return;window.nxApplyMascot();m.classList.remove("hidden");setTimeout(()=>document.getElementById("nxPublicAIInput")?.focus(),80)};
  window.nxClosePublicAI=function(){document.getElementById("nxPublicAIModal")?.classList.add("hidden")};
