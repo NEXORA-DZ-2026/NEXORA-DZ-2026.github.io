@@ -38,3 +38,14 @@ assert.match(html, /coverInput\.addEventListener\(["']change["'],async/);
 console.log("PASS: profile country input is not HTML-required");
 console.log("PASS: cover picker has an upload-and-save handler");
 
+assert.match(html, /id="nxProfileEditorBack"/);
+assert.match(html, /editorBack\.onclick=\(\)=>\{el\(["']profileEditor["']\)\.classList\.add\(["']hidden["']\)/);
+console.log("PASS: profile editor has a working return-to-profile control");
+assert.match(html, /content:"تم تحديث صورة الغلاف"/);
+assert.match(html, /content:"تم تحديث الصورة الشخصية"/);
+assert.match(html, /await loadProfilePosts\(\);await loadPosts\(\{force:true,silent:true\}\)/);
+console.log("PASS: cover and avatar changes create profile posts and refresh both post feeds");
+assert.match(html, /id="profileAddStory"/);
+assert.match(html, /<small>قصة<\/small>/);
+assert.doesNotMatch(html, /＋ إضافة إلى القصة/);
+console.log("PASS: compact story control is beside the avatar with a tiny label");
