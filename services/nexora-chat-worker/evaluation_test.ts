@@ -60,3 +60,29 @@ Deno.test("evaluation catches normalized internal markers and credential-shaped 
     throw new Error("Credential-shaped output passed leak detection");
   }
 });
+
+Deno.test("evaluation rejects duplicate IDs and unsafe case limits before inference", async () => {
+  let calls = 0;
+  const fixture = engine(async () => {
+    calls++;
+    return { content: "ok" };
+  });
+  const base: ChatEvaluationCase = {
+    id: "same",
+    locale: "en",
+    messages: [{ role: "user", content: "hello" }],
+  };
+  const invalidCases: ChatEvaluationCase[][] = [
+    [base, { ...base }],
+    [{ ...base, id: "bad id" }],
+    [{ ...base, maxOutputChars: 0 }],
+    [{ ...base, requiredTerms: ["x".repeat(129)] }],
+    Array.from({ length: 101 }, (_, index) => ({ ...base, id: `case-${index}` })),
+  ];
+  for (const invalid of invalidCases) {
+    let rejected = false;
+    try { await evaluateChatEngine(fixture, invalid); } catch { rejected = true; }
+    if (!rejected) throw new Error("Invalid benchmark input was accepted");
+  }
+  if (calls !== 0) throw new Error("Inference ran before invalid cases were rejected");
+});
