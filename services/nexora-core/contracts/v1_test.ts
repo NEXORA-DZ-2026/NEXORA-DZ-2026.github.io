@@ -1,4 +1,5 @@
-import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+function assert(value: unknown, message = "Assertion failed"): asserts value { if (!value) throw new Error(message); }
+function assertEquals(actual: unknown, expected: unknown): void { if (actual !== expected) throw new Error(`Expected ${String(expected)}, got ${String(actual)}`); }
 import { mayUseVideoCapability, validateGenerateInput, type Principal } from "./v1.ts";
 Deno.test("accepts bounded multilingual chat input", () => assert(validateGenerateInput({ capability:"chat.generate", messages:[{role:"user",content:"مرحبا"}] })));
 Deno.test("rejects unknown capability and oversized chat", () => {
