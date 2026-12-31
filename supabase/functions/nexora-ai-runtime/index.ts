@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { authorizeCapability, isCapability, sanitizeInput, validateChatMessages } from "./policy.ts";
+import { authorizeCapability, isCapability, readBoundedText, sanitizeInput, validateChatMessages } from "./policy.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -153,8 +153,8 @@ Deno.serve(async (req: Request) => {
 
   let body: Record<string, unknown>;
   try {
-    const raw = await req.text();
-    if (new TextEncoder().encode(raw).byteLength > 8_000) return json({ error: "request_too_large" }, 413);
+    const raw = await readBoundedText(req, 8_000);
+    if (raw === null) return json({ error: "request_too_large" }, 413);
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ error: "invalid_json_body" }, 400);
     body = parsed as Record<string, unknown>;
