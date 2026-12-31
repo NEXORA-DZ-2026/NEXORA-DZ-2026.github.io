@@ -19,3 +19,7 @@ v1 defines chat.generate, image.generate, image.edit, video.generate, voice.synt
 
 ## Current status
 This is a portable TypeScript contract with validation tests. It has no production adapter, no database implementation, no queue, no storage implementation, and no model weights. Existing production services remain unchanged. No data is migrated or sent to a new provider.
+
+## Input validation hardening
+
+The v1 source validator rejects unknown top-level and message fields (preventing accidental mass assignment), trims and rejects blank chat content, applies bounded primitive-only media options, and enforces capability-specific required inputs. Image edits require an owned opaque source-object identifier plus an instruction; transcription requires a source-object identifier. These checks are contract-level validation only: production authorization and object ownership must still be enforced by trusted server adapters.
