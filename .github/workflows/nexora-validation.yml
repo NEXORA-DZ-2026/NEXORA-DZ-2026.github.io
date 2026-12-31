@@ -23,17 +23,17 @@ jobs:
           function validateHtml(file) {
             assert.ok(fs.existsSync(file), 'Missing required file: ' + file);
             const html = fs.readFileSync(file, 'utf8');
-            const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+            const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
             let checked = 0;
             for (const [, attrs, body] of scripts) {
-              if (/\\bsrc\\s*=/.test(attrs)) continue;
-              const type = (attrs.match(/\\btype\\s*=\\s*["']([^"']+)/i) || [])[1] || 'text/javascript';
-              if (/^(application\\/ld\\+json|application\\/json|importmap)$/i.test(type)) {
+              if (/\bsrc\s*=/.test(attrs)) continue;
+              const type = (attrs.match(/\btype\s*=\s*["']([^"']+)/i) || [])[1] || 'text/javascript';
+              if (/^(application\/ld\+json|application\/json|importmap)$/i.test(type)) {
                 JSON.parse(body);
                 checked++;
                 continue;
               }
-              if (/^(text|application)\\/(java|ecma)script$/i.test(type) || type === 'module') {
+              if (/^(text|application)\/(java|ecma)script$/i.test(type) || type === 'module') {
                 new Function(body);
                 checked++;
               }
@@ -44,7 +44,7 @@ jobs:
 
           const index = validateHtml('index.html');
           validateHtml('product-studio.html');
-          const cacheNames = [...index.matchAll(/nexora-v(\\d+)/g)].map(x => x[0]);
+          const cacheNames = [...index.matchAll(/nexora-v(\d+)/g)].map(x => x[0]);
           assert.ok(cacheNames.length, 'No NEXORA service-worker cache version found');
           assert.ok(fs.existsSync('sw.js'), 'Missing sw.js');
           const sw = fs.readFileSync('sw.js', 'utf8');
