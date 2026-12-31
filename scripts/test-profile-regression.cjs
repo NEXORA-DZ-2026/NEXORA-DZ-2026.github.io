@@ -6,10 +6,13 @@ const loadStart = html.indexOf("async function loadProfile()");
 const loadEnd = html.indexOf("async function loadStats()", loadStart);
 assert.ok(loadStart >= 0 && loadEnd > loadStart, "Profile loader must remain identifiable");
 const load = html.slice(loadStart, loadEnd);
-assert.ok(load.includes('db.from("profiles").select("id,') &&
-  load.includes('account_mode,profile_visibility").eq("id",currentUser.id).maybeSingle()') &&
-  !load.includes("profile_birth_date") && !load.includes("profile_gender") && !load.includes("profile_marital_status") && !load.includes("profile_work_type"),
-  "Profile load must use an explicit projection including persisted visibility, scoped to the authenticated user's own profile");
+const ownProfileProjection = load.match(/db\\.from\\("profiles"\\)\\.select\\("([^"]+)"\\)\\.eq\\("id",currentUser\\.id\\)\\.maybeSingle\\(\\)/);
+assert.ok(ownProfileProjection, "Own profile must use an explicit user-scoped projection");
+const ownProfileColumns = ownProfileProjection[1].split(",");
+for (const privateColumn of ["country", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status"]) {
+  assert.ok(!ownProfileColumns.includes(privateColumn), "Private profile column must be retrieved only through the visibility-aware RPC: " + privateColumn);
+}
+assert.ok(ownProfileColumns.includes("profile_visibility"), "Own profile query must include persisted visibility settings");
 for (const field of ["display_name", "username", "bio", "avatar_url", "country", "chat_avatar_shape", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility"]) {
   assert.ok(load.includes("currentProfile." + field) || load.includes("currentProfile?." + field), "Profile loader must hydrate " + field);
 }
