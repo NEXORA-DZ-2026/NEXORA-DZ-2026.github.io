@@ -22,7 +22,8 @@ assert.ok(handler.includes("openNexoraConversation(conv.id,label)"), "Conversati
 
 assert.ok(handler.includes('db.from("conversation_members").select("conversation_id,user_id").in("conversation_id",directIds).neq("user_id",currentUser.id)'), "Direct conversation members must be fetched in one scoped query");
 assert.ok(handler.includes('db.from("profiles").select("id,display_name,avatar_url").in("id",otherIds)'), "Conversation participant profiles must be fetched in one scoped query");
-assert.ok(handler.includes("Promise.all(otherIds.map(async userId=>"), "Owner profile checks must run concurrently");
+assert.ok(handler.includes("for(let offset=0;offset<otherIds.length;offset+=8)"), "Owner profile checks must use bounded batches");
+assert.ok(handler.includes("Promise.all(batch.map(async userId=>"), "Owner profile checks within each batch must run concurrently");
 assert.ok(handler.includes('db.rpc("nexora_is_delivery_owner_profile",{p_user_id:userId})'), "NEXORA profile identity check must remain");
 assert.ok(handler.includes("ownerById.get(otherId)"), "NEXORA account label must remain applied");
 assert.ok(handler.includes("nexoraGetChatNickname(conv.id)"), "User-defined conversation nicknames must remain applied");
