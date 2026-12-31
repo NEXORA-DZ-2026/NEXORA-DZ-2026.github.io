@@ -7859,7 +7859,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    if(!owner())return;
    workspace.innerHTML="";workspace.append(make("h4","","إنشاء مشروع إبداعي جديد"));
    const title=field("اسم المشروع","text","","مثلاً: أغنيتي الأولى / مسلسل قصير");
-   const type=field("نوع المشروع","select");[["song","أغنية"],["story","قصة أو رواية"],["video","فيديو كليب"],["film","فيلم أو مسلسل"],["design","صور وتصاميم"],["campaign","حملة إعلانية"],["other","مشروع آخر"]].forEach(([v,l])=>type.input.add(new Option(l,v)));
+   const type=field("نوع المشروع","select");[["song","أغنية"],["story","قصة أو رواية"],["video","فيديو"],["music_video","فيديو كليب"],["long_video","فيديو طويل"],["film","فيلم"],["series","مسلسل / حلقات"],["voice_track","أداء صوتي / غنائي"],["design","صور وتصاميم"],["campaign","حملة إعلانية"],["other","مشروع آخر"]].forEach(([v,l])=>type.input.add(new Option(l,v)));
    const idea=field("الفكرة والوصف الأساسي","textarea","","اكتب فكرتك أو اطلب من المساعد ابتكارها لاحقاً");
    const targets=make("div","nx-creator-platforms");targets.append(make("strong","","أماكن النشر المستهدفة (تجهيز داخل NEXORA)"));
    const checks=[];platformOptions.forEach(v=>{const l=make("label","nx-owner-note");const c=make("input","");c.type="checkbox";c.value=v;l.append(c,document.createTextNode(" "+v));targets.append(l);checks.push(c)});
