@@ -112,4 +112,17 @@ for (const field of ["owner_id","name","username","category","avatar_url","cover
   assert.match(pageDetail, new RegExp("\\bp\\." + field + "\\b"), "Page detail must retain " + field);
 }
 
+
+const otherStart = html.indexOf("async function showOther(p)");
+const otherEnd = html.indexOf("\nasync function ", otherStart + 20);
+assert.ok(otherStart >= 0 && otherEnd > otherStart, "Section router boundaries must exist");
+const otherRouter = html.slice(otherStart, otherEnd);
+const reelsQuery = otherRouter.match(/db\.from\("posts"\)\.select\("([^"]+)"\)\.eq\("media_type","video"\)\.order\("created_at",\{ascending:false\}\)\.limit\(40\)/);
+assert.ok(reelsQuery, "Reels listing must use an explicit reviewed post projection");
+assert.deepEqual(reelsQuery[1].split(","), expected, "Reels listing must retain the reviewed post fields");
+
+assert.match(pageDetail, /db\.from\("posts"\)\.select\("([^"]+)"\)\.eq\("user_id",p\.linked_profile_id\)\.is\("page_id",null\)/, "Linked page posts must use an explicit projection");
+assert.deepEqual(pageDetail.match(/db\.from\("posts"\)\.select\("([^"]+)"\)\.eq\("user_id",p\.linked_profile_id\)/)[1].split(","), expected, "Linked page posts must retain reviewed post fields");
+assert.match(pageDetail, /for\(const post of linkedPosts\.data\)await renderPost\(post,postsBox\)/, "Linked page posts must retain standard rendering");
+
 console.log("NEXORA feed query projection tests passed");
