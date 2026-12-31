@@ -3740,7 +3740,7 @@ async function nexoraSearchRun(raw){
    results.append(section);
   }
   if(nexoraSearchMode==="all"||nexoraSearchMode==="posts"){
-   const {data,error}=await db.from("posts").select("*").neq("media_type","video").ilike("content",pattern).order("created_at",{ascending:false}).limit(15);if(error)throw error;
+   const {data,error}=await db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").neq("media_type","video").ilike("content",pattern).order("created_at",{ascending:false}).limit(15);if(error)throw error;
    if(request!==nexoraSearchRequest)return;
    const section=document.createElement("section");section.className="card";const h=document.createElement("div");h.className="section-title";h.textContent="المنشورات";section.append(h);
    if(!data?.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد منشورات مطابقة أو لا تملك صلاحية رؤيتها.";section.append(empty)}
@@ -3748,7 +3748,7 @@ async function nexoraSearchRun(raw){
    results.append(section);
   }
   if(nexoraSearchMode==="all"||nexoraSearchMode==="videos"){
-   const {data,error}=await db.from("posts").select("*").eq("media_type","video").ilike("content",pattern).order("created_at",{ascending:false}).limit(12);if(error)throw error;
+   const {data,error}=await db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").eq("media_type","video").ilike("content",pattern).order("created_at",{ascending:false}).limit(12);if(error)throw error;
    if(request!==nexoraSearchRequest)return;
    const section=document.createElement("section");section.className="card";const h=document.createElement("div");h.className="section-title";h.textContent="الفيديوهات";section.append(h);
    if(!data?.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد فيديوهات مطابقة.";section.append(empty)}
@@ -3959,7 +3959,7 @@ async function renderNexoraJobs(box){
   const back=document.createElement("button");back.className="nxj-back";back.textContent="← العودة إلى ملف البحث";back.onclick=()=>onBack?onBack():renderNexoraJobs(el("otherContent"));target.append(back);
   const heading=document.createElement("div");heading.className="nxj-section-head";heading.innerHTML=kind==="seek"?"<h3>🧑‍🔧 منشورات طلب العمل</h3>":"<h3>🏪 منشورات البحث عن عامل</h3>";target.append(heading);
   if(kind==="seek"){
-   const {data:posts,error}=await db.from("posts").select("*").like("content","🧑‍🔧 طلب عمل%").order("created_at",{ascending:false}).limit(100);
+   const {data:posts,error}=await db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").like("content","🧑‍🔧 طلب عمل%").order("created_at",{ascending:false}).limit(100);
    if(error){const e=document.createElement("div");e.className="nxj-empty";e.textContent="تعذر تحميل منشورات طلب العمل: "+error.message;target.append(e);return}
    if(!posts?.length){const e=document.createElement("div");e.className="nxj-empty";e.textContent="لا توجد منشورات طلب عمل منشورة حالياً.";target.append(e);return}
    const list=document.createDocumentFragment();for(const post of posts)await renderPost(post,list);target.append(list);return;
