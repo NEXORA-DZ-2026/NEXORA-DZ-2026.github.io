@@ -21,6 +21,7 @@ for (const field of ["display_name", "username", "bio", "avatar_url", "country",
   assert.ok(load.includes("currentProfile." + field) || load.includes("currentProfile?." + field), "Profile loader must hydrate " + field);
 }
 assert.match(load, /currentUser\.id/, "Profile loader must use current user identity");
+assert.match(load, /if\(error\)throw error/, "Profile loader must surface base profile query errors instead of silently rendering partial data");
 assert.ok(load.includes("account_mode"), "Profile projection must include account mode");
 assert.ok(load.indexOf("currentProfile=data||{}") < load.indexOf("nexoraSyncAccountMode()"),
   "Account mode must be synchronized only after the profile record is hydrated");
@@ -36,6 +37,9 @@ assert.match(save, /uploadPublicFile\(selectedAvatarFile,"avatars"\)/, "Avatar u
 assert.match(html, /db\.from\("profiles"\)\.update\(\{cover_url:url\}\)\.eq\("id",currentUser\.id\)\.select\("id,cover_url"\)\.maybeSingle\(\)/, "Cover image must persist to the authenticated profile row and verify the saved row");
 assert.match(load, /currentProfile\.cover_url/, "Profile loader must restore the saved cover image");
 assert.match(save, /db\.from\("profiles"\)\.upsert\(profile,\{onConflict:"id"\}\)/, "Profile save must upsert by authenticated profile id");
+assert.match(save, /upsert\(profile,\{onConflict:"id"\}\)\.select\("id"\)\.maybeSingle\(\)/, "Profile save must verify the updated profile row was returned");
+assert.match(save, /if\(!profileSaved\)throw new Error/, "Profile save must not report success without a confirmed profile row");
+assert.match(save, /\.select\("id"\)\.maybeSingle\(\);if\(linked\.error\)pageSyncWarning=linked\.error\.message;else if\(!linked\.data\)/, "Linked page sync must verify that a matching page row was updated");
 assert.match(save, /id:currentUser\.id/, "Profile writes must bind the row to the current user");
 assert.match(save, /if\(currentProfile\.account_mode==="page"\)/, "Linked page profile synchronization must be retained");
 assert.match(save, /cover_url:currentProfile\.cover_url\|\|null/, "Linked page sync must include the profile cover image");
@@ -80,5 +84,6 @@ assert.match(privacy, /if\(!data\)throw new Error/, "Privacy save must not repor
 assert.match(privacy, /finally\{btn\.disabled=false\}/, "Privacy save button must be re-enabled after success or failure");
 
 assert.match(html, /تم حفظ غلاف الملف الشخصي، لكن تعذرت مزامنته مع الصفحة المرتبطة/, "Cover save must distinguish profile persistence from linked-page sync failure");
+assert.match(html, /\.eq\("owner_id",currentUser\.id\)\.select\("id"\)\.maybeSingle\(\)/, "Cover page synchronization must confirm a matching owner-bound page row");
 assert.match(html, /if\(p\.cover_url\)\{const cover=document\.createElement\("img"\)/, "Public member profile must display the saved cover image");
 console.log("NEXORA profile regression checks passed: authenticated profile scope, avatar and cover persistence, owner-bound writes, linked page sync, visibility preferences.");
