@@ -1,5 +1,6 @@
 import {
   authorizeCapability,
+  authorizeVerifiedAccess,
   CAPABILITIES,
   isCapability,
   readBoundedText,
@@ -89,4 +90,10 @@ Deno.test("private worker endpoint requires a clean HTTPS base URL", () => {
       throw new Error("Unsafe private endpoint accepted: " + invalid);
     }
   }
+});
+
+Deno.test("unverified accounts cannot use AI unless trusted owner", () => {
+  if (authorizeVerifiedAccess(false, false)) throw new Error("Unverified account was allowed");
+  if (!authorizeVerifiedAccess(true, false)) throw new Error("Verified account was denied");
+  if (!authorizeVerifiedAccess(false, true)) throw new Error("Trusted owner bypass was denied");
 });
