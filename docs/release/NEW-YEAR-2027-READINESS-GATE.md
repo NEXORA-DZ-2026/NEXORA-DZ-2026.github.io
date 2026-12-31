@@ -5,14 +5,14 @@
 **Purpose:** a truthful gate for a controlled test release; not authorization to publish or cut over production.
 
 ## Verified in this development branch
-- GitHub Actions NEXORA validation completed successfully for commit `f7485bc8ea9cfe74f0b0c796b90ecadc2f6a6d2c`.
+- GitHub Actions NEXORA validation completed successfully for commit `ecd179a0d652976ed8ac1d02d5690e439042cea5`.
 - GitHub Actions NEXORA AI runtime policy tests completed successfully for the same commit.
 - The AI workflow ran gateway policy tests, private chat worker tests, NEXORA core API contract tests, external AI endpoint guard, external-origin inventory, and deployment portability checks.
 - A provider-neutral NEXORA Core API contract and validation tests now exist under `services/nexora-core/contracts/`.
 - Private chat worker tests were expanded to cover invalid paths/methods, malformed JSON, empty content, and concurrency limit behavior.
 - Changes remain on the development branch. No merge to `main` or production cutover is part of this work.
 
-## Explicitly not verified / not ready to claim
+## Additional verified security work\n- The AI gateway now reads request bodies with a streaming 8 KB cap; it rejects oversized bodies before buffering the full request.\n- Input-size validation measures UTF-8 bytes, including multibyte Arabic text.\n- The private chat worker no longer exposes its internal model key through the readiness endpoint and validates resource-limit configuration at startup.\n- CI caught a mismatch between the worker minimum body-size setting and one test fixture; the fixture was corrected, then the full workflow passed.\n- Final verified test totals on commit `ecd179a0d652976ed8ac1d02d5690e439042cea5`: gateway policy 9/9, private worker 10/10, core API contract 5/5, deployment portability 10/10, plus the frontend validation workflow.\n\n## Explicitly not verified / not ready to claim
 - No private model weights or dedicated inference host are provisioned.
 - The new private gateway is not deployed or connected to the production app.
 - Existing production chat and image generation still depend on OpenAI.
@@ -30,7 +30,7 @@
 5. Publish only a clearly labelled controlled beta if the required user journeys, authorization boundaries, rollback, and support path are demonstrated.
 
 ## Release decision
-**Engineering branch CI:** PASS for the two listed workflow runs.  
+**Engineering branch CI:** PASS for the final verified commit and both workflows.  
 **Independent AI runtime:** NOT READY.  
 **Full independence announcement:** NOT READY.  
 **Public production launch approval:** NOT GRANTED by this document.
