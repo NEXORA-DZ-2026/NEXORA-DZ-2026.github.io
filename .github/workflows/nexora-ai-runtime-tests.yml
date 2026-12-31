@@ -57,6 +57,8 @@ jobs:
         run: deno test services/nexora-chat-worker/private_runtime_adapter_test.ts
       - name: Run secure worker startup configuration tests
         run: deno test services/nexora-chat-worker/startup_config_test.ts
+      - name: Type-check private chat worker entrypoint
+        run: deno check services/nexora-chat-worker/main.ts
       - name: Run multilingual chat engine evaluation harness tests
         run: deno test services/nexora-chat-worker/evaluation_test.ts
       - name: Run NEXORA core API contract tests
