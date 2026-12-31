@@ -38,7 +38,7 @@ assert.equal(ownProfileLoader.match(/db\\.from\\("posts"\\)\\.select\\("([^"]+)"
 assert.match(ownProfileLoader, /renderPost\\(post,box\\)/, "Own-profile cards must still use the standard renderer");
 
 const memberStart = html.indexOf("async function openMemberProfile(userId)");
-const memberEnd = html.indexOf("\\nasync function loadComments", memberStart);
+const memberEnd = html.indexOf("\\nasync function setPostReaction", memberStart);
 assert.ok(memberStart >= 0 && memberEnd > memberStart, "Member-profile loader boundaries must exist");
 const memberLoader = html.slice(memberStart, memberEnd);
 assert.match(memberLoader, /db\\.from\\("posts"\\)\\.select\\("([^"]+)"\\)/, "Member-profile posts must use an explicit projection");
