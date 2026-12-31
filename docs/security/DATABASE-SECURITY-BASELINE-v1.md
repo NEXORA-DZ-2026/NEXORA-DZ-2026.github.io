@@ -98,3 +98,10 @@ Do not call the database hardened until:
 - GitHub Actions run `53020128482`: all 14 listed steps completed successfully, including the private chat worker type-check.
 - No penetration test, production attack simulation, Storage policy audit, restore drill, or full RPC body review has been completed.
 - This report contains no user records, credentials, or private keys.
+
+
+## RLS verification-gate interpretation correction (2026-12-31)
+
+A follow-up query checked the `pg_policies.permissive` column directly. The 72 `nx_gate_*` and 4 `nexora_fcm_verified_gate_*` policies (76 total across 68 tables) are all **RESTRICTIVE**, not PERMISSIVE. PostgreSQL combines restrictive policies with AND, so these gates do not broaden row access; they add a verification requirement alongside table-specific policies. An earlier preliminary interpretation that they exposed cross-account records was incorrect and is withdrawn. Do not remove these policies. The proposed cleanup migration was deleted before application. A read-only regression assertion now verifies that the gates remain restrictive.
+
+This does not replace a complete review of every permissive table policy, SECURITY DEFINER function, Storage object policy, or cross-account test.
