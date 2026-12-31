@@ -41,3 +41,13 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - Previously passing CI checks remain evidence for the exact tests they cover; they do not close whole sections.
 - Work stays on the development branch. No merge to main or production deployment is authorized by this register.
 - Real Android/network end-to-end tests are deferred to the final platform-wide release section, as agreed. Any section that needs backend behavioral proof before closure remains open until that proof is obtained.
+
+
+## Current section evidence — 1. Profile and account identity
+- Fully closed sections: 0 / 15; remaining sections: 15 / 15.
+- Profile query now fetches only the reviewed 17 fields needed by the profile screen.
+- Profile regression workflow passed on commit `f5429566a70a5252a48cb3153c41594776d4f154` (test syntax and profile regression assertions).
+- Main frontend validation passed on the same commit (Run 366).
+- Supabase rollback-only RLS behavior test passed for five cases: private hidden from non-friend; private visible to owner; friends-only hidden from non-friend; friends-only visible to owner; public visible to non-friend. Test mutations were rolled back.
+- Privacy save now requires a returned updated profile row before showing success and always re-enables the button after success or failure.
+- Remaining before closure: verify actual profile edit/avatar/cover flows and linked account-page synchronization using separate authenticated accounts. Final Android/device/network checks remain at the platform-wide release gate. The rollback-only RLS test does not replace complete user-flow testing.
