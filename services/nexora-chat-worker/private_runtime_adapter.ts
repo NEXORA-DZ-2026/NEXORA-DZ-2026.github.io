@@ -28,6 +28,35 @@ function safeCount(value: unknown): number | undefined {
   return Number.isSafeInteger(value) && (value as number) >= 0 ? value as number : undefined;
 }
 
+async function readBoundedText(response: Response, maxBytes: number): Promise<string> {
+  const declared = Number(response.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel().catch(() => undefined);
+    throw new Error("Private inference response exceeded its limit.");
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let output = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Error("Private inference response exceeded its limit.");
+      }
+      output += decoder.decode(value, { stream: true });
+    }
+    output += decoder.decode();
+    return output;
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): LocalChatEngine {
   if (!config.bearerToken || config.bearerToken.length < 24) throw new Error("A strong private runtime token is required.");
   if (!config.modelKey || config.modelKey.length > 120) throw new Error("A valid fixed model key is required.");
@@ -49,8 +78,7 @@ export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): Lo
           method: "GET", headers, redirect: "error",
         });
         if (!response.ok) return false;
-        const text = await response.text();
-        if (new TextEncoder().encode(text).byteLength > 16_384) return false;
+        const text = await readBoundedText(response, 16_384);
         const payload = JSON.parse(text);
         return payload?.status === "ready" &&
           payload.artifact_loaded === true &&
@@ -74,10 +102,7 @@ export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): Lo
         }),
       });
       if (!response.ok) throw new Error("Private inference runtime returned a non-success status.");
-      const declared = Number(response.headers.get("content-length") ?? "0");
-      if (Number.isFinite(declared) && declared > maxResponseBytes) throw new Error("Private inference response exceeded its limit.");
-      const raw = await response.text();
-      if (new TextEncoder().encode(raw).byteLength > maxResponseBytes) throw new Error("Private inference response exceeded its limit.");
+      const raw = await readBoundedText(response, maxResponseBytes);
       let payload: any;
       try { payload = JSON.parse(raw); } catch { throw new Error("Private inference runtime returned invalid JSON."); }
       const content = payload?.choices?.[0]?.message?.content;
