@@ -70,3 +70,19 @@ The 72 `nx_gate_*` and 4 `nexora_fcm_verified_gate_*` policies are all `RESTRICT
 - Selected media-reference counts: zero post/story references to `public-media`, one profile avatar reference.
 - No private object contents, customer messages, or personal media were downloaded or inspected.
 - No brute-force, penetration, cross-account API, or restore test was performed.
+
+
+## 6. Follow-up catalog verification (2026-12-31)
+
+A second live catalog pass checked permissive policies whose `USING` or `WITH CHECK` expression is literally `true`, and separately checked permissive `UPDATE`/`ALL` policies for a missing `WITH CHECK` clause.
+
+- Exactly three permissive unconditional `SELECT` policies were returned: `nexora_ad_pricing`, `nexora_ad_settings`, and `nexora_marketplace_product_reactions`.
+- The first two expose configuration/pricing rows to signed-in users and appear consistent with public app configuration use; retain pending a column-level product review.
+- `nexora_marketplace_product_reactions` exposes every reaction row to every authenticated account, including reactions for unavailable products or inactive merchants. The current table counts were zero reactions, zero products, and zero merchants; therefore no existing reaction records were present at the time of this check, but the policy would apply to future records.
+- No permissive `UPDATE` or `ALL` policy with a missing `WITH CHECK` clause was found in `public`.
+- The reaction table's INSERT and DELETE policies are user-scoped; its UPDATE policy has both ownership `USING` and `WITH CHECK` expressions. The merchant/product SELECT policies inspected were scoped to active products/merchants, merchant ownership, or the NEXORA owner.
+- The previously prepared migration `20261231180000_scope_marketplace_reaction_reads.sql` is still development-branch work only. A rollback-only structural check passed earlier; it has not been applied to production. No production policy was changed by this follow-up.
+
+### Decision
+
+Keep the marketplace-reaction policy as a documented privacy issue until the prepared migration receives cross-account API tests and explicit approval for production deployment. Do not remove the 76 restrictive verification gates. This follow-up remains a catalog/policy-structure review, not a two-account runtime authorization test.
