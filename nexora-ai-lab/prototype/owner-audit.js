@@ -49,9 +49,14 @@ function evaluateCheck(checkInput, observation) {
       evidence: redactSensitive(observation.evidence || null),
       detail: String(observation.detail || 'Execution result is incomplete.') };
   }
-  if (status === 'passed' && (!observation.evidence || observation.acceptanceMet !== true)) {
-    return { ...check, status: 'needs_review', evidence: redactSensitive(observation.evidence || null),
-      detail: 'A Passed result requires evidence and an explicit acceptanceMet=true.' };
+  const hasEvidence = observation.evidence && typeof observation.evidence === 'object' && Object.keys(observation.evidence).length > 0;
+  if (['passed', 'failed'].includes(status) && !hasEvidence) {
+    return { ...check, status: 'needs_review', evidence: null,
+      detail: 'A confirmed pass or failure requires non-empty execution evidence.' };
+  }
+  if (status === 'passed' && observation.acceptanceMet !== true) {
+    return { ...check, status: 'needs_review', evidence: redactSensitive(observation.evidence),
+      detail: 'A Passed result requires explicit acceptanceMet=true.' };
   }
   return { ...check, status,
     evidence: redactSensitive(observation.evidence || null),
