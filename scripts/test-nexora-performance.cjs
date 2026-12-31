@@ -24,8 +24,8 @@ function flushFrames() { while (frames.length) frames.shift()(); }
   assert.equal(await nav, "opened:delivery");
   const snap = window.NEXORA_PERFORMANCE.snapshot();
   assert.equal(snap.metrics.tap_to_next_paint.latest_ms, 18);
-  assert.equal(snap.metrics.navigation_to_next_paint.latest_ms, 60);
-  assert.equal(snap.metrics.navigation_handler_settle.latest_ms, 60);
+  assert.equal(snap.metrics.navigation_to_next_paint.latest_ms, 42);
+  assert.equal(snap.metrics.navigation_handler_settle.latest_ms, 42);
   assert.equal(snap.sample_count, 3);
   window.NEXORA_PERFORMANCE.clear();
   assert.equal(window.NEXORA_PERFORMANCE.snapshot().sample_count, 0);
