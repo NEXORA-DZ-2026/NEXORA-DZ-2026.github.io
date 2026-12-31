@@ -5,21 +5,21 @@
 **Purpose:** a truthful gate for a controlled test release; not authorization to publish or cut over production.
 
 ## Verified in this development branch
-- GitHub Actions NEXORA validation completed successfully for commit `ecd179a0d652976ed8ac1d02d5690e439042cea5`.
+- GitHub Actions NEXORA validation completed successfully for commit `3d24252e7d3fc50082d747b49fbad45dbd391cfe`.
 - GitHub Actions NEXORA AI runtime policy tests completed successfully for the same commit.
 - The AI workflow ran gateway policy tests, private chat worker tests, NEXORA core API contract tests, external AI endpoint guard, external-origin inventory, and deployment portability checks.
 - A provider-neutral NEXORA Core API contract and validation tests now exist under `services/nexora-core/contracts/`.
 - Private chat worker tests were expanded to cover invalid paths/methods, malformed JSON, empty content, and concurrency limit behavior.
 - Changes remain on the development branch. No merge to `main` or production cutover is part of this work.
 
-## Additional verified security work\n- The AI gateway now reads request bodies with a streaming 8 KB cap; it rejects oversized bodies before buffering the full request.\n- Input-size validation measures UTF-8 bytes, including multibyte Arabic text.\n- The private chat worker no longer exposes its internal model key through the readiness endpoint and validates resource-limit configuration at startup.\n- CI caught a mismatch between the worker minimum body-size setting and one test fixture; the fixture was corrected, then the full workflow passed.\n- Final verified test totals on commit `ecd179a0d652976ed8ac1d02d5690e439042cea5`: gateway policy 9/9, private worker 10/10, core API contract 5/5, deployment portability 10/10, plus the frontend validation workflow.\n\n## Explicitly not verified / not ready to claim
+## Additional verified security work\n- The AI gateway now reads request bodies with a streaming 8 KB cap; it rejects oversized bodies before buffering the full request.\n- Input-size validation measures UTF-8 bytes, including multibyte Arabic text.\n- The private chat worker no longer exposes its internal model key through the readiness endpoint and validates resource-limit configuration at startup.\n- CI caught a mismatch between the worker minimum body-size setting and one test fixture; the fixture was corrected, then the full workflow passed.\n- Final verified test totals on commit `3d24252e7d3fc50082d747b49fbad45dbd391cfe`: gateway policy 9/9, private worker 10/10, core API contract 5/5, deployment portability 10/10, plus the frontend validation workflow.\n\n## Explicitly not verified / not ready to claim
 - No private model weights or dedicated inference host are provisioned.
 - The new private gateway is not deployed or connected to the production app.
 - Existing production chat and image generation still depend on OpenAI.
 - The current app still depends on Supabase for authentication, database, functions, and storage.
 - The current web origin still depends on GitHub Pages.
 - No full browser network capture, penetration test, disaster-recovery restore drill, Android release build, or end-to-end production user journey was completed in this gate.
-- The new core API contracts are not yet wired to production adapters.
+- The core API contract tests now run without downloading an external assertion library; production adapters are still not wired.
 - No claim of complete platform independence or global-scale readiness is justified.
 
 ## Safe release sequence
