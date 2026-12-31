@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { authorizeCapability, isCapability, sanitizeInput } from "./policy.ts";
+import { authorizeCapability, isCapability, sanitizeInput, validateChatMessages } from "./policy.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -65,22 +65,6 @@ async function findEnabledModel(capability: string) {
   return Array.isArray(rows) && rows.length ? rows[0] : null;
 }
 
-function validateChatInput(input: Record<string, unknown>) {
-  const messages = input.messages;
-  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) return null;
-  const clean = messages.map((message) => ({
-    role: message?.role,
-    content: typeof message?.content === "string" ? message.content.trim() : "",
-  }));
-  if (clean.some((message) =>
-    !["user", "assistant"].includes(message.role) ||
-    !message.content ||
-    message.content.length > 4_000
-  )) return null;
-  if (clean[clean.length - 1].role !== "user") return null;
-  if (clean.reduce((sum, message) => sum + message.content.length, 0) > 12_000) return null;
-  return clean;
-}
 
 async function reserveChatQuota(userId: string) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/nexora_reserve_ai_chat`, {
@@ -193,7 +177,7 @@ Deno.serve(async (req: Request) => {
   if (body.capability !== "chat.generate") {
     return json({ error: "capability_adapter_not_implemented" }, 503);
   }
-  const messages = validateChatInput(input);
+  const messages = validateChatMessages(input);
   if (!messages) return json({ error: "invalid_chat_messages" }, 400);
   if (!privateChatEndpoint() || !PRIVATE_RUNTIME_TOKEN) return json({ error: "private_nexora_runtime_not_configured" }, 503);
 
