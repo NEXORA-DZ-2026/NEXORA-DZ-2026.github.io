@@ -1,27 +1,38 @@
-# NEXORA AI runtime gateway scaffold
+# NEXORA AI runtime gateway
 
-Status: **not deployed, not connected to the application, and intentionally fail-closed**.
+Status: **not deployed and not connected to the application**. The gateway is intentionally unavailable until a private NEXORA model runtime is configured and verified.
 
-## Current behavior
+## Implemented in source
 
-- Requires a Supabase user JWT and resolves the user through Supabase Auth.
+- Validates the Supabase access token by resolving the user through Supabase Auth.
 - Accepts only the capability names in `policy.ts`.
-- Resolves the owner from the protected `nexora_delivery_owner` singleton table; user-editable metadata is never used for owner authorization.
+- Resolves owner status from the protected `nexora_delivery_owner` singleton table. It does not trust user-editable metadata.
 - Rejects `video.generate` for every account except the configured owner, before model lookup or compute allocation.
-- Reads enabled models only from `nexora_ai_model_registry` using the server-side service credential.
-- Allows only NEXORA-trained, NEXORA-adapted, or self-hosted open-weight model records. External-provider records are excluded.
-- Never accepts a model name, provider URL, or runtime URL from the client.
-- Enforces an 8 KB request body limit and bounded JSON input.
-- Does not call an external AI provider and does not create generation jobs.
-- Returns a controlled 503 until a private NEXORA worker and reviewed adapter protocol are implemented.
+- Selects enabled models from the server-managed registry and excludes all external-provider model records.
+- Enforces request and chat input limits.
+- Implements the first synchronous private chat adapter using an OpenAI-compatible local inference protocol at the server-configured `/v1/chat/completions` route. The client cannot supply the runtime URL, model key, or secret.
+- Reuses the existing server-side chat quota reservation before inference.
+- Has no external-provider fallback. Other modalities return a controlled unavailable response until their own adapters exist.
 
-## Required before activation
+## Private chat runtime configuration
 
-1. Implement and review the private runtime adapter and its authentication protocol.
-2. Add a real NEXORA model artifact with verified license, checksum, hardware profile, and evaluation report.
-3. Add idempotent job creation, lifecycle updates, quotas, cancellation, and private output storage.
-4. Run `deno test supabase/functions/nexora-ai-runtime/policy_test.ts` and integration tests against a non-production environment.
-5. Perform security review and verify owner identity/configuration.
-6. Deploy only after explicit release approval. Do not replace the existing chat/image functions as part of this scaffold.
+The deployment will require server-side secrets:
 
-No secrets, model weights, user media, or prompts are stored in this source file.
+- `NEXORA_PRIVATE_RUNTIME_URL`: HTTPS base URL of a NEXORA-controlled inference host.
+- `NEXORA_PRIVATE_RUNTIME_TOKEN`: private bearer token accepted by that host.
+
+The worker must expose an OpenAI-compatible `POST /v1/chat/completions` endpoint and load only a model whose key/version is enabled in the NEXORA registry. The worker must not be publicly exposed without authentication and transport encryption.
+
+No runtime URL or token is committed to GitHub. No user prompts or media are sent anywhere until this function is deployed and configured by the project owner.
+
+## Still required before activation
+
+1. Provision or identify a NEXORA-controlled inference host and install the chosen model artifact.
+2. Verify model license, artifact checksum, memory requirements, quality, safety, and Arabic/Algerian Arabic performance.
+3. Register the exact model/version as enabled only after evaluation.
+4. Configure the private runtime secrets in Supabase Edge Function secrets.
+5. Run the Deno policy tests and integration tests against a non-production environment.
+6. Review rate limits, concurrency, observability, and data retention.
+7. Deploy and connect only after explicit release approval.
+
+The current database registry has no enabled models, and no private inference host is configured. Therefore this source code does not mean that NEXORA AI is already generating with its own model.
