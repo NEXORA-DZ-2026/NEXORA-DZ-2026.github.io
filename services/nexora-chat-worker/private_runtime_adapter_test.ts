@@ -130,3 +130,37 @@ Deno.test("private adapter enforces byte limits while streaming unknown-length r
   if (!rejected) throw new Error("Unknown-length oversized response was accepted");
   if (!cancelled) throw new Error("Oversized response stream was not cancelled");
 });
+
+Deno.test("private adapter requires JSON content type for health and inference", async () => {
+  const health = createPrivateRuntimeChatEngine({
+    baseUrl: "http://127.0.0.1:8080",
+    bearerToken: TOKEN,
+    modelKey: "fixed",
+    modelSha256: SHA,
+    fetcher: async () => new Response(JSON.stringify(readyPayload()), {
+      status: 200,
+      headers: { "content-type": "text/plain" },
+    }),
+  });
+  if (await health.isReady()) throw new Error("Non-JSON health response was accepted");
+
+  const inference = createPrivateRuntimeChatEngine({
+    baseUrl: "http://127.0.0.1:8080",
+    bearerToken: TOKEN,
+    modelKey: "fixed",
+    modelSha256: SHA,
+    fetcher: async () => new Response(JSON.stringify({
+      choices: [{ message: { content: "unexpected" } }],
+    }), { status: 200, headers: { "content-type": "text/plain" } }),
+  });
+  let rejected = false;
+  try {
+    await inference.generate({
+      messages: [{ role: "user", content: "x" }],
+      temperature: 0,
+      maxTokens: 10,
+      signal: new AbortController().signal,
+    });
+  } catch { rejected = true; }
+  if (!rejected) throw new Error("Non-JSON inference response was accepted");
+});
