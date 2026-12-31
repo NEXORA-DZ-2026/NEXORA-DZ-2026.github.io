@@ -99,3 +99,8 @@ The current Supabase security advisor recheck reports:
 - Auth warnings remain: phone OTP length below 8 digits and leaked-password protection disabled. These settings were not changed.
 
 The five public RPC function definitions were rechecked for fixed empty `search_path`; all five remain `SECURITY DEFINER` and intentionally executable by `anon`. Do not revoke these blindly: that would break public tracking/payment submission/install telemetry. Add tested edge-level abuse controls and migrate legacy NXP tokens before considering any interface change.
+
+
+### No-policy table privilege check
+
+A live privilege check of the seven RLS-enabled/no-policy tables found no direct `SELECT`, `INSERT`, or `UPDATE` table grants to either `anon` or `authenticated` for any of them. This supports the fail-closed interpretation for these roles. It does not inspect every possible indirect path (for example, SECURITY DEFINER functions or service-role access); those remain separately controlled and reviewed.
