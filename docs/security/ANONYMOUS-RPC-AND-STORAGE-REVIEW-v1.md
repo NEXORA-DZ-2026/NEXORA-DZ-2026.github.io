@@ -86,3 +86,16 @@ A second live catalog pass checked permissive policies whose `USING` or `WITH CH
 ### Decision
 
 Keep the marketplace-reaction policy as a documented privacy issue until the prepared migration receives cross-account API tests and explicit approval for production deployment. Do not remove the 76 restrictive verification gates. This follow-up remains a catalog/policy-structure review, not a two-account runtime authorization test.
+
+
+## 7. Public RPC abuse-control and advisor recheck (2026-12-31)
+
+A catalog scan of the five anonymous SECURITY DEFINER RPC bodies found no recognizable rate-limit/throttle implementation markers. This is not proof that no upstream gateway/WAF rate limit exists; the edge/network layer was not fully traced in this check. Treat rate limiting as **unverified and required**, not as implemented.
+
+The current Supabase security advisor recheck reports:
+- 5 anonymous-callable SECURITY DEFINER functions (the five listed above).
+- 126 authenticated-callable SECURITY DEFINER functions; these require a deliberate inventory and role-negative test plan, not blanket revocation because many are application RPCs.
+- 7 RLS-enabled tables with no policies: `private.nexora_signup_verifications`, `public.nexora_ad_event_dedup`, `public.nexora_ai_image_usage`, `public.nexora_ai_model_registry`, `public.nexora_app_installations`, `public.nexora_platform_settings`, and `public.nexora_video_sources`. RLS with no policies is fail-closed for ordinary roles, but grants and service-role access still need separate review.
+- Auth warnings remain: phone OTP length below 8 digits and leaked-password protection disabled. These settings were not changed.
+
+The five public RPC function definitions were rechecked for fixed empty `search_path`; all five remain `SECURITY DEFINER` and intentionally executable by `anon`. Do not revoke these blindly: that would break public tracking/payment submission/install telemetry. Add tested edge-level abuse controls and migrate legacy NXP tokens before considering any interface change.
