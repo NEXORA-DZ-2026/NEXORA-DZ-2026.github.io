@@ -44,3 +44,13 @@ This helper may be referenced by application authorization checks, profile rende
 - Replayed the marketplace reaction SELECT-policy migration and its structural assertions inside a transaction, then rolled the transaction back. Assertions completed without exception.
 - Re-queried production after rollback: the original broad policy `Marketplace reactions visible USING (true)` remains. This confirms the test did not alter production.
 - No two-account behavioral/API test has been performed. The migration is still not applied to production.
+
+
+## Proposed hardening candidate — 2026-12-31
+- Scanned the active development-branch `index.html`: one frontend call site uses this predicate to label the other participant in a conversation as "NEXORA".
+- Read-only production scan found no other public SQL function, RLS policy, or public view references.
+- Added candidate migration `supabase/migrations/20261231190000_harden_owner_profile_predicate.sql` to require authentication and a shared non-group conversation with the target owner profile.
+- Added rollback-safe test `supabase/tests/nexora_owner_profile_predicate_verification.sql`.
+- Executed the candidate function replacement and structural assertions in a production transaction; the test completed without exception and the transaction was rolled back.
+- Post-rollback catalog check: production does not contain the new `conversation_members` scope; `anon` still cannot execute and `authenticated` still can. No production change persisted.
+- Two-account positive/negative API behavior remains untested. Candidate must remain branch-only until isolated two-account tests and app compatibility checks pass.
