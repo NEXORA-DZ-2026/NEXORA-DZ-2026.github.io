@@ -7686,6 +7686,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
  const folders=[
   {id:"incoming",icon:"📥",name:"الطلبات الواردة",desc:"عرض الطلبات الجديدة والحالية مباشرة، فتح ملف كل طلب، ومراسلة صاحبه والرد عليه من بطاقة واحدة.",links:[]},
+  {id:"aiAssistant",icon:"🧠",name:"مساعد NEXORA الذكي",desc:"اسأل عن أعداد الطلبات وتفاصيل أقسام المنصة من مركز واحد.",links:[]},
   {id:"delivery",icon:"🚚",name:"إدارة الدليفري",desc:"مركز موحد لطلبات التوصيل واقضيلي وطلبات الانضمام والمندوبين والشكاوى والتسويات",links:[]},
   {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
   {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
@@ -8532,12 +8533,52 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   }
   el("nxOwnerOpsRefresh").onclick=load;await load();
  }
+ async function renderOwnerAiAssistant(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🧠 مساعد NEXORA الذكي</h3><p class="nx-owner-note">اكتب سؤالك بالعربية. المساعد يقرأ ملخصات محددة فقط ولا يغيّر أي بيانات.</p><div class="nx-owner-grid" id="nxOwnerAiExamples"></div><input id="nxOwnerAiCommand" class="field" maxlength="300" autocomplete="off" placeholder="مثال: كم طلب موجود في اقضيلي؟"><button type="button" class="primary" id="nxOwnerAiRun">تنفيذ السؤال</button><div id="nxOwnerAiResult" class="nx-owner-inner" role="status" aria-live="polite" style="margin-top:12px">جاهز لاستقبال سؤالك.</div>';
+  const input=el("nxOwnerAiCommand"),run=el("nxOwnerAiRun"),result=el("nxOwnerAiResult"),examples=el("nxOwnerAiExamples");
+  ["كم طلب موجود في اقضيلي؟","أعطني تفاصيل طلبات التوصيل","كم متجر مسجل؟","اعرض الوظائف المنشورة"].forEach(q=>{
+   const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";b.textContent=q;b.onclick=()=>{input.value=q;input.focus()};examples.append(b);
+  });
+  const execute=async()=>{
+   if(!owner()){result.textContent="انتهت صلاحية الوصول إلى مركز المالك.";return}
+   const command=input.value.trim();if(!command){result.textContent="اكتب سؤالاً أولاً.";return}
+   run.disabled=true;result.textContent="جارٍ التحقق من الصلاحية وقراءة البيانات...";
+   try{
+    const {data,error}=await db.functions.invoke("nexora-owner-command",{body:{command,limit:30}});
+    if(error)throw error;
+    if(!data||data.ok!==true)throw new Error(data?.error==="owner_only"?"هذه الخدمة للمالك فقط.":data?.error==="unsupported_command"?"لم أتعرف على القسم. جرّب اقضيلي أو التوصيل أو المتاجر أو الوظائف.":"تعذر تنفيذ السؤال. تحقق من نشر الخدمة وصلاحيات الحساب.");
+    result.innerHTML="";
+    const heading=document.createElement("strong");
+    const labels={aqdili:"اقضيلي",delivery:"التوصيل",stores:"المتاجر",jobs:"الوظائف"};
+    heading.textContent=labels[data.module]||"نتيجة السؤال";result.append(heading);
+    const total=document.createElement("p");total.textContent="إجمالي السجلات: "+Number(data.total||0).toLocaleString("ar-DZ");result.append(total);
+    if(data.dataClassification==="existing_records_may_be_test_data"){
+     const note=document.createElement("p");note.className="nx-owner-note";note.textContent="تنبيه: السجلات الحالية قد تكون تجريبية، ولا تُعد دليلاً على معاملات زبائن حقيقية.";result.append(note);
+    }
+    if(Array.isArray(data.records)&&data.records.length){
+     const list=document.createElement("div");list.className="nx-owner-grid";
+     data.records.forEach((record)=>{
+      const card=document.createElement("div");card.className="nx-owner-inner";
+      const id=document.createElement("strong");id.textContent=String(record.order_id||record.id||"سجل");card.append(id);
+      const status=document.createElement("p");status.textContent="الحالة: "+String(record.status||record.service_status||"غير محددة");card.append(status);
+      const date=document.createElement("small");date.textContent="التاريخ: "+String(record.created_at||record.updated_at||record.owner_received_at||"غير متوفر");card.append(date);list.append(card);
+     });result.append(list);
+    }
+    if(data.truncated){const more=document.createElement("p");more.className="nx-owner-note";more.textContent="تم عرض عينة محدودة من النتائج. الإجمالي يشمل جميع السجلات المطابقة.";result.append(more)}
+   }catch(e){result.textContent=e.message||"تعذر الاتصال بخدمة مساعد المالك. لم يتم إجراء أي تعديل."}
+   finally{run.disabled=false}
+  };
+  run.onclick=execute;input.addEventListener("keydown",e=>{if(e.key==="Enter")execute()});
+ }
+
  function openFolder(f){
   if(!owner())return;const hub=el("nxOwnerHub");if(!hub)return;
   hub.innerHTML="";const back=document.createElement("button");back.type="button";back.className="secondary nx-owner-back";back.textContent="← العودة إلى مجلدات المالك";back.onclick=showHub;
   const panel=document.createElement("div");panel.className="nx-owner-inner";const h=document.createElement("h3");h.textContent=f.icon+" "+f.name;panel.append(h);
   const desc=document.createElement("p");desc.className="nx-owner-note";desc.textContent=f.desc;panel.append(desc);hub.append(back,panel);
   if(f.id==="incoming"){renderOwnerDeliveryManager(panel,"orders",false,true);return}
+  if(f.id==="aiAssistant"){renderOwnerAiAssistant(panel);return}
   if(f.id==="pages"){renderOwnerPages(panel);return}
   if(f.id==="dashboard"){renderOwnerDashboard(panel);return}
   if(f.id==="members"){renderOwnerMembers(panel);return}
