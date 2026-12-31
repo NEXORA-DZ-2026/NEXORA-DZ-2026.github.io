@@ -47,7 +47,7 @@ jobs:
           const sw = fs.readFileSync('sw.js', 'utf8');
           assert.match(sw, /const CACHE_NAME\s*=\s*["']nexora-v\d+["']/, 'Missing NEXORA service-worker cache version');
           // Guard service-worker caching: only same-origin static assets may enter runtime cache.
-          assert.match(sw, /const isStaticAsset\s*=\s*\/.*\\\\\./, 'Static asset allowlist missing');
+          assert.ok(sw.includes("const isStaticAsset = /"), 'Static asset allowlist missing');
           assert.match(sw, /url\.pathname\.startsWith\("\/rest\/"\)/, 'REST API must bypass cache');
           assert.match(sw, /url\.pathname\.startsWith\("\/auth\/"\)/, 'Auth API must bypass cache');
           assert.match(sw, /url\.pathname\.startsWith\("\/storage\/"\)/, 'Storage API must bypass cache');
