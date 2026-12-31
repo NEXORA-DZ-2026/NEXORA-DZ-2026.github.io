@@ -47,7 +47,7 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - Fully closed sections: 0 / 15; remaining sections: 15 / 15.
 - Profile query now fetches only the reviewed 17 fields needed by the profile screen.
 - Profile regression workflow passed on commit `f5429566a70a5252a48cb3153c41594776d4f154` (test syntax and profile regression assertions).
-- Main frontend validation passed on the same commit (Run 368); the dedicated profile regression workflow also passed (Run 3).
+- Main frontend validation passed on the latest verified code commit (Run 370); the dedicated profile regression workflow also passed (Run 4).
 - Supabase rollback-only RLS behavior test passed for five cases: private hidden from non-friend; private visible to owner; friends-only hidden from non-friend; friends-only visible to owner; public visible to non-friend. Test mutations were rolled back.
 - Privacy save now requires a returned updated profile row before showing success and always re-enables the button after success or failure.
 - Remaining before closure: verify actual profile edit/avatar/cover flows and linked account-page synchronization using separate authenticated accounts. Final Android/device/network checks remain at the platform-wide release gate. The rollback-only RLS test does not replace complete user-flow testing.
