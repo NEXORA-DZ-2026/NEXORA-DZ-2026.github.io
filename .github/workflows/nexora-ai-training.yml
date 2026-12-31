@@ -15,7 +15,7 @@ jobs:
           python-version: "3.11"
       - name: Compile training and evaluation scripts
         run: python -m py_compile ai-training/train_lora.py ai-training/evaluate_dataset.py
-      - name: Validate seed data schema
+      - name: Validate synthetic seed data
         run: |
           python - <<'PY'
           import json
@@ -28,7 +28,15 @@ jobs:
               assert all(x['role'] in ('user','assistant','system') and isinstance(x['content'],str) and x['content'].strip() for x in m), i
           print(f'PASS: {len(rows)} synthetic seed conversations')
           PY
-      - name: Confirm training fails closed without real dataset
+      - name: Verify held-out evaluator blocks undersized seed
+        run: |
+          set +e
+          python ai-training/evaluate_dataset.py --dataset ai-training/data/seed_examples.jsonl --min-cases 100
+          code=$?
+          set -e
+          test "$code" -eq 2
+          echo "PASS: evaluation gate blocks undersized seed"
+      - name: Verify trainer blocks undersized seed before GPU check
         run: |
           set +e
           python ai-training/train_lora.py --train ai-training/data/seed_examples.jsonl --validation ai-training/data/seed_examples.jsonl --output /tmp/nexora-ai-test
