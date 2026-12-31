@@ -99,3 +99,34 @@ Deno.test("private adapter passes abort signal and rejects invalid usage metadat
   catch { rejected = true; }
   if (!rejected || !signalSeen) throw new Error("Abort signal or usage validation failed");
 });
+
+Deno.test("private adapter enforces byte limits while streaming unknown-length responses", async () => {
+  let cancelled = false;
+  const stream = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(700));
+      controller.enqueue(new Uint8Array(700));
+      controller.close();
+    },
+    cancel() { cancelled = true; },
+  });
+  const engine = createPrivateRuntimeChatEngine({
+    baseUrl: "http://127.0.0.1:8080",
+    bearerToken: TOKEN,
+    modelKey: "fixed",
+    modelSha256: SHA,
+    maxResponseBytes: 1024,
+    fetcher: async () => new Response(stream, { status: 200 }),
+  });
+  let rejected = false;
+  try {
+    await engine.generate({
+      messages: [{ role: "user", content: "x" }],
+      temperature: 0,
+      maxTokens: 10,
+      signal: new AbortController().signal,
+    });
+  } catch { rejected = true; }
+  if (!rejected) throw new Error("Unknown-length oversized response was accepted");
+  if (!cancelled) throw new Error("Oversized response stream was not cancelled");
+});
