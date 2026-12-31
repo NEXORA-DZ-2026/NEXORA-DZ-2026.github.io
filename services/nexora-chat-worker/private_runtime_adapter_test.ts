@@ -115,7 +115,7 @@ Deno.test("private adapter enforces byte limits while streaming unknown-length r
     modelKey: "fixed",
     modelSha256: SHA,
     maxResponseBytes: 1024,
-    fetcher: async () => new Response(stream, { status: 200 }),
+    fetcher: async () => new Response(stream, { status: 200, headers: { "content-type": "application/json" } }),
   });
   let rejected = false;
   try {
