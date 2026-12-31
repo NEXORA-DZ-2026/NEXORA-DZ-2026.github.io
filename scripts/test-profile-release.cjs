@@ -21,3 +21,12 @@ console.log("PASS: cover persistence and confirmation");
 console.log("PASS: public member profile uses privacy RPC");
 console.log("PASS: profile save confirmation and partial page-sync handling");
 console.log("PASS: visibility preferences persist to profiles");
+
+assert.match(html, /el\(["']avatarFile["']\)\.onchange=async/);
+assert.match(html, /db\.from\(["']profiles["']\)\.update\(\{avatar_url:url\}\)/);
+assert.doesNotMatch(html, /if\(!display_name\|\|!country\)/);
+assert.match(html, /if\(!display_name\).*أدخل الاسم الكامل/);
+assert.match(html, /country:country\|\|null/);
+console.log("PASS: avatar uploads and persists independently of profile details");
+console.log("PASS: country is optional in profile editing");
+
