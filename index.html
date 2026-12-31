@@ -6883,7 +6883,7 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
     if(window.db && window.db.auth) return window.db;
     if(window.supabase && typeof window.supabase.createClient==="function"){
       window.db=window.supabase.createClient(
-        "https://axobukkkzamsejlemzhn.supabase.co",
+        SUPABASE_URL,
         "sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS",
         {auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}
       );
@@ -8056,7 +8056,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
      if(sessionError||!sessionData?.session?.access_token)throw new Error("AUTH");
      const modes={faithful:"ترجمة دقيقة لا تحذف ولا تضف أفكاراً",creative:"تكييف إبداعي طبيعي يحافظ على المعنى والهوية والنبرة",lyrics:"تكييف كلمات أغنية: حافظ على المعنى والعاطفة وبنية المقاطع وعدد الأسطر قدر الإمكان، واجعل القافية والإيقاع قابلين للغناء. لا تدّعِ مطابقة اللحن أو الوزن الموسيقي إذا تعذر ذلك",script:"ترجمة سيناريو وحوار: حافظ على أسماء الشخصيات وتسلسل الأحداث والمشاهد والتعليمات البصرية والنبرة",subtitles:"ترجمة نصوص للترجمة المصاحبة: حافظ على ترتيب الأسطر وأي طوابع زمنية أو علامات متحدث موجودة"};
      const prompt="أنت مترجم ومكيّف إبداعي محترف ضمن NEXORA. حوّل النص التالي من "+sourceLang.input.options[sourceLang.input.selectedIndex].text+" إلى "+targetLang.input.options[targetLang.input.selectedIndex].text+". نوع العمل: "+modes[langMode.input.value]+". تعليمات المستخدم: "+langNotes.input.value.trim()+". قواعد إلزامية: لا تغيّر الحقائق أو أسماء الشخصيات أو ترتيب الأحداث؛ لا تحذف مقاطع؛ حافظ على البنية والعناوين وعلامات المشاهد؛ لا تضف شرحاً أو مقدمة؛ أخرج النسخة الجديدة فقط. إذا تعذرت المحافظة على قافية أو تلاعب لفظي، اختر أقرب صياغة طبيعية دون تغيير المعنى. النص المراد تكييفه:\n\n"+source;
-     const response=await fetch("https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
+     const response=await fetch(window.NEXORA_CONFIG.functionsUrl("nexora-ai-chat"),{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+sessionData.session.access_token},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
      const result=await response.json().catch(()=>({}));
      if(!response.ok)throw new Error(response.status===503?"NOT_CONFIGURED":response.status===429?"LIMIT":"REQUEST");
      const answer=String(result.reply||"").trim();if(!answer)throw new Error("EMPTY");
