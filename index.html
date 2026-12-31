@@ -3032,7 +3032,7 @@ async function renderJamendoMusic(box,onSelect=null){
   card.append(cover,info);return card;
  }
  async function loadLocal(){
-  const {data,error}=await db.from("music_library").select("*").eq("is_active",true).order("sort_order",{ascending:true}).order("created_at",{ascending:false}).limit(100);
+  const {data,error}=await db.from("music_library").select("id,title,artist,cover_url,audio_url,source_type,source_url,status,category,sort_order,created_at").eq("is_active",true).order("sort_order",{ascending:true}).order("created_at",{ascending:false}).limit(100);
   if(error){localTracks=[];status.textContent="تعذر تحميل مكتبة NEXORA: "+error.message;return}
   localTracks=data||[];
  }
