@@ -48,4 +48,23 @@ const memberLoader = html.slice(memberStart, memberEnd);
 assertProjection(memberLoader, "Member-profile feed");
 assert.match(memberLoader, /renderPost\(item,list\)/, "Member-profile cards must still use the standard renderer");
 
+
+const commentsStart = html.indexOf("async function loadComments(id,box,post)");
+const commentsEnd = html.indexOf("\nfunction makeComment", commentsStart);
+assert.ok(commentsStart >= 0 && commentsEnd > commentsStart, "Comment loader boundaries must exist");
+const commentsLoader = html.slice(commentsStart, commentsEnd);
+assert.match(commentsLoader, /db\.from\("comments"\)\.select\("id,user_id,content,parent_id"\)/, "Comment loader must use the minimal reviewed projection");
+assert.doesNotMatch(commentsLoader, /db\.from\("comments"\)\.select\("\*"\)/, "Comment loader must not fetch every comment column");
+assert.match(commentsLoader, /\.order\("created_at",\{ascending:true\}\)/, "Comment ordering must remain oldest-first");
+const commentRendererStart = html.indexOf("function makeComment(c,all,post)");
+const commentRendererEnd = html.indexOf("\nasync function ", commentRendererStart);
+assert.ok(commentRendererStart >= 0 && commentRendererEnd > commentRendererStart, "Comment renderer boundaries must exist");
+const commentRenderer = html.slice(commentRendererStart, commentRendererEnd);
+for (const field of ["id", "user_id", "content", "parent_id"]) {
+  assert.match(commentRenderer, new RegExp("\\bc\\." + field + "\\b"), "Comment renderer must retain " + field);
+}
+assert.match(commentRenderer, /post_id:post\.id,user_id:currentUser\.id,content:i\.value\.trim\(\),parent_id:c\.id/, "Reply creation must retain parent linkage");
+assert.match(commentRenderer, /\.delete\(\)\.eq\("id",c\.id\)/, "Comment deletion must remain wired");
+assert.match(commentRenderer, /all\.filter\(x=>x\.parent_id===c\.id\)/, "Nested replies must remain rendered");
+
 console.log("NEXORA feed query projection tests passed");
