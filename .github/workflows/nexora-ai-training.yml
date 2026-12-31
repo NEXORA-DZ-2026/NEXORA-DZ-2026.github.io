@@ -1,0 +1,38 @@
+name: NEXORA AI training data gates
+on:
+  pull_request:
+    paths: ["ai-training/**"]
+  push:
+    branches: ["ai/training-pipeline-bootstrap"]
+    paths: ["ai-training/**"]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile training and evaluation scripts
+        run: python -m py_compile ai-training/train_lora.py ai-training/evaluate_dataset.py
+      - name: Validate seed data schema
+        run: |
+          python - <<'PY'
+          import json
+          p='ai-training/data/seed_examples.jsonl'
+          rows=[json.loads(x) for x in open(p,encoding='utf-8') if x.strip()]
+          assert len(rows)>=5
+          for i,r in enumerate(rows):
+              m=r['messages']
+              assert m[0]['role']=='user' and m[-1]['role']=='assistant', i
+              assert all(x['role'] in ('user','assistant','system') and isinstance(x['content'],str) and x['content'].strip() for x in m), i
+          print(f'PASS: {len(rows)} synthetic seed conversations')
+          PY
+      - name: Confirm training fails closed without real dataset
+        run: |
+          set +e
+          python ai-training/train_lora.py --train ai-training/data/seed_examples.jsonl --validation ai-training/data/seed_examples.jsonl --output /tmp/nexora-ai-test
+          code=$?
+          set -e
+          test "$code" -ne 0
+          echo "PASS: training blocked by minimum dataset gate"
