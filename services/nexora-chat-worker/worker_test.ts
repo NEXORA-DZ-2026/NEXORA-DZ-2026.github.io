@@ -114,3 +114,34 @@ Deno.test("worker enforces concurrency limit", async () => {
   const firstResponse = await first;
   if (firstResponse.status !== 200) throw new Error("First request should complete successfully");
 });
+Deno.test("worker rejects unsupported paths and methods", async () => {
+  const handler = createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine() });
+  const missing = await handler(request("/v1/unknown"));
+  if (missing.status !== 404) throw new Error("Unknown path must return 404");
+  const wrongMethod = await handler(request("/v1/chat/completions", { method: "GET" }));
+  if (wrongMethod.status !== 405) throw new Error("GET must not invoke chat generation");
+});
+
+Deno.test("worker rejects malformed JSON and empty message content", async () => {
+  const handler = createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine() });
+  const headers = { authorization: "Bearer " + TOKEN, "content-type": "application/json" };
+  const malformed = await handler(request("/v1/chat/completions", { method: "POST", headers, body: "{" }));
+  if (malformed.status !== 400) throw new Error("Malformed JSON must return 400");
+  const empty = await handler(request("/v1/chat/completions", { method: "POST", headers, body: JSON.stringify({ model: "nexora-chat-baseline", messages: [{ role: "user", content: "" }] }) }));
+  if (empty.status !== 400) throw new Error("Empty message content must return 400");
+});
+
+Deno.test("worker enforces concurrency limit", async () => {
+  let release: (() => void) | undefined;
+  const engine = makeEngine({ generate: async () => { await new Promise<void>(resolve => { release = resolve; }); return { content: "ok" }; } });
+  const handler = createNexoraChatWorker({ bearerToken: TOKEN, engine, maxConcurrent: 1 });
+  const headers = { authorization: "Bearer " + TOKEN, "content-type": "application/json" };
+  const body = JSON.stringify({ model: "nexora-chat-baseline", messages: [{ role: "user", content: "hi" }] });
+  const first = handler(request("/v1/chat/completions", { method: "POST", headers, body }));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  const second = await handler(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (second.status !== 503) throw new Error("Worker must reject requests over concurrency limit");
+  if (release) release();
+  const firstResponse = await first;
+  if (firstResponse.status !== 200) throw new Error("First request should complete successfully");
+});
