@@ -1287,8 +1287,8 @@ button,.quick,.story{ -webkit-tap-highlight-color:transparent }
      if(!holder)return;
      holder.replaceChildren();
      if(!imageFile)return;
-     if(!["image/png","image/jpeg","image/webp"].includes(imageFile.type)||imageFile.size>8*1024*1024){
-       imageFile=null;picker.value="";holder.textContent="اختر PNG أو JPG أو WebP بحجم لا يتجاوز 8 ميغابايت.";return;
+     if(!["image/png","image/jpeg","image/webp"].includes(imageFile.type)||imageFile.size>4*1024*1024){
+       imageFile=null;picker.value="";holder.textContent="اختر PNG أو JPG أو WebP بحجم لا يتجاوز 4 ميغابايت.";return;
      }
      const img=document.createElement("img");img.alt="الصورة الأصلية";img.src=URL.createObjectURL(imageFile);holder.append(img);
      const label=document.createElement("span");label.textContent=" تم اختيار الصورة";holder.append(label);
