@@ -7875,8 +7875,30 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b);if(f.id==="incoming"){const badge=document.createElement("span");badge.style.cssText="display:inline-flex;align-self:flex-start;margin-top:4px;padding:4px 9px;border-radius:99px;background:#176fd1;color:#fff;font-size:11px;font-weight:800";badge.textContent="جارٍ تحديث عدد الطلبات";b.append(badge);db.from("nexora_delivery_orders").select("id",{count:"exact",head:true}).then(r=>{if(!badge.isConnected)return;badge.textContent=r.error?"تعذر تحميل العدد":"إجمالي الطلبات: "+Number(r.count||0).toLocaleString("ar-DZ")})}});
  }
 
+ async function nxLoadOwnerMascot(){
+  if(!owner()||!currentUser?.id||!db?.from||!db?.storage)return;
+  try{
+   const {data,error}=await db.from("nexora_owner_creative_projects").select("id,brief").eq("owner_id",currentUser.id).eq("project_type","ai_character").order("updated_at",{ascending:false}).limit(1);
+   if(error||!data?.length)return;
+   const project=data[0],brief=project.brief||{};
+   if(brief.mascot_public_url){window.NEXORA_AI_MASCOT_URL=brief.mascot_public_url+"?v="+Date.now();window.nxApplyMascot?.();return;}
+   const legacyImage=brief.concept_image_data_url;
+   if(!legacyImage||!/^data:image\/(png|jpeg|webp);base64,/i.test(legacyImage))return;
+   const blob=await (await fetch(legacyImage)).blob();
+   const storagePath="nexora-ai/mascot.png";
+   const {error:uploadError}=await db.storage.from("public-media").upload(storagePath,blob,{contentType:blob.type||"image/png",upsert:true,cacheControl:"3600"});
+   if(uploadError)return;
+   const url=db.storage.from("public-media").getPublicUrl(storagePath)?.data?.publicUrl;
+   if(!url)return;
+   const updated={...brief,concept_image_data_url:undefined,mascot_storage_bucket:"public-media",mascot_storage_path:storagePath,mascot_public_url:url,mascot_is_active:true};
+   const {error:updateError}=await db.from("nexora_owner_creative_projects").update({brief:updated,last_checkpoint:"تم نقل الشخصية المحفوظة إلى مكتبة الهوية المشتركة وتفعيلها للمساعد"}).eq("id",project.id).eq("owner_id",currentUser.id);
+   if(updateError)return;
+   window.NEXORA_AI_MASCOT_URL=url+"?v="+Date.now();window.nxApplyMascot?.();
+  }catch(_){}
+ }
  function renderOwnerAI(panel){
   if(!owner())return;
+  nxLoadOwnerMascot();
   panel.innerHTML='<section class="nx-owner-ai"><header class="nx-owner-ai-head"><div class="nx-owner-ai-mark">✦</div><div><h3>NEXORA AI</h3><p>مساعد المالك الإبداعي</p></div></header><button type="button" id="nxOwnerIntroVideo" class="nx-owner-video-cta"><span class="nx-owner-video-icon">▶</span><span><strong>جهّز فيديو تعريفي لـ NEXORA</strong><small>ضغطة واحدة لإعداد الفكرة والسيناريو والمشاهد والتعليق الصوتي</small></span><span class="nx-owner-video-arrow">←</span></button><div id="nxOwnerVideoStatus" class="nx-owner-ai-status" aria-live="polite"></div><div id="nxOwnerVideoResult" class="nx-owner-video-result hidden"></div><button type="button" id="nxOwnerCharacter" class="nx-owner-character-entry"><span class="nx-owner-character-avatar">🤖</span><span><strong>تصميم شخصية NEXORA AI</strong><small>أنشئ هوية وشكلاً مميزاً لشخصية المساعد</small></span><span>←</span></button><div id="nxOwnerCharacterWorkspace" class="nx-owner-character-workspace hidden"></div><details class="nx-owner-ai-more"><summary>أدوات المالك الأخرى</summary><div class="nx-owner-ai-secondary" id="nxOwnerAIActions"></div></details></section>';
   const status=el("nxOwnerVideoStatus"),result=el("nxOwnerVideoResult");
   const videoBtn=el("nxOwnerIntroVideo");
