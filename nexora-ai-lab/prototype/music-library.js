@@ -14,7 +14,7 @@ function planMusicLibraryCommand(query) {
   if (typeof query !== 'string' || !query.trim()) throw new TypeError('query_required');
   const q = normalize(query);
   const asksAdd = /اضف|اضافة|حمل|تحميل|ارفع|رفع|نزّل|نزل|ادخل/.test(q) &&
-    /اغنيه|اغاني|موسيقي|مكتبه|المكتبه|music|song|library/.test(q);
+    /اغنيه|اغاني|موسيقي|مكتبه|المكتبه|مكتبة|المكتبة|music|song|library/.test(q);
   if (!asksAdd) return Object.freeze({ supported: false, reason: 'music_add_intent_not_detected' });
   return Object.freeze({
     supported: true,
