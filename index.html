@@ -2778,10 +2778,14 @@ async function loadNexoraConversations(){
  const otherIds=[...new Set(otherByConversation.values())];
  const profilesResult=otherIds.length?await db.from("profiles").select("id,display_name,avatar_url").in("id",otherIds):{data:[]};
  const profileById=new Map((profilesResult.data||[]).map(profile=>[profile.id,profile]));
- const ownerChecks=await Promise.all(otherIds.map(async userId=>{
-  const {data}=await db.rpc("nexora_is_delivery_owner_profile",{p_user_id:userId});
-  return [userId,data===true];
- }));
+ const ownerChecks=[];
+ for(let offset=0;offset<otherIds.length;offset+=8){
+  const batch=otherIds.slice(offset,offset+8);
+  ownerChecks.push(...await Promise.all(batch.map(async userId=>{
+   const {data}=await db.rpc("nexora_is_delivery_owner_profile",{p_user_id:userId});
+   return [userId,data===true];
+  })));
+ }
  const ownerById=new Map(ownerChecks);
  list.innerHTML="";
  for(const conv of convs||[]){
