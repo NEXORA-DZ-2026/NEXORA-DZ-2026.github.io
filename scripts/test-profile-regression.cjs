@@ -12,6 +12,10 @@ for (const field of ["display_name", "username", "bio", "avatar_url", "country",
   assert.ok(load.includes("currentProfile." + field) || load.includes("currentProfile?." + field), "Profile loader must hydrate " + field);
 }
 assert.match(load, /currentUser\.id/, "Profile loader must use current user identity");
+assert.ok(load.includes("account_mode"), "Profile projection must include account mode");
+assert.ok(load.indexOf("currentProfile=data||{}") < load.indexOf("nexoraSyncAccountMode()"),
+  "Account mode must be synchronized only after the profile record is hydrated");
+
 assert.ok(load.includes("nexoraSyncAccountMode()"), "Profile loader must apply account mode after hydrating currentProfile");
 
 const saveStart = html.indexOf('el("saveProfileBtn").onclick=');
