@@ -191,6 +191,17 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
     activeRequests++;
     const controller = new AbortController();
     let timeoutHandle: ReturnType<typeof setTimeout>;
+    // Keep the capacity slot reserved until the engine actually settles. A timeout
+    // only aborts the signal; engines that ignore cancellation must not free capacity.
+    const generationPromise = Promise.resolve().then(() => config.engine.generate({
+      messages: input.messages,
+      temperature: input.temperature ?? 0.7,
+      maxTokens: input.max_tokens ?? 512,
+      signal: controller.signal,
+    })).then(
+      (result) => { activeRequests--; return result; },
+      (cause) => { activeRequests--; throw cause; },
+    );
     const timeoutPromise = new Promise<never>((_, reject) => {
       timeoutHandle = setTimeout(() => {
         controller.abort();
@@ -198,15 +209,7 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
       }, inferenceTimeoutMs);
     });
     try {
-      const result = await Promise.race([
-        config.engine.generate({
-          messages: input.messages,
-          temperature: input.temperature ?? 0.7,
-          maxTokens: input.max_tokens ?? 512,
-          signal: controller.signal,
-        }),
-        timeoutPromise,
-      ]);
+      const result = await Promise.race([generationPromise, timeoutPromise]);
       if (typeof result.content !== "string") {
         return error("invalid_engine_response", "Local engine returned an invalid response.", requestId, 502);
       }
@@ -227,7 +230,6 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
       return error(controller.signal.aborted ? "inference_timeout" : "inference_failed", controller.signal.aborted ? "Local inference exceeded its time limit." : "Local inference failed.", requestId, 503, true);
     } finally {
       clearTimeout(timeoutHandle!);
-      activeRequests--;
     }
   };
 }
