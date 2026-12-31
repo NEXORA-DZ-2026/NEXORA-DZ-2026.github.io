@@ -36,20 +36,44 @@ export function validateGenerateInput(value: unknown): value is GenerateInput {
   const input = value as Record<string, unknown>;
   if (!isCapability(input.capability)) return false;
   if (input.capability === "chat.generate") {
+    const allowed = new Set(["capability", "conversationId", "messages", "maxOutputTokens"]);
+    if (Object.keys(input).some(key => !allowed.has(key))) return false;
     if (!Array.isArray(input.messages) || input.messages.length < 1 || input.messages.length > 100) return false;
     if (input.messages.some(m => !m || typeof m !== "object" || Array.isArray(m) ||
-      !["system","user","assistant"].includes(String((m as Record<string, unknown>).role)) ||
+      Object.keys(m as Record<string, unknown>).some(key => !["role", "content"].includes(key)) ||
+      !["system", "user", "assistant"].includes(String((m as Record<string, unknown>).role)) ||
       typeof (m as Record<string, unknown>).content !== "string" ||
-      ((m as Record<string, unknown>).content as string).length < 1 ||
+      ((m as Record<string, unknown>).content as string).trim().length < 1 ||
       ((m as Record<string, unknown>).content as string).length > 32000)) return false;
     if (input.maxOutputTokens !== undefined && (!Number.isInteger(input.maxOutputTokens) || (input.maxOutputTokens as number) < 1 || (input.maxOutputTokens as number) > 8192)) return false;
     return input.conversationId === undefined || (typeof input.conversationId === "string" && ID_RE.test(input.conversationId));
   }
-  if (input.prompt !== undefined && (typeof input.prompt !== "string" || input.prompt.length > 8000)) return false;
+  const allowed = new Set(["capability", "prompt", "sourceObjectId", "options"]);
+  if (Object.keys(input).some(key => !allowed.has(key))) return false;
+  if (input.prompt !== undefined && (typeof input.prompt !== "string" || input.prompt.trim().length < 1 || input.prompt.length > 8000)) return false;
   if (input.sourceObjectId !== undefined && (typeof input.sourceObjectId !== "string" || !ID_RE.test(input.sourceObjectId))) return false;
-  if (input.options !== undefined && (!input.options || typeof input.options !== "object" || Array.isArray(input.options) ||
-    Object.values(input.options as Record<string, unknown>).some(v => !["string","number","boolean"].includes(typeof v) || (typeof v === "number" && !Number.isFinite(v))))) return false;
-  return true;
+  if (input.options !== undefined) {
+    if (!input.options || typeof input.options !== "object" || Array.isArray(input.options)) return false;
+    const options = input.options as Record<string, unknown>;
+    if (Object.keys(options).length > 32 || Object.entries(options).some(([key, v]) =>
+      !/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(key) ||
+      !["string", "number", "boolean"].includes(typeof v) ||
+      (typeof v === "number" && !Number.isFinite(v)) ||
+      (typeof v === "string" && v.length > 256))) return false;
+  }
+  switch (input.capability) {
+    case "image.generate":
+    case "video.generate":
+    case "voice.synthesize":
+      return typeof input.prompt === "string" && input.prompt.trim().length > 0;
+    case "image.edit":
+      return typeof input.prompt === "string" && input.prompt.trim().length > 0 &&
+        typeof input.sourceObjectId === "string" && ID_RE.test(input.sourceObjectId);
+    case "voice.transcribe":
+      return typeof input.sourceObjectId === "string" && ID_RE.test(input.sourceObjectId);
+    default:
+      return false;
+  }
 }
 export function mayUseVideoCapability(principal: Principal, capability: Capability): boolean {
   return capability !== "video.generate" || principal.roles.includes("owner");
