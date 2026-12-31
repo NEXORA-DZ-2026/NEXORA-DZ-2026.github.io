@@ -16,6 +16,7 @@ for (const privateColumn of ["country", "profile_work_type", "profile_gender", "
   assert.ok(!ownProfileColumns.includes(privateColumn), "Private profile column must be retrieved only through the visibility-aware RPC: " + privateColumn);
 }
 assert.ok(ownProfileColumns.includes("profile_visibility"), "Own profile query must include persisted visibility settings");
+assert.ok(ownProfileColumns.includes("cover_url"), "Own profile query must retrieve the persisted cover image URL");
 for (const field of ["display_name", "username", "bio", "avatar_url", "country", "chat_avatar_shape", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility"]) {
   assert.ok(load.includes("currentProfile." + field) || load.includes("currentProfile?." + field), "Profile loader must hydrate " + field);
 }
@@ -32,9 +33,12 @@ assert.ok(saveStart >= 0 && saveEnd > saveStart, "Profile save handler must rema
 const save = html.slice(saveStart, saveEnd);
 assert.match(save, /if\(!display_name\|\|!country\)/, "Profile save must require display name and country");
 assert.match(save, /uploadPublicFile\(selectedAvatarFile,"avatars"\)/, "Avatar upload must use the avatar storage path");
+assert.match(html, /db\.from\("profiles"\)\.update\(\{cover_url:url\}\)\.eq\("id",currentUser\.id\)\.select\("id,cover_url"\)\.maybeSingle\(\)/, "Cover image must persist to the authenticated profile row and verify the saved row");
+assert.match(load, /currentProfile\.cover_url/, "Profile loader must restore the saved cover image");
 assert.match(save, /db\.from\("profiles"\)\.upsert\(profile,\{onConflict:"id"\}\)/, "Profile save must upsert by authenticated profile id");
 assert.match(save, /id:currentUser\.id/, "Profile writes must bind the row to the current user");
 assert.match(save, /if\(currentProfile\.account_mode==="page"\)/, "Linked page profile synchronization must be retained");
+assert.match(save, /cover_url:currentProfile\.cover_url\|\|null/, "Linked page sync must include the profile cover image");
 assert.match(save, /\.eq\("linked_profile_id",currentUser\.id\)\.eq\("owner_id",currentUser\.id\)/,
   "Linked page synchronization must be scoped to the current owner");
 
@@ -54,7 +58,7 @@ assert.match(html, /db\.rpc\("nexora_profile_details",\{p_profile_id:currentUser
   "Own private profile fields must be loaded through the visibility-aware RPC");
 assert.match(html, /db\.rpc\("nexora_profile_details",\{p_profile_id:userId\}\)/,
   "Member profile details must be loaded through the visibility-aware RPC");
-assert.match(html, /select\("id,display_name,username,bio,avatar_url"\)\.eq\("id",userId\)/,
+assert.match(html, /select\("id,display_name,username,bio,avatar_url,cover_url"\)\.eq\("id",userId\)/,
   "Member profile base query must exclude private profile detail columns");
 assert.match(html, /const publicInfo=publicFields\.filter\(\(\[key,label,value\]\)=>value\)/,
   "Member profile must render only non-null fields returned by the visibility-aware RPC");
@@ -71,4 +75,5 @@ assert.match(privacy, /\.eq\("id",currentUser\.id\)\.select\("id"\)\.maybeSingle
 assert.match(privacy, /if\(!data\)throw new Error/, "Privacy save must not report success when RLS updates zero rows");
 assert.match(privacy, /finally\{btn\.disabled=false\}/, "Privacy save button must be re-enabled after success or failure");
 
-console.log("NEXORA profile regression checks passed: authenticated profile scope, required fields, avatar path, owner-bound upsert, linked page sync, visibility preferences.");
+assert.match(html, /if\(p\.cover_url\)\{const cover=document\.createElement\("img"\)/, "Public member profile must display the saved cover image");
+console.log("NEXORA profile regression checks passed: authenticated profile scope, avatar and cover persistence, owner-bound writes, linked page sync, visibility preferences.");
