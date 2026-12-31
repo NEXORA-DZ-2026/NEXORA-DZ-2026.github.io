@@ -1,10 +1,32 @@
 import { createPrivateRuntimeChatEngine } from "./private_runtime_adapter.ts";
 
 const TOKEN = "nexora-private-runtime-test-token-0001";
+const SHA = "a".repeat(64);
 
 function response(payload: unknown, status = 200): Response {
   return new Response(JSON.stringify(payload), { status, headers: { "content-type": "application/json" } });
 }
+function readyPayload(sha = SHA) {
+  return { status: "ready", artifact_loaded: true, artifact_verified: true, artifact_sha256: sha };
+}
+
+Deno.test("private adapter requires exact verified local artifact before readiness", async () => {
+  const cases = [
+    readyPayload(),
+    { status: "ready", artifact_loaded: true, artifact_verified: false, artifact_sha256: SHA },
+    { status: "ready", artifact_loaded: false, artifact_verified: true, artifact_sha256: SHA },
+    readyPayload("b".repeat(64)),
+    { status: "ok", artifact_loaded: true, artifact_verified: true, artifact_sha256: SHA },
+  ];
+  for (let i = 0; i < cases.length; i++) {
+    const engine = createPrivateRuntimeChatEngine({
+      baseUrl: "http://127.0.0.1:8080", bearerToken: TOKEN, modelKey: "nexora-chat-baseline", modelSha256: SHA,
+      fetcher: async () => response(cases[i]),
+    });
+    const actual = await engine.isReady();
+    if (actual !== (i === 0)) throw new Error("Runtime readiness did not enforce exact artifact verification");
+  }
+});
 
 Deno.test("private adapter uses fixed private routes, bearer auth and fixed model key", async () => {
   const calls: { url: string; init?: RequestInit }[] = [];
@@ -12,9 +34,10 @@ Deno.test("private adapter uses fixed private routes, bearer auth and fixed mode
     baseUrl: "http://127.0.0.1:8080",
     bearerToken: TOKEN,
     modelKey: "nexora-chat-baseline",
+    modelSha256: SHA,
     fetcher: async (input, init) => {
       calls.push({ url: String(input), init });
-      if (init?.method === "GET") return response({ status: "ready" });
+      if (init?.method === "GET") return response(readyPayload());
       return response({ choices: [{ message: { content: "مرحبا" }, finish_reason: "stop" }], usage: { prompt_tokens: 2, completion_tokens: 3 } });
     },
   });
@@ -29,11 +52,12 @@ Deno.test("private adapter uses fixed private routes, bearer auth and fixed mode
   if (sent.model !== "nexora-chat-baseline" || sent.stream !== false) throw new Error("Model key or non-streaming policy changed");
 });
 
-Deno.test("private adapter rejects unsafe URLs and weak tokens", () => {
+Deno.test("private adapter rejects unsafe URLs, weak tokens and unpinned artifacts", () => {
   for (const config of [
-    { baseUrl: "http://example.com", bearerToken: TOKEN },
-    { baseUrl: "https://example.com/path?token=x", bearerToken: TOKEN },
-    { baseUrl: "https://example.com", bearerToken: "short" },
+    { baseUrl: "http://example.com", bearerToken: TOKEN, modelSha256: SHA },
+    { baseUrl: "https://example.com/path?token=x", bearerToken: TOKEN, modelSha256: SHA },
+    { baseUrl: "https://example.com", bearerToken: "short", modelSha256: SHA },
+    { baseUrl: "http://localhost:8080", bearerToken: TOKEN, modelSha256: "not-a-checksum" },
   ]) {
     let rejected = false;
     try { createPrivateRuntimeChatEngine({ ...config, modelKey: "fixed" }); } catch { rejected = true; }
@@ -43,7 +67,7 @@ Deno.test("private adapter rejects unsafe URLs and weak tokens", () => {
 
 Deno.test("private adapter fails closed on malformed and oversized responses", async () => {
   const malformed = createPrivateRuntimeChatEngine({
-    baseUrl: "http://localhost:8080", bearerToken: TOKEN, modelKey: "fixed",
+    baseUrl: "http://localhost:8080", bearerToken: TOKEN, modelKey: "fixed", modelSha256: SHA,
     fetcher: async () => new Response("not-json", { status: 200 }),
   });
   let rejected = false;
@@ -52,7 +76,7 @@ Deno.test("private adapter fails closed on malformed and oversized responses", a
   if (!rejected) throw new Error("Malformed runtime response was accepted");
 
   const oversized = createPrivateRuntimeChatEngine({
-    baseUrl: "http://localhost:8080", bearerToken: TOKEN, modelKey: "fixed", maxResponseBytes: 1024,
+    baseUrl: "http://localhost:8080", bearerToken: TOKEN, modelKey: "fixed", modelSha256: SHA, maxResponseBytes: 1024,
     fetcher: async () => new Response("x".repeat(1100), { status: 200 }),
   });
   rejected = false;
@@ -64,7 +88,7 @@ Deno.test("private adapter fails closed on malformed and oversized responses", a
 Deno.test("private adapter passes abort signal and rejects invalid usage metadata", async () => {
   let signalSeen: AbortSignal | null | undefined;
   const engine = createPrivateRuntimeChatEngine({
-    baseUrl: "http://127.0.0.1:8080", bearerToken: TOKEN, modelKey: "fixed",
+    baseUrl: "http://127.0.0.1:8080", bearerToken: TOKEN, modelKey: "fixed", modelSha256: SHA,
     fetcher: async (_input, init) => {
       signalSeen = init?.signal;
       return response({ choices: [{ message: { content: "ok" } }], usage: { prompt_tokens: -1, completion_tokens: 2 } });
