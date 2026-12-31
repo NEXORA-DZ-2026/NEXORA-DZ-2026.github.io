@@ -5445,6 +5445,47 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    if(d.photo_url){const {data:photo}=await db.storage.from("nexora-delivery-files").createSignedUrl(d.photo_url,3600);if(photo?.signedUrl){const img=document.createElement("img");img.src=photo.signedUrl;img.alt="صورة الغرض أو الطرد";img.style.maxWidth="100%";img.style.maxHeight="220px";img.style.objectFit="contain";card.append(img)}}
   }
  }
+ async function renderDeliveryZonePricing(target){
+  const section=document.createElement("div");section.className="nx-delivery-card";
+  const title=document.createElement("h3");title.textContent="تسعير التوصيل حسب المنطقة";section.append(title);
+  const hint=document.createElement("p");hint.className="nx-muted";hint.textContent="حدد مستحق المندوب وحصة NEXORA لكل كيلومتر. هذه الإعدادات للمالك والموظف الذي يملك صلاحية إدارة الأسعار.";section.append(hint);
+  const form=document.createElement("div");form.className="nx-delivery-grid";
+  const wilaya=document.createElement("input");wilaya.className="field";wilaya.placeholder="الولاية — مثال: سكيكدة";
+  const municipality=document.createElement("input");municipality.className="field";municipality.placeholder="البلدية — مثال: تمالوس (اختياري)";
+  const courierRate=document.createElement("input");courierRate.className="field";courierRate.type="number";courierRate.min="0";courierRate.step="0.01";courierRate.placeholder="مستحق المندوب / كم";
+  const platformRate=document.createElement("input");platformRate.className="field";platformRate.type="number";platformRate.min="0";platformRate.step="0.01";platformRate.placeholder="حصة NEXORA / كم";
+  const save=document.createElement("button");save.type="button";save.className="primary";save.textContent="حفظ تسعير المنطقة";
+  const status=document.createElement("p");status.className="nx-muted";
+  form.append(wilaya,municipality,courierRate,platformRate,save);section.append(form,status);
+  const list=document.createElement("div");section.append(list);
+  let rows=[];
+  async function load(){
+   list.textContent="جارٍ تحميل الأسعار...";
+   const {data,error}=await db.from("nexora_delivery_zone_pricing").select("*").order("wilaya").order("municipality");
+   if(error){list.textContent="تعذر تحميل الأسعار: "+error.message;return}
+   rows=data||[];list.innerHTML="";
+   if(!rows.length){list.textContent="لا توجد مناطق مسعّرة بعد.";return}
+   for(const r of rows){
+    const row=document.createElement("div");row.className="nx-event";
+    const name=document.createElement("strong");name.textContent=r.wilaya+(r.municipality?" — "+r.municipality:"");
+    const values=document.createElement("p");values.className="nx-muted";values.textContent="المندوب: "+nexoraFormatNumber(r.courier_rate_per_km)+" دج/كم • NEXORA: "+nexoraFormatNumber(r.platform_rate_per_km)+" دج/كم • الإجمالي: "+nexoraFormatNumber(Number(r.courier_rate_per_km)+Number(r.platform_rate_per_km))+" دج/كم • "+(r.is_enabled?"مفعّل":"متوقف");
+    const edit=document.createElement("button");edit.type="button";edit.className="secondary";edit.textContent="تعديل";edit.onclick=()=>{wilaya.value=r.wilaya;municipality.value=r.municipality||"";courierRate.value=r.courier_rate_per_km;platformRate.value=r.platform_rate_per_km;save.dataset.enabled=String(r.is_enabled);save.dataset.editing=r.id;status.textContent="تعديل: "+name.textContent;};
+    row.append(name,values,edit);list.append(row);
+   }
+  }
+  save.onclick=async()=>{
+   const w=wilaya.value.trim(),m=municipality.value.trim(),cr=Number(courierRate.value),pr=Number(platformRate.value);
+   if(!w||courierRate.value===""||platformRate.value===""||!Number.isFinite(cr)||!Number.isFinite(pr)||cr<0||pr<0){status.textContent="أدخل الولاية وسعرين صحيحين غير سالبين.";return}
+   save.disabled=true;status.textContent="جارٍ الحفظ...";
+   const {error}=await db.rpc("nexora_delivery_upsert_zone_pricing",{p_wilaya:w,p_municipality:m,p_courier_rate:cr,p_platform_rate:pr,p_enabled:save.dataset.enabled!=="false"});
+   save.disabled=false;
+   if(error){status.textContent="تعذر الحفظ: "+error.message;return}
+   status.textContent="تم حفظ تسعير المنطقة.";
+   wilaya.value="";municipality.value="";courierRate.value="";platformRate.value="";delete save.dataset.editing;delete save.dataset.enabled;
+   await load();
+  };
+  target.append(section);await load();
+ }
  async function renderStaffPanel(){
   body.innerHTML='<div class="nx-delivery-card">جارٍ تحميل لوحة الموظف...</div>';
   const p=staff||{};
@@ -5552,6 +5593,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   if(has("can_manage_complaints"))await renderDeliveryComplaints(body,false);
   if(has("can_manage_merchants"))await renderMerchantAdminSection(body);
 
+  if(has("can_manage_prices"))await renderDeliveryZonePricing(body);
   if(has("can_manage_settings"))await renderDeliverySettings(body);
   if(has("can_manage_staff")){
    const section=document.createElement("div");section.className="nx-delivery-card";const title=document.createElement("h3");title.textContent="إدارة حالة الموظفين";section.append(title);
@@ -5658,6 +5700,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   if(reportError){const note=document.createElement("p");note.textContent="تعذر تحميل الملخص: "+reportError.message;reportCard.append(note)}
   else{const r=reportRows?.[0]||{};const summary=document.createElement("p");summary.textContent="إجمالي الطلبات: "+(r.total_orders??0)+" • تم تسليمها: "+(r.delivered_orders??0)+" • متوسط التقييم: "+(r.rating_count?Number(r.average_rating||0).toFixed(1)+"/5":"لا توجد تقييمات بعد")+" • عدد التقييمات: "+(r.rating_count??0);reportCard.append(summary)}
   const onlineCount=(couriers||[]).filter(c=>c.status==="active"&&c.is_online).length;const onlineLabel=document.createElement("p");onlineLabel.className="nx-muted";onlineLabel.textContent="المندوبون النشطون: "+(couriers||[]).filter(c=>c.status==="active").length+" • المتصلون الآن: "+onlineCount+" • طلبات انضمام قيد المراجعة: "+(apps||[]).filter(a=>a.status==="pending").length;reportCard.append(onlineLabel);body.append(reportCard);
+  await renderDeliveryZonePricing(body);
   await renderMarketplaceOwnerPanel();
   const permissionNames=[["can_view_orders","مشاهدة الطلبات"],["can_manage_orders","إدارة الطلبات"],["can_view_customer_data","مشاهدة بيانات الزبائن"],["can_manage_couriers","إدارة المندوبين"],["can_assign_couriers","تعيين المندوبين"],["can_manage_prices","إدارة الأسعار"],["can_view_reports","مشاهدة التقارير"],["can_manage_settings","إدارة الإعدادات"],["can_manage_staff","إدارة الموظفين"],["can_manage_complaints","إدارة الشكاوى"],["can_reply_to_customers","مراسلة الزبائن"],["can_view_courier_history","مشاهدة سجل التوصيلات"],["can_confirm_cash","تأكيد استلام المبالغ النقدية"],["can_manage_merchants","إدارة التجار"],["can_view_courier_locations","مشاهدة مواقع المندوبين"],["can_receive_payment_notifications","إشعارات الدفع التفصيلية"],["can_verify_baridimob","التحقق من دفعات بريدي موب"],["can_manage_jobs","الإشراف على طلبات العمل والبحث عن عمل"]];
   let staffRows=[];
