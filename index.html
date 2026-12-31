@@ -9895,7 +9895,7 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 </style>
 <script>
 (function(){
- const endpoint="https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-chat";
+ const endpoint=window.NEXORA_CONFIG.functionsUrl("nexora-ai-chat");
  let history=[];
  window.NEXORA_AI_MASCOT_URL=window.NEXORA_AI_MASCOT_URL||window.NEXORA_CONFIG.storagePublicUrl("public-media/nexora-ai/mascot.png")+"?v=mascot-v1";
  window.nxApplyMascot=function(){document.querySelectorAll("[data-nx-mascot]").forEach(img=>{img.onerror=function(){img.classList.remove("is-ready");img.removeAttribute("src")};img.onload=function(){img.classList.add("is-ready")};img.src=window.NEXORA_AI_MASCOT_URL})};
