@@ -54,3 +54,5 @@ This helper may be referenced by application authorization checks, profile rende
 - Executed the candidate function replacement and structural assertions in a production transaction; the test completed without exception and the transaction was rolled back.
 - Post-rollback catalog check: production does not contain the new `conversation_members` scope; `anon` still cannot execute and `authenticated` still can. No production change persisted.
 - Two-account positive/negative API behavior remains untested. Candidate must remain branch-only until isolated two-account tests and app compatibility checks pass.
+
+- Executed existing `supabase/tests/nexora_security_definer_negative_auth_smoke.sql` inside a transaction followed by rollback. The five synthetic non-owner calls (geo settings, courier assignment, courier approval, courier activation, and BaridiMob verification) all rejected without an exception escaping the test block. This is a claim-context SQL smoke test, not a full PostgREST two-account test.
