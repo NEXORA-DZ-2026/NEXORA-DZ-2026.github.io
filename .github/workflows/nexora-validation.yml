@@ -45,7 +45,7 @@ jobs:
           validateHtml('product-studio.html');
           assert.ok(fs.existsSync('sw.js'), 'Missing sw.js');
           const sw = fs.readFileSync('sw.js', 'utf8');
-          assert.match(sw, /var CACHE_NAME\\s*=\\s*[\"']nexora-v\\d+[\"']/, 'Missing ES5 NEXORA service-worker cache version');
+          assert.match(sw, /var CACHE_NAME\s*=\s*[\"']nexora-v\d+[\"']/, 'Missing ES5 NEXORA service-worker cache version');
           console.log('NEXORA static validation passed');
           node scripts/test-performance-release.cjs
           NODE
