@@ -1,0 +1,38 @@
+name: NEXORA public availability monitor
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+permissions:
+  contents: read
+jobs:
+  availability:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public app endpoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://nexora-dz-2026.github.io"
+          check() {
+            local path="$1"
+            local expected="$2"
+            local tmp
+            tmp="$(mktemp)"
+            code="$(curl --location --silent --show-error --retry 2 --retry-delay 3 --max-time 25 --output "$tmp" --write-out '%{http_code}' "$base$path")"
+            echo "$path -> HTTP $code"
+            test "$code" = "200"
+            if [ "$expected" = "json" ]; then
+              python3 -m json.tool "$tmp" >/dev/null
+            elif [ "$expected" = "html" ]; then
+              grep -Eiq '<html|<!doctype html' "$tmp"
+            elif [ "$expected" = "js" ]; then
+              grep -q 'CACHE_NAME' "$tmp"
+            fi
+            rm -f "$tmp"
+          }
+          check "/" html
+          check "/manifest.json" json
+          check "/sw.js" js
+          check "/track.html" html
