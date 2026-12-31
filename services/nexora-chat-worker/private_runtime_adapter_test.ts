@@ -102,11 +102,11 @@ Deno.test("private adapter passes abort signal and rejects invalid usage metadat
 
 Deno.test("private adapter enforces byte limits while streaming unknown-length responses", async () => {
   let cancelled = false;
+  let chunks = 0;
   const stream = new ReadableStream<Uint8Array>({
-    start(controller) {
+    pull(controller) {
+      chunks++;
       controller.enqueue(new Uint8Array(700));
-      controller.enqueue(new Uint8Array(700));
-      controller.close();
     },
     cancel() { cancelled = true; },
   });
