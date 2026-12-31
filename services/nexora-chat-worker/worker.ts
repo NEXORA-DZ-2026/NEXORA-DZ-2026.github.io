@@ -167,7 +167,7 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
 
     const requestId = crypto.randomUUID();
     const contentType = request.headers.get("content-type") ?? "";
-    if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+    if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
       return error("unsupported_media_type", "Content-Type must be application/json.", requestId, 415);
     }
     const authorization = request.headers.get("authorization") ?? "";
