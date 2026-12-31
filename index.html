@@ -7662,21 +7662,20 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 (function(){
  if(window.__nxOwnerCenterV1)return;window.__nxOwnerCenterV1=true;
  const folders=[
-  {id:"incoming",icon:"📥",name:"الطلبات الواردة",desc:"عرض الطلبات الجديدة والحالية مباشرة، فتح ملف كل طلب، ومراسلة صاحبه والرد عليه من بطاقة واحدة.",links:[]},
-  {id:"delivery",icon:"🚚",name:"إدارة الدليفري",desc:"مركز موحد لطلبات التوصيل واقضيلي وطلبات الانضمام والمندوبين والشكاوى والتسويات",links:[]},
-  {id:"dashboard",icon:"📊",name:"لوحة القيادة",desc:"نظرة عامة ومؤشرات التطبيق",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
-  {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"متابعة الأعضاء وإحصائيات الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
-  {id:"pages",icon:"📄",name:"إدارة الصفحات",desc:"الوصول إلى الصفحات ومراجعتها",links:[["فتح قسم الصفحات","pages"]]},
-  {id:"stores",icon:"🏬",name:"إدارة المتاجر",desc:"المتاجر والطلبات التجارية",links:[["فتح إدارة المتاجر","marketplace"]]},
-  {id:"taxi",icon:"🚕",name:"إدارة التاكسي",desc:"طلبات الرحلات وتسجيل السائقين",links:[["فتح إدارة التاكسي","taxi"]]},
-  {id:"ads",icon:"📢",name:"الترويج والإعلانات",desc:"مراجعة حملات الترويج وإدارتها",links:[["فتح قسم الترويج","ads"]]},
-  {id:"content",icon:"📰",name:"المنشورات والمحتوى",desc:"الوصول إلى المحتوى المنشور",links:[["الفيديوهات والمنشورات","videos"]]},
-  {id:"news",icon:"🌐",name:"إدارة موجز NEXORA",desc:"مصادر المحتوى وتحديث المنشورات الإخبارية",links:[]},
-  {id:"staff",icon:"🧑‍💼",name:"إدارة الموظفين",desc:"قسم مستقل لتعيين الموظفين وتحديد صلاحياتهم",links:[]},
-  {id:"settings",icon:"⚙️",name:"الإعدادات العامة",desc:"إعدادات الحساب والمنصة المتاحة حالياً",links:[["فتح الإعدادات","settings"]]},
-  {id:"finance",icon:"💳",name:"المالية والتقارير",desc:"التقارير المالية ولوحات الإيرادات",links:[]},
-  {id:"security",icon:"🛡️",name:"الأمان وسجل الإدارة",desc:"مراجعة صلاحيات الإدارة وسجل العمليات",links:[]}
- ];
+  {id:"delivery",icon:"🚚",name:"التوصيل واقضيلي",desc:"الطلبات الواردة والطرود والمشتريات والمندوبون والشكاوى والتسويات في مركز واحد",links:[]},
+  {id:"team",icon:"🧑‍💼",name:"فريق العمل",desc:"إدارة الموظفين والمندوبين وطلبات الانضمام والصلاحيات",links:[]},
+  {id:"dashboard",icon:"📊",name:"لوحة القيادة والإحصائيات",desc:"مؤشرات المنصة والأعضاء والطلبات والنشاط",links:[["📈 إحصائيات المستخدمين","settings","stats"]]},
+  {id:"members",icon:"👥",name:"إدارة الأعضاء",desc:"البحث في الأعضاء المؤكدين ومراجعة الحسابات",links:[["📈 إحصائيات الأعضاء والدول","settings","stats"]]},
+  {id:"pages",icon:"📄",name:"الصفحات",desc:"إدارة صفحات NEXORA ومراجعتها",links:[["فتح قسم الصفحات","pages"]]},
+  {id:"stores",icon:"🏬",name:"المتاجر",desc:"إدارة المتاجر والطلبات التجارية",links:[["فتح إدارة المتاجر","marketplace"]]},
+  {id:"taxi",icon:"🚕",name:"التاكسي",desc:"طلبات الرحلات والسائقون",links:[["فتح إدارة التاكسي","taxi"]]},
+  {id:"ads",icon:"📢",name:"الترويج والإعلانات",desc:"طلبات الحملات ومتابعة الترويج",links:[["فتح قسم الترويج","ads"]]},
+  {id:"content",icon:"📰",name:"المحتوى والفيديوهات",desc:"إدارة المنشورات والفيديوهات",links:[["الفيديوهات والمنشورات","videos"]]},
+  {id:"news",icon:"🌐",name:"موجز NEXORA",desc:"مصادر المحتوى وتحديث الأخبار",links:[]},
+  {id:"settings",icon:"⚙️",name:"إعدادات المنصة",desc:"الإعدادات العامة المتاحة",links:[["فتح الإعدادات","settings"]]},
+  {id:"finance",icon:"💳",name:"المالية والتقارير",desc:"الإيرادات والمصاريف والتسويات",links:[]},
+  {id:"security",icon:"🛡️",name:"الأمان وسجل الإدارة",desc:"الصلاحيات ومراجعة سجل العمليات",links:[]}
+ ];;
  function owner(){return typeof nexoraIsOwner==="function"&&nexoraIsOwner()}
  function el(id){return document.getElementById(id)}
  function showHub(){
@@ -7688,6 +7687,22 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b);if(f.id==="incoming"){const badge=document.createElement("span");badge.style.cssText="display:inline-flex;align-self:flex-start;margin-top:4px;padding:4px 9px;border-radius:99px;background:#176fd1;color:#fff;font-size:11px;font-weight:800";badge.textContent="جارٍ تحديث عدد الطلبات";b.append(badge);db.from("nexora_delivery_orders").select("id",{count:"exact",head:true}).then(r=>{if(!badge.isConnected)return;badge.textContent=r.error?"تعذر تحميل العدد":"إجمالي الطلبات: "+Number(r.count||0).toLocaleString("ar-DZ")})}});
  }
 
+ function renderOwnerTeam(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🧑‍💼 فريق العمل</h3><p class="nx-owner-note">إدارة موحدة للفريق. اختر الموظفين أو المندوبين؛ تبقى صلاحيات كل فئة منفصلة.</p><div id="nxOwnerTeamChoices" class="nx-owner-grid"></div>';
+  const grid=el("nxOwnerTeamChoices");
+  const choices=[
+   {title:"الموظفون",desc:"إضافة موظفي الدليفري وتعديل صلاحياتهم",icon:"🧑‍💼",open:()=>renderOwnerStaff(panel)},
+   {title:"المندوبون",desc:"طلبات الانضمام والمندوبون المعتمدون والمستحقات",icon:"🛵",open:()=>renderOwnerCourierFolders(panel)}
+  ];
+  choices.forEach(item=>{
+   const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";
+   const a=document.createElement("span");a.className="art";a.textContent=item.icon;
+   const n=document.createElement("strong");n.textContent=item.title;
+   const d=document.createElement("small");d.textContent=item.desc;
+   b.append(a,n,d);b.onclick=item.open;grid.append(b);
+  });
+ }
  function renderOwnerCourierFolders(panel){
   if(!owner())return;
   panel.innerHTML='<h3>🛵 إدارة المندوبين</h3><p class="nx-owner-note">كل ما يخص المندوبين في مكان واحد، وكل مجلد يفتح صفحة مستقلة.</p><div id="nxCourierSubfolders" class="nx-owner-grid"></div>';
@@ -8519,6 +8534,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   if(f.id==="dashboard"){renderOwnerDashboard(panel);return}
   if(f.id==="members"){renderOwnerMembers(panel);return}
   if(f.id==="staff"){renderOwnerStaff(panel);return}
+  if(f.id==="team"){renderOwnerTeam(panel);return}
   if(f.id==="finance"){renderOwnerFinance(panel);return}
   if(f.id==="security"){renderOwnerSecurity(panel);return}
   if(f.id==="delivery"){renderNexoraDelivery(panel,"admin");return}
