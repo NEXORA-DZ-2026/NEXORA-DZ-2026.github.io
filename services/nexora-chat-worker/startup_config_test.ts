@@ -5,11 +5,12 @@ const base: WorkerEnvironment = {
   NEXORA_PRIVATE_RUNTIME_TOKEN: "nexora-runtime-token-0123456789",
   NEXORA_PRIVATE_RUNTIME_URL: "http://127.0.0.1:8080",
   NEXORA_MODEL_KEY: "nexora-chat-baseline",
+  NEXORA_MODEL_SHA256: "a".repeat(64),
 };
 
 Deno.test("startup config defaults to loopback and fixed private port", () => {
   const parsed = parseWorkerStartupConfig(base);
-  if (parsed.host !== "127.0.0.1" || parsed.port !== 8081) throw new Error("Unsafe startup defaults");
+  if (parsed.host !== "127.0.0.1" || parsed.port !== 8081 || parsed.modelSha256 !== "a".repeat(64)) throw new Error("Unsafe startup defaults");
 });
 
 Deno.test("startup config permits RFC1918 bind addresses but rejects public exposure", () => {
@@ -22,11 +23,13 @@ Deno.test("startup config permits RFC1918 bind addresses but rejects public expo
   }
 });
 
-Deno.test("startup config rejects weak secrets, missing model and unsafe ports", () => {
+Deno.test("startup config rejects weak secrets, missing model, invalid checksum and unsafe ports", () => {
   for (const patch of [
     { NEXORA_WORKER_TOKEN: "short" },
     { NEXORA_PRIVATE_RUNTIME_TOKEN: "short" },
     { NEXORA_MODEL_KEY: "" },
+    { NEXORA_MODEL_SHA256: "" },
+    { NEXORA_MODEL_SHA256: "sha256-not-pinned" },
     { NEXORA_WORKER_PORT: "80" },
     { NEXORA_WORKER_PORT: "not-a-port" },
     { NEXORA_PRIVATE_RUNTIME_URL: "" },
