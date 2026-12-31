@@ -11,6 +11,9 @@ assert.ok((body.match(/nxRenderToken!==nexoraOtherRenderGeneration/g)||[]).lengt
 assert.ok(body.includes("const geo=await nexoraCanOpenGeoService(p);if(nxRenderToken!==nexoraOtherRenderGeneration)return;"));
 assert.ok(body.includes("if(nxRenderToken!==nexoraOtherRenderGeneration)return;\n if(postsResult.error)"));
 assert.match(body, /if\(p==="notifications"\)\{await renderNotifications\(box\);if\(nxRenderToken!==nexoraOtherRenderGeneration\)return;return\}/);
+assert.match(body, /const staging=document\.createElement\("div"\);await renderNexoraDelivery\(staging\);if\(nxRenderToken!==nexoraOtherRenderGeneration\)return;const target=el\("otherContent"\);target\.replaceChildren/);
+assert.match(body, /const staging=document\.createElement\("div"\);await renderNexoraJobs\(staging\);if\(nxRenderToken!==nexoraOtherRenderGeneration\)return;box\.replaceChildren/);
+assert.match(body, /const staging=document\.createElement\("div"\);await renderNotifications\(staging\);if\(nxRenderToken!==nexoraOtherRenderGeneration\)return;box\.replaceChildren/);
 let generation=0, visible="home";
 function begin(page){const token=++generation;visible=page;return token}
 function finish(token,result){if(token!==generation)return false;visible=result;return true}
