@@ -3713,6 +3713,7 @@ function renderTaxiForm(box,type){
 }
 let nexoraSearchMode="all",nexoraSearchTerm="",nexoraSearchRequest=0;
 function renderNexoraSearch(box,initialTerm=""){
+ nexoraSearchMode="all";
  box.innerHTML='<div class="card"><div class="section-title">ابحث في NEXORA</div><input id="nexoraSearchField" class="field" type="search" placeholder="اسم شخص أو كلمة في منشور..." autocomplete="off"><div class="composer-row" style="margin-top:4px;flex-wrap:wrap"><button type="button" class="secondary" data-search-mode="all">الكل</button><button type="button" class="secondary" data-search-mode="people">الأشخاص</button><button type="button" class="secondary" data-search-mode="posts">المنشورات</button><button type="button" class="secondary" data-search-mode="news">الأخبار</button><button type="button" class="secondary" data-search-mode="videos">الفيديوهات</button></div><div id="nexoraSearchStatus" class="muted">اكتب حرفين على الأقل لبدء البحث.</div></div><div id="nexoraSearchResults"></div>';
  const input=el("nexoraSearchField");input.value=initialTerm||nexoraSearchTerm||"";
  box.querySelectorAll("[data-search-mode]").forEach(b=>{b.onclick=()=>{nexoraSearchMode=b.dataset.searchMode;nexoraSearchRun(input.value)}});
@@ -3723,18 +3724,20 @@ async function nexoraSearchRun(raw){
  const term=String(raw||"").trim(),request=++nexoraSearchRequest;nexoraSearchTerm=term;
  const status=el("nexoraSearchStatus"),results=el("nexoraSearchResults");if(!status||!results)return;
  results.innerHTML="";if(term.length<2){status.textContent="الصق رابط حساب أو اكتب حرفين على الأقل للبحث.";return}
- let sharedProfileId=null;
+ let sharedProfileId=null,isPlatformUrl=false;
  if(/^[0-9a-f-]{36}$/i.test(term))sharedProfileId=term;
- else{try{const pastedUrl=new URL(term);if(pastedUrl.hostname===window.location.hostname)sharedProfileId=pastedUrl.searchParams.get("profile");}catch(_){}}
+ else{try{const pastedUrl=new URL(term);if(pastedUrl.hostname===window.location.hostname){isPlatformUrl=true;sharedProfileId=pastedUrl.searchParams.get("profile")||new URLSearchParams(pastedUrl.hash.replace(/^#\\??/,"")).get("profile");}}catch(_){}}
+ if(isPlatformUrl&&!sharedProfileId){status.textContent="هذا رابط المنصة الرئيسية، وليس رابط حساب شخصي. افتح حساب الشخص ثم اختر «نسخ رابط الحساب».";return}
  if(sharedProfileId&&/^[0-9a-f-]{36}$/i.test(sharedProfileId)){
   status.textContent="جارٍ تحميل الحساب ومنشوراته...";
   try{
-   const [{data:person,error:personError},{data:profilePosts,error:postsError}]=await Promise.all([
-    db.from("profiles").select("id,display_name,username,avatar_url,friend_requests_enabled").eq("id",sharedProfileId).maybeSingle(),
+   const [{data:people,error:personError},{data:profilePosts,error:postsError}]=await Promise.all([
+    db.rpc("nexora_search_people",{p_term:null,p_profile_id:sharedProfileId}),
     db.from("posts").select("*").eq("user_id",sharedProfileId).order("created_at",{ascending:false}).limit(30)
    ]);
    if(personError)throw personError;if(postsError)throw postsError;
    if(request!==nexoraSearchRequest)return;
+   const person=people?.[0];
    if(!person)throw new Error("الحساب غير موجود أو لا يمكن الوصول إليه.");
    const peopleSection=document.createElement("section");peopleSection.className="card";
    const peopleTitle=document.createElement("div");peopleTitle.className="section-title";peopleTitle.textContent="الحساب الذي بحثت عنه";peopleSection.append(peopleTitle);
@@ -3742,7 +3745,7 @@ async function nexoraSearchRun(raw){
    const open=document.createElement("button");open.type="button";open.style.cssText="display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;color:var(--text);text-align:right;padding:0";
    const avatar=document.createElement("span");avatar.className="avatar";
    if(person.avatar_url){const img=document.createElement("img");img.src=person.avatar_url;img.alt="";avatar.append(img)}else avatar.textContent=(person.display_name||person.username||"N").slice(0,1);
-   const label=document.createElement("span");label.textContent=(person.display_name||"عضو")+(person.username?" @"+person.username:"");open.append(avatar,label);open.onclick=()=>openMemberProfile(person.id);personRow.append(open);
+   const label=document.createElement("span");label.textContent=(person.display_name||"عضو")+(person.username?" @"+person.username:"");open.append(avatar,label);open.onclick=()=>{if(person.is_private){alert("هذا الحساب خاص. أرسل طلب صداقة أولاً لعرض ملفه.");return}openMemberProfile(person.id)};personRow.append(open);
    if(person.id!==currentUser.id&&person.friend_requests_enabled!==false){
     const add=document.createElement("button");add.type="button";add.className="primary";add.textContent="＋ إضافة صديق";
     const {data:existing,error:requestError}=await db.from("friend_requests").select("id,sender_id,receiver_id,status").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+person.id+"),and(sender_id.eq."+person.id+",receiver_id.eq."+currentUser.id+")").maybeSingle();
@@ -3755,7 +3758,8 @@ async function nexoraSearchRun(raw){
    peopleSection.append(personRow);results.append(peopleSection);
    const postsSection=document.createElement("section");postsSection.className="card";
    const postsTitle=document.createElement("div");postsTitle.className="section-title";postsTitle.textContent="منشورات "+(person.display_name||"هذا الحساب");postsSection.append(postsTitle);
-   if(!profilePosts?.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد منشورات متاحة لهذا الحساب.";postsSection.append(empty)}
+   if(person.is_private){const empty=document.createElement("div");empty.className="muted";empty.textContent="هذا الحساب خاص. ستظهر منشوراته بعد قبول طلب الصداقة.";postsSection.append(empty)}
+   else if(!profilePosts?.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد منشورات متاحة لهذا الحساب.";postsSection.append(empty)}
    else for(const post of profilePosts){const holder=document.createElement("div");holder.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";await renderPost(post,holder);postsSection.append(holder);if(request!==nexoraSearchRequest)return}
    results.append(postsSection);status.textContent="ظهرت نتيجة الحساب ومنشوراته.";
   }catch(e){if(request===nexoraSearchRequest)status.textContent="تعذر العثور على الحساب أو منشوراته: "+(e?.message||"تحقق من الرابط والصلاحيات")}
@@ -3765,22 +3769,21 @@ async function nexoraSearchRun(raw){
  const pattern="%"+term+"%";
  try{
   if(nexoraSearchMode==="all"||nexoraSearchMode==="people"){
-   const [byName,byUser,requestRows]=await Promise.all([
-    db.from("profiles").select("id,display_name,username,avatar_url,friend_requests_enabled").ilike("display_name",pattern).limit(30),
-    db.from("profiles").select("id,display_name,username,avatar_url,friend_requests_enabled").ilike("username",pattern).limit(30),
+   const [peopleResult,requestRows]=await Promise.all([
+    db.rpc("nexora_search_people",{p_term:term,p_profile_id:null}),
     db.from("friend_requests").select("id,sender_id,receiver_id,status").or("sender_id.eq."+currentUser.id+",receiver_id.eq."+currentUser.id)
    ]);
-   if(byName.error)throw byName.error;if(byUser.error)throw byUser.error;if(requestRows.error)throw requestRows.error;
-   const people=[...(byName.data||[]),...(byUser.data||[])].filter((p,i,a)=>p.id!==currentUser.id&&a.findIndex(x=>x.id===p.id)===i).slice(0,30);
+   if(peopleResult.error)throw peopleResult.error;if(requestRows.error)throw requestRows.error;
+   const people=(peopleResult.data||[]).filter(p=>p.id!==currentUser.id).slice(0,30);
    if(request!==nexoraSearchRequest)return;
    const section=document.createElement("section");section.className="card";const h=document.createElement("div");h.className="section-title";h.textContent="الأشخاص";section.append(h);
-   if(!people.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد حسابات مطابقة.";section.append(empty)}
+   if(!people.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لم نجد حساباً بهذا الاسم. تحقق من كتابة الاسم أو اسم المستخدم.";section.append(empty)}
    const requestFor=id=>(requestRows.data||[]).find(r=>(r.sender_id===currentUser.id&&r.receiver_id===id)||(r.sender_id===id&&r.receiver_id===currentUser.id));
    for(const p of people){
     const row=document.createElement("div");row.className="setting-row";row.style.cssText="width:100%;gap:10px;border-bottom:1px solid var(--line)";
     const open=document.createElement("button");open.type="button";open.style.cssText="display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;color:var(--text);text-align:right;padding:0";
     const avatar=document.createElement("span");avatar.className="avatar";if(p.avatar_url){const img=document.createElement("img");img.src=p.avatar_url;img.alt="";avatar.append(img)}else avatar.textContent=(p.display_name||p.username||"N").slice(0,1);
-    const name=document.createElement("span");name.textContent=(p.display_name||"عضو")+(p.username?" @"+p.username:"");open.append(avatar,name);open.onclick=()=>openMemberProfile(p.id);
+    const name=document.createElement("span");name.textContent=(p.display_name||"عضو")+(p.username?" @"+p.username:"");open.append(avatar,name);open.onclick=()=>{if(p.is_private){alert("هذا الحساب خاص. أرسل طلب صداقة أولاً لعرض ملفه.");return}openMemberProfile(p.id)};
     const action=document.createElement("button");action.type="button";action.className="secondary";action.style.cssText="white-space:nowrap;font-size:12px;padding:8px 10px";
     const existing=requestFor(p.id);
     if(existing?.status==="accepted"){action.textContent="✓ صديق";action.disabled=true}
