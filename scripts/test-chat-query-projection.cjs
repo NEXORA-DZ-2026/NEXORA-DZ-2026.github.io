@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 
 const html = fs.readFileSync("index.html", "utf8");
 const start = html.indexOf("async function loadNexoraConversations()");
-const end = html.indexOf("\\nasync function ", start + 30);
+const nextAsync = html.indexOf("\\nasync function ", start + 30);\nconst nextFunction = html.indexOf("\\nfunction ", start + 30);\nconst end = [nextAsync, nextFunction].filter((value) => value > start).sort((a, b) => a - b)[0] ?? -1;
 assert.ok(start >= 0 && end > start, "Conversation list function boundaries must exist");
 const handler = html.slice(start, end);
 
