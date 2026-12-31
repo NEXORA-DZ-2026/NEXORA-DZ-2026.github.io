@@ -3722,7 +3722,16 @@ function renderNexoraSearch(box,initialTerm=""){
 async function nexoraSearchRun(raw){
  const term=String(raw||"").trim(),request=++nexoraSearchRequest;nexoraSearchTerm=term;
  const status=el("nexoraSearchStatus"),results=el("nexoraSearchResults");if(!status||!results)return;
- results.innerHTML="";if(term.length<2){status.textContent="اكتب حرفين على الأقل لبدء البحث.";return}
+ results.innerHTML="";if(term.length<2){status.textContent="الصق رابط حساب أو اكتب حرفين على الأقل للبحث.";return}
+ let sharedProfileId=null;
+ if(/^[0-9a-f-]{36}$/i.test(term))sharedProfileId=term;
+ else{try{const pastedUrl=new URL(term);if(pastedUrl.hostname===window.location.hostname)sharedProfileId=pastedUrl.searchParams.get("profile");}catch(_){}}
+ if(sharedProfileId&&/^[0-9a-f-]{36}$/i.test(sharedProfileId)){
+  status.textContent="تم التعرف على رابط الحساب؛ جارٍ فتح الملف الشخصي...";
+  try{await openMemberProfile(sharedProfileId);if(request===nexoraSearchRequest)status.textContent="تم فتح الحساب المرتبط بالرابط."}
+  catch(e){if(request===nexoraSearchRequest)status.textContent="تعذر فتح الحساب: "+(e?.message||"الحساب غير متاح")}
+  return;
+ }
  status.textContent="جارٍ البحث...";
  const pattern="%"+term+"%";
  try{
