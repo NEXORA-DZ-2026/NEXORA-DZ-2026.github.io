@@ -71,3 +71,13 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - Important live-state boundary: migrations 002 and 003 are applied, but migration 004 is not. Until the RPC-based frontend is deployed and migration 004 is applied, authenticated clients may still query the five sensitive columns directly from public profiles despite the public UI honoring the flags. Do not describe field privacy as fully enforced at the REST/column-permission layer yet.
 
 - Additional rollback-only owner-write test `supabase/tests/nexora_profile_visibility_update_rls_smoke.sql` passed: a non-owner update affected 0 rows; the profile owner update affected 1 row, even while simulating the proposed sensitive-column SELECT lock. All changes rolled back.
+
+## Profile cover persistence update — 31 Dec 2026
+- Applied live additive migration `202612310005_profile_cover_url.sql`; verified `public.profiles.cover_url` exists.
+- Updated development frontend: cover upload now writes the URL to the authenticated user's `profiles.cover_url` row and checks that the row was updated; profile load restores the cover from that row; member profile reads include and display the cover; linked page cover is synchronized on cover upload and on profile save.
+- Updated deployment-gated migration 004 safe SELECT grant to include `cover_url`, so this field remains readable after column-level privacy hardening.
+- Rollback-only live SQL behavior test passed: non-owner cover update affected 0 rows; owner cover update affected 1 row. Test data was rolled back.
+- Storage policy inspection confirmed authenticated upload to `public-media` is restricted to the caller's own top-level user folder. The bucket is public-read; no live image file was uploaded during this check.
+- CI on commit `5f1d8425d426967bb640b60734502a850328607d`: profile regression Run 18 passed; NEXORA validation Run 405 passed. JavaScript syntax Run 745 and AI runtime policy Run 117 passed on preceding functional commit `41a4b7d3464b03cf2c4605a1f69b9990bac0f0fd`.
+- The failed profile regression Run 17 and validation Run 404 were on the prior commit before the test assertion was updated; the corrected latest runs pass.
+- Still not tested with real authenticated sessions: uploading an actual avatar/cover file, reload on a second device/session, and linked-page synchronization end-to-end. No deployment to production has occurred. Migration 004 remains unapplied until the RPC-based frontend is deployed.
