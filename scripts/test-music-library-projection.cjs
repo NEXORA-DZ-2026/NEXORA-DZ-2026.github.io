@@ -16,4 +16,12 @@ const card = html.slice(cardStart, cardEnd);
 for (const field of ["track.id", "track.title", "track.artist", "track.cover_url", "track.audio_url", "track.source_type", "track.source_url"]) {
   assert.ok(card.includes(field), "Track card must retain consumed field: " + field);
 }
+
+const chooserStart = html.indexOf("videoSource.onclick=async()=>");
+const chooserEnd = html.indexOf("songSource.onclick=async()=>", chooserStart + 20);
+assert.ok(chooserStart >= 0 && chooserEnd > chooserStart, "Music video source chooser boundaries must exist");
+const chooser = html.slice(chooserStart, chooserEnd);
+assert.ok(chooser.includes('db.from("posts").select("content,media_url").eq("media_type","video").order("created_at",{ascending:false}).limit(60)'), "Music source chooser must fetch only the video title and media URL");
+assert.ok(chooser.includes("post.media_url") && chooser.includes("post.content"), "Music source chooser must retain fields used for selection");
+
 console.log("NEXORA music library projection tests passed");
