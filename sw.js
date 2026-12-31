@@ -87,7 +87,7 @@ self.addEventListener("fetch", (event) => {
       url.pathname.includes("/realtime/")) return;
 
   // Cache only same-origin static assets. Runtime API/user data stays network-only.
-  const isStaticAsset = /\\.(?:js|mjs|css|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf)$/i.test(url.pathname);
+  const isStaticAsset = /\.(?:js|mjs|css|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|otf)$/i.test(url.pathname);
   if (!isStaticAsset) return;
 
   event.respondWith((async () => {
