@@ -38,6 +38,18 @@ assert.match(html, /coverInput\.addEventListener\(["']change["'],async/);
 console.log("PASS: profile country input is not HTML-required");
 console.log("PASS: cover picker has an upload-and-save handler");
 
+const profilePostsStart = html.indexOf("async function loadProfilePosts(reset=true){");
+const profileFriendsStart = html.indexOf("async function loadProfileFriends(){", profilePostsStart);
+assert.ok(profilePostsStart >= 0 && profileFriendsStart > profilePostsStart, "Profile posts loader must be present");
+const profilePostsCode = html.slice(profilePostsStart, profileFriendsStart);
+assert.match(profilePostsCode, /pageSize=20/);
+assert.match(profilePostsCode, /\.range\(from,to\)/);
+assert.match(profilePostsCode, /Math\.min\(3,data\.length\)/);
+assert.match(profilePostsCode, /nxLoadMoreProfilePosts/);
+assert.doesNotMatch(profilePostsCode, /for\s*\([^)]*of\s*data\)\s*\{\s*try\s*\{\s*await\s+renderPost/);
+console.log("PASS: profile feed loads 20 posts per page, renders with bounded concurrency, and supports load-more");
+
+
 assert.match(html, /id="nxBackToProfile"[^>]*>[\s\S]*?<small>الملف الشخصي<\/small>/);
 assert.match(html, /el\(["']nxBackToProfile["']\)\.onclick=\(\)=>\{el\(["']profileEditor["']\)\.classList\.add\(["']hidden["']\)/);
 console.log("PASS: clearly labeled profile-editor return button is visible and wired");
