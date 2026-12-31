@@ -129,6 +129,12 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
   };
   const maxConcurrent = config.maxConcurrent ?? 1;
   const inferenceTimeoutMs = config.inferenceTimeoutMs ?? 60_000;
+  if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > 64) {
+    throw new Error("maxConcurrent must be an integer between 1 and 64.");
+  }
+  if (!Number.isInteger(inferenceTimeoutMs) || inferenceTimeoutMs < 1_000 || inferenceTimeoutMs > 300_000) {
+    throw new Error("inferenceTimeoutMs must be between 1000 and 300000.");
+  }
   let activeRequests = 0;
 
   return async (request: Request): Promise<Response> => {
@@ -175,14 +181,23 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
 
     activeRequests++;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), inferenceTimeoutMs);
+    let timeoutHandle: ReturnType<typeof setTimeout>;
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timeoutHandle = setTimeout(() => {
+        controller.abort();
+        reject(new Error("inference_timeout"));
+      }, inferenceTimeoutMs);
+    });
     try {
-      const result = await config.engine.generate({
-        messages: input.messages,
-        temperature: input.temperature ?? 0.7,
-        maxTokens: input.max_tokens ?? 512,
-        signal: controller.signal,
-      });
+      const result = await Promise.race([
+        config.engine.generate({
+          messages: input.messages,
+          temperature: input.temperature ?? 0.7,
+          maxTokens: input.max_tokens ?? 512,
+          signal: controller.signal,
+        }),
+        timeoutPromise,
+      ]);
       if (typeof result.content !== "string") {
         return error("invalid_engine_response", "Local engine returned an invalid response.", requestId, 502);
       }
@@ -202,7 +217,7 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
     } catch {
       return error(controller.signal.aborted ? "inference_timeout" : "inference_failed", controller.signal.aborted ? "Local inference exceeded its time limit." : "Local inference failed.", requestId, 503, true);
     } finally {
-      clearTimeout(timeout);
+      clearTimeout(timeoutHandle!);
       activeRequests--;
     }
   };
