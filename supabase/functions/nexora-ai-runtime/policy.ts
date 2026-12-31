@@ -69,3 +69,14 @@ export async function readBoundedText(request: Request, limit: number): Promise<
   }
   return new TextDecoder().decode(merged);
 }
+
+/** Resolve the server-configured private worker endpoint without accepting URL tricks. */
+export function resolvePrivateChatEndpoint(rawUrl: string): URL | null {
+  try {
+    const base = new URL(rawUrl);
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) return null;
+    return new URL("/v1/chat/completions", base);
+  } catch {
+    return null;
+  }
+}
