@@ -41,6 +41,10 @@ assert.match(save, /if\(currentProfile\.account_mode==="page"\)/, "Linked page p
 assert.match(save, /cover_url:currentProfile\.cover_url\|\|null/, "Linked page sync must include the profile cover image");
 assert.match(save, /\.eq\("linked_profile_id",currentUser\.id\)\.eq\("owner_id",currentUser\.id\)/,
   "Linked page synchronization must be scoped to the current owner");
+assert.match(save, /let pageSyncWarning=""/, "Profile save must track linked-page synchronization separately from profile persistence");
+assert.match(save, /تم حفظ الملف الشخصي، لكن تعذرت مزامنة الصفحة المرتبطة/, "A linked-page failure must not falsely report that the profile itself failed to save");
+assert.match(save, /finally\{btn\.disabled=false\}/, "Profile save button must be re-enabled after success or failure");
+assert.ok(!/if\(linked\.error\)throw linked\.error/.test(save), "Linked-page sync failure must not be reported as profile persistence failure");
 
 const visibilityStart = html.indexOf('el("saveProfileVisibilityBtn").onclick=');
 const visibilityEnd = html.indexOf('el("changePasswordBtn").onclick=', visibilityStart);
@@ -75,5 +79,6 @@ assert.match(privacy, /\.eq\("id",currentUser\.id\)\.select\("id"\)\.maybeSingle
 assert.match(privacy, /if\(!data\)throw new Error/, "Privacy save must not report success when RLS updates zero rows");
 assert.match(privacy, /finally\{btn\.disabled=false\}/, "Privacy save button must be re-enabled after success or failure");
 
+assert.match(html, /تم حفظ غلاف الملف الشخصي، لكن تعذرت مزامنته مع الصفحة المرتبطة/, "Cover save must distinguish profile persistence from linked-page sync failure");
 assert.match(html, /if\(p\.cover_url\)\{const cover=document\.createElement\("img"\)/, "Public member profile must display the saved cover image");
 console.log("NEXORA profile regression checks passed: authenticated profile scope, avatar and cover persistence, owner-bound writes, linked page sync, visibility preferences.");
