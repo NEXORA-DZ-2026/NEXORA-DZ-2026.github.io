@@ -38,3 +38,10 @@ assert.match(html, /coverInput\.addEventListener\(["']change["'],async/);
 console.log("PASS: profile country input is not HTML-required");
 console.log("PASS: cover picker has an upload-and-save handler");
 
+assert.match(html, /id="nxBackToProfile"[^>]*>[\s\S]*?<small>الملف الشخصي<\/small>/);
+assert.match(html, /el\(["']nxBackToProfile["']\)\.onclick=\(\)=>\{el\(["']profileEditor["']\)\.classList\.add\(["']hidden["']\)/);
+console.log("PASS: clearly labeled profile-editor return button is visible and wired");
+assert.match(html, /content:"تم تحديث الصورة الشخصية"/);
+assert.match(html, /content:"تم تحديث صورة الغلاف"/);
+assert.match(html, /await loadProfilePosts\(\);await loadPosts\(\{force:true,silent:true\}\)/);
+console.log("PASS: avatar and cover changes create posts and refresh profile/home feeds");
