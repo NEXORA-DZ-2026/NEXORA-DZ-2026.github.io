@@ -23,6 +23,7 @@ on:
   pull_request:
     paths:
       - "supabase/functions/nexora-ai-runtime/**"
+      - "docs/nexora-ai/**"
       - "services/nexora-chat-worker/**"
       - "services/nexora-core/contracts/**"
       - "scripts/check-nexora-ai-independence.ts"
