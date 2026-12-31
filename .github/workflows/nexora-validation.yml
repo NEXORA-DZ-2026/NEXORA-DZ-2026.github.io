@@ -57,3 +57,5 @@ jobs:
           NODE
           node --check sw.js
           node scripts/test-service-worker-cache.cjs
+          node --check nexora-performance.js
+          node scripts/test-nexora-performance.cjs
