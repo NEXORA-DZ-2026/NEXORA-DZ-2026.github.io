@@ -36,3 +36,11 @@ This helper may be referenced by application authorization checks, profile rende
 - Read production `pg_get_functiondef` and EXECUTE privileges.
 - Read production policy definitions for marketplace reactions.
 - No production schema, policy, function, or data was changed.
+
+
+## Follow-up verification — 2026-12-31
+- Confirmed `anon` cannot EXECUTE this predicate; `authenticated` can.
+- GitHub Actions validation run `53022800536` completed successfully; its `validate` job and frontend script/assets validation step passed.
+- Replayed the marketplace reaction SELECT-policy migration and its structural assertions inside a transaction, then rolled the transaction back. Assertions completed without exception.
+- Re-queried production after rollback: the original broad policy `Marketplace reactions visible USING (true)` remains. This confirms the test did not alter production.
+- No two-account behavioral/API test has been performed. The migration is still not applied to production.
