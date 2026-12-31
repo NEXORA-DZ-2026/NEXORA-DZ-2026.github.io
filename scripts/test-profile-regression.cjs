@@ -7,7 +7,8 @@ const loadEnd = html.indexOf("async function loadStats()", loadStart);
 assert.ok(loadStart >= 0 && loadEnd > loadStart, "Profile loader must remain identifiable");
 const load = html.slice(loadStart, loadEnd);
 assert.ok(load.includes('db.from("profiles").select("id,') &&
-  load.includes('profile_visibility").eq("id",currentUser.id).maybeSingle()'),
+  load.includes('account_mode,profile_visibility").eq("id",currentUser.id).maybeSingle()') &&
+  !load.includes("profile_birth_date") && !load.includes("profile_gender") && !load.includes("profile_marital_status") && !load.includes("profile_work_type"),
   "Profile load must use an explicit projection including persisted visibility, scoped to the authenticated user's own profile");
 for (const field of ["display_name", "username", "bio", "avatar_url", "country", "chat_avatar_shape", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility"]) {
   assert.ok(load.includes("currentProfile." + field) || load.includes("currentProfile?." + field), "Profile loader must hydrate " + field);
@@ -43,12 +44,14 @@ assert.match(visibility, /db\.from\("profiles"\)\.update\(\{profile_visibility\}
 assert.match(visibility, /if\(!data\)throw new Error/, "Visibility save must not report success when RLS updates zero rows");
 assert.match(html, /function loadProfileVisibilitySettings\(\)\{const v=currentProfile\?\.profile_visibility\|\|\{\}/,
   "Visibility controls must hydrate from the profile row rather than editable auth metadata");
-assert.match(html, /const visible=p\.profile_visibility\|\|\{\}/,
-  "Public member profile must use persisted visibility preferences");
-assert.match(html, /visible\[key\]===true&&value/,
-  "Public member profile must render optional fields only when explicitly enabled");
-assert.match(html, /select\("id,display_name,username,bio,avatar_url,country,profile_work_type,profile_gender,profile_birth_date,profile_marital_status,profile_visibility"\)/,
-  "Member profile must retrieve the approved display fields and visibility flags");
+assert.match(html, /db\.rpc\("nexora_profile_details",\{p_profile_id:currentUser\.id\}\)/,
+  "Own private profile fields must be loaded through the visibility-aware RPC");
+assert.match(html, /db\.rpc\("nexora_profile_details",\{p_profile_id:userId\}\)/,
+  "Member profile details must be loaded through the visibility-aware RPC");
+assert.match(html, /select\("id,display_name,username,bio,avatar_url"\)\.eq\("id",userId\)/,
+  "Member profile base query must exclude private profile detail columns");
+assert.match(html, /const publicInfo=publicFields\.filter\(\(\[key,label,value\]\)=>value\)/,
+  "Member profile must render only non-null fields returned by the visibility-aware RPC");
 
 
 const privacyStart = html.indexOf('el("savePrivacyBtn").onclick=');
