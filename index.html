@@ -2929,7 +2929,7 @@ async function renderJamendoMusic(box,onSelect=null){
   const allowed=["audio/mpeg","audio/mp3","audio/mp4","audio/aac","audio/ogg","audio/wav","audio/webm"];
   if(!allowed.includes((file.type||"").toLowerCase()))throw new Error("صيغة الصوت غير مدعومة. استخدم MP3 أو AAC أو M4A أو OGG أو WAV أو WebM.");
   if(file.size<1||file.size>50*1024*1024)throw new Error("حجم المقطع الصوتي يجب ألا يتجاوز 50 ميغابايت.");
-  const defaultTitle=file.name.replace(/\\.[^.]+$/,"").slice(0,160)||"أغنية";
+  const defaultTitle=file.name.replace(/\.[^.]+$/,"").slice(0,160)||"أغنية";
   const songTitle=(prompt("اسم الأغنية:",defaultTitle)||"").trim();
   if(!songTitle)throw new Error("لم يتم إدخال اسم الأغنية.");
   const songArtist=(prompt("اسم الفنان (أو اكتب غير معروف):","غير معروف")||"").trim();
