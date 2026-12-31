@@ -2833,7 +2833,7 @@ function initPagesHome(){
  el("pageSearchInput").oninput=()=>{clearTimeout(pageSearchTimer);pageSearchTimer=setTimeout(()=>loadPagesList(el("pageSearchInput").value.trim()),300)};
 }
 async function renderNotifications(box){
- const {data,error}=await db.from("notifications").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(500);
+ const {data,error}=await db.from("notifications").select("id,actor_id,is_read,content,created_at,type,target_page_id,target_external_news_id,target_post_id,target_comment_id").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(500);
  if(error){box.textContent="تعذر تحميل الإشعارات: "+error.message;return}
  box.innerHTML="";
  const pushPanel=document.createElement("section");pushPanel.className="card";pushPanel.style.cssText="padding:14px;margin-bottom:14px";
