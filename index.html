@@ -7763,7 +7763,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    content.input.rows=9;
    const checkpoint=field("آخر نقطة وصل إليها العمل","textarea",p.last_checkpoint||"","مثلاً: انتهى المشهد الثالث عند...");
    const next=field("الخطوة التالية","textarea",p.next_step||"","ما الذي يجب إكماله بعد ذلك؟");
-   const status=field("حالة المشروع","select",p.status);[["idea","فكرة"],["in_progress","قيد العمل"],["paused","متوقف مؤقتاً"],["ready","جاهز"],["published","تم نشره"],["archived","مؤرشف"]].forEach(([v,l])=>status.input.add(new Option(l,v)));
+   const status=field("حالة المشروع","select",p.status);[["idea","فكرة"],["in_progress","قيد العمل"],["paused","متوقف مؤقتاً"],["ready","جاهز"],["published","تم نشره"],["archived","مؤرشف"]].forEach(([v,l])=>status.input.add(new Option(l,v)));status.input.value=p.status||"in_progress";
    const details=field("ملاحظات وهوية العمل (شخصيات، ألوان، صوت، أسلوب...)","textarea",JSON.stringify(p.brief||{},null,2));
    const targets=field("المنصات المستهدفة (افصل بينها بفاصلة)","text",(p.platform_targets||[]).join("، "));
    const money=field("خطة الربح وملاحظاتها","textarea",JSON.stringify(p.monetization_plan||{},null,2));
