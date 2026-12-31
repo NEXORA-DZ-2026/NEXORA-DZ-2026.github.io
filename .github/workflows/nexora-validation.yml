@@ -62,4 +62,5 @@ jobs:
           node scripts/test-nexora-navigation-race.cjs
           node scripts/test-notification-query-projection.cjs
           node scripts/test-feed-query-projection.cjs
+          node scripts/test-chat-query-projection.cjs
           node scripts/test-music-search-race.cjs
