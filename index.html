@@ -2633,27 +2633,61 @@ async function loadNexoraSavedVideos(){
   wrap.append(remove);box.append(wrap);await renderPost(item.posts,wrap);
  }
 }
-async function loadProfilePosts(){
+async function loadProfilePosts(reset=true){
  const box=el("profilePosts");if(!box||!currentUser)return;
- const ownerId=currentUser.id;
- box.innerHTML='<div class="empty" role="status" aria-live="polite">جارٍ تحميل المنشورات...</div>';
+ const ownerId=currentUser.id,pageSize=20;
+ let state=window.__nxProfilePostsState;
+ if(reset||!state||state.ownerId!==ownerId){
+  state={ownerId,offset:0,hasMore:true,loading:false,requestId:(state?.requestId||0)+1};
+  window.__nxProfilePostsState=state;
+  box.innerHTML="";
+ }
+ if(state.loading||!state.hasMore)return;
+ state.loading=true;
+ const requestId=state.requestId;
+ let loadButton=el("nxLoadMoreProfilePosts");
+ if(loadButton)loadButton.remove();
+ if(state.offset===0)box.innerHTML='<div class="empty" role="status" aria-live="polite">جارٍ تحميل المنشورات...</div>';
+ else{
+  loadButton=document.createElement("div");loadButton.className="empty";loadButton.textContent="جارٍ تحميل المزيد...";box.appendChild(loadButton);
+ }
  try{
-  const {data,error}=await db.from("posts").select("*").eq("user_id",ownerId).order("created_at",{ascending:false}).limit(100);
+  const from=state.offset,to=from+pageSize-1;
+  const {data,error}=await db.from("posts").select("*").eq("user_id",ownerId).order("created_at",{ascending:false}).range(from,to);
   if(error)throw error;
-  if(!el("profilePosts")||typeof currentUser==="undefined"||!currentUser||currentUser.id!==ownerId)return;
-  box.replaceChildren();
-  if(!data?.length){box.innerHTML='<div class="empty">لا توجد منشورات بعد. ابدأ أول منشور لك!</div>';return}
-  let failed=0;
-  for(const post of data){
-   try{await renderPost(post,box)}catch(renderError){failed++;console.error("NEXORA profile post render failed:",post?.id,renderError)}
+  if(currentUser?.id!==ownerId||window.__nxProfilePostsState!==state||state.requestId!==requestId||!box.isConnected)return;
+  if(loadButton)loadButton.remove();
+  if(from===0)box.innerHTML="";
+  if(!data?.length&&from===0){box.innerHTML='<div class="empty">لا توجد منشورات بعد. ابدأ أول منشور لك!</div>';state.hasMore=false;return}
+  const holders=new Array(data.length),failures=[];
+  let cursor=0;
+  const worker=async()=>{
+   while(cursor<data.length){
+    const index=cursor++;
+    const holder=document.createElement("div");
+    try{await renderPost(data[index],holder);holders[index]=holder}
+    catch(renderError){failures.push({index,error:renderError});holders[index]=null;console.error("NEXORA profile post render failed:",data[index]?.id,renderError)}
+   }
+  };
+  await Promise.all(Array.from({length:Math.min(3,data.length)},()=>worker()));
+  if(currentUser?.id!==ownerId||window.__nxProfilePostsState!==state||!box.isConnected)return;
+  for(const holder of holders){if(holder)while(holder.firstChild)box.appendChild(holder.firstChild)}
+  if(failures.length){const note=document.createElement("div");note.className="muted";note.textContent=failures.length+" منشور/منشورات تعذر عرضها.";box.appendChild(note)}
+  state.offset+=data.length;
+  state.hasMore=data.length===pageSize;
+  if(state.hasMore){
+   const more=document.createElement("button");more.type="button";more.id="nxLoadMoreProfilePosts";more.className="secondary";more.textContent="تحميل المزيد من المنشورات";more.style.cssText="display:block;width:100%;margin:12px 0";
+   more.onclick=()=>loadProfilePosts(false);box.appendChild(more);
   }
-  if(failed){const note=document.createElement("div");note.className="muted";note.textContent=failed+" منشور/منشورات تعذر عرضها.";box.append(note)}
   if(!box.children.length)box.innerHTML='<div class="empty">تعذر عرض المنشورات. اسحب الشاشة للتحديث.</div>';
  }catch(error){
   console.error("NEXORA profile posts load failed:",error);
-  if(box&&currentUser?.id===ownerId)box.innerHTML='<div class="empty">تعذر تحميل المنشورات: '+escapeHTML(error?.message||"تحقق من الاتصال والصلاحيات")+' <button type="button" class="secondary" id="nxRetryProfilePosts">إعادة المحاولة</button></div>';
-  const retry=el("nxRetryProfilePosts");if(retry)retry.onclick=()=>loadProfilePosts();
- }
+  if(currentUser?.id===ownerId&&window.__nxProfilePostsState===state){
+   if(loadButton)loadButton.remove();
+   const message=document.createElement("div");message.className="empty";message.textContent="تعذر تحميل المنشورات: "+(error?.message||"تحقق من الاتصال والصلاحيات");
+   const retry=document.createElement("button");retry.type="button";retry.className="secondary";retry.textContent="إعادة المحاولة";retry.onclick=()=>loadProfilePosts(true);message.appendChild(retry);box.appendChild(message);
+  }
+ }finally{if(window.__nxProfilePostsState===state)state.loading=false}
 }
 async function loadProfileFriends(){
  const box=el("profileFriends");if(!box||!currentUser)return;
