@@ -2692,8 +2692,12 @@ if(coverInput&&coverPickerBtn){
       const url=await uploadPublicFile(f,"covers");
       const {data,error}=await db.from("profiles").update({cover_url:url}).eq("id",currentUser.id).select("id,cover_url").maybeSingle();
       if(error)throw error;
-      if(!data||!data.user)throw new Error("لم يؤكد الخادم حفظ صورة الغلاف.");
-      currentUser=data.user;
+      if(!data)throw new Error("لم يؤكد الخادم حفظ صورة الغلاف.");
+      currentProfile={...currentProfile,cover_url:data.cover_url};
+      if(currentProfile.account_mode==="page"){
+        const linked=await db.from("nexora_pages").update({cover_url:url,updated_at:new Date().toISOString()}).eq("linked_profile_id",currentUser.id).eq("owner_id",currentUser.id);
+        if(linked.error)throw linked.error;
+      }
       if(cover){
         cover.style.backgroundImage="url("+JSON.stringify(url)+")";
         cover.style.backgroundSize="cover";
