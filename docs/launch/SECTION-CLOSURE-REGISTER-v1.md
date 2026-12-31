@@ -81,3 +81,11 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - CI on commit `5f1d8425d426967bb640b60734502a850328607d`: profile regression Run 18 passed; NEXORA validation Run 405 passed. JavaScript syntax Run 745 and AI runtime policy Run 117 passed on preceding functional commit `41a4b7d3464b03cf2c4605a1f69b9990bac0f0fd`.
 - The failed profile regression Run 17 and validation Run 404 were on the prior commit before the test assertion was updated; the corrected latest runs pass.
 - Still not tested with real authenticated sessions: uploading an actual avatar/cover file, reload on a second device/session, and linked-page synchronization end-to-end. No deployment to production has occurred. Migration 004 remains unapplied until the RPC-based frontend is deployed.
+
+
+## Profile save reliability update — 31 Dec 2026
+- Fixed partial-success reporting in the profile save flow: after the `profiles` upsert succeeds, a linked `nexora_pages` synchronization error is now reported separately and no longer falsely claims the profile save itself failed. The save button is always re-enabled in `finally`.
+- Fixed cover upload messaging similarly: a successful `profiles.cover_url` save is retained and the UI explicitly reports a separate linked-page sync failure rather than treating the profile cover write as failed.
+- Dedicated profile regression Run 20 (`53037412671`) passed on commit `8dc2e2435228e0fb7a2884d9d478320f8dbd3dda`.
+- NEXORA validation Run 409 (`53037412596`) passed on the same commit.
+- These are source/CI checks only. They do not prove real image upload, storage object creation, reload, or linked-page E2E behavior. Section 1 remains IN PROGRESS; no production deployment or merge occurred.
