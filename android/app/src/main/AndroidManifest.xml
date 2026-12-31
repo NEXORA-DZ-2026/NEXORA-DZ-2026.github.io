@@ -25,7 +25,7 @@
 
             <meta-data
                 android:name="android.support.customtabs.trusted.DEFAULT_URL"
-                android:value="https://nexora-dz-2026.github.io/" />
+                android:value="${nexoraBaseUrl}" />
             <meta-data
                 android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE"
                 android:resource="@drawable/ic_nexora" />
