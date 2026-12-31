@@ -5,6 +5,7 @@ This is the first executable transport boundary for a private NEXORA chat infere
 ## Current scope
 
 - Private bearer-token authentication.
+- Streaming response-byte limits that stop reading and cancel oversized unknown-length responses.
 - Bounded request parsing and message validation.
 - Model allowlisting by exact configured model key.
 - Liveness and model-readiness endpoints.
