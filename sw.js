@@ -80,11 +80,9 @@ self.addEventListener("fetch", function(event) {
     return response;
   });
 
+  event.waitUntil(update.then(function() {}, function() {}));
   event.respondWith(caches.match(cacheKey).then(function(cached) {
-    if (cached) {
-      event.waitUntil(update.then(function() {}, function() {}));
-      return cached;
-    }
+    if (cached) return cached;
     return update.catch(function() {
       if (isNavigation) return caches.match("./index.html");
       return undefined;
