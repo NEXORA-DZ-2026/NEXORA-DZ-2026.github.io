@@ -180,6 +180,41 @@ Deno.test("worker rejects oversized engine output and invalid usage metadata", a
   if (usageResponse.status !== 502) throw new Error("Invalid token usage metadata must be rejected");
 });
 
+Deno.test("worker fails closed when the local engine is unavailable or throws", async () => {
+  const headers = { authorization: "Bearer " + TOKEN, "content-type": "application/json" };
+  const body = JSON.stringify({ model: "nexora-chat-baseline", messages: [{ role: "user", content: "hello" }] });
+  const notReady = createNexoraChatWorker({
+    bearerToken: TOKEN,
+    engine: makeEngine({ isReady: async () => false }),
+  });
+  const unavailable = await notReady(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (unavailable.status !== 503) throw new Error("Unavailable local engine must fail closed");
+  const broken = createNexoraChatWorker({
+    bearerToken: TOKEN,
+    engine: makeEngine({ generate: async () => { throw new Error("private internal detail"); } }),
+  });
+  const failed = await broken(request("/v1/chat/completions", { method: "POST", headers, body }));
+  if (failed.status !== 503) throw new Error("Engine failure must return a retryable service error");
+  const payload = await failed.text();
+  if (payload.includes("private internal detail")) throw new Error("Internal engine error leaked to client");
+});
+
+Deno.test("worker rejects unsafe output, concurrency and timeout configuration", () => {
+  for (const config of [
+    { maxOutputChars: 0 },
+    { maxOutputChars: 128001 },
+    { maxConcurrent: 0 },
+    { maxConcurrent: 65 },
+    { inferenceTimeoutMs: 999 },
+    { inferenceTimeoutMs: 300001 },
+  ]) {
+    let rejected = false;
+    try { createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine(), ...config }); }
+    catch { rejected = true; }
+    if (!rejected) throw new Error("Unsafe worker runtime configuration was accepted");
+  }
+});
+
 Deno.test("worker rejects unsafe resource limit configuration", () => {
   for (const config of [
     { maxBodyBytes: 0 },
