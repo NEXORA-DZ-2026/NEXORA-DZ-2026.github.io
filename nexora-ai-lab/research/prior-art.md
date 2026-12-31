@@ -40,3 +40,33 @@ These elements are research questions, not assertions that no one has disclosed 
 - Read independent claims and prosecution/legal status, not only abstracts.
 - Build a benchmark where baseline agents sometimes falsely report completion.
 - Publish a reproducible technical report only after the contribution is clearly distinguished.
+
+
+## Additional disclosures found in the next scan
+
+The following disclosures make the original broad hypothesis even less suitable as a novelty claim:
+
+- **WO2026251712A2** describes AI decision-flow verification plans, operational state transitions, evidence packages, public commitments, and human-in-the-loop/policy responses. This is close to evidence-governed AI decision transitions.
+- **CN123334445A** describes evidence-state closure for natural-language data analytics, evidence coverage, consistency/conflict checks, and execution gating.
+- **WO2026150283A2** describes governed execution across heterogeneous nodes, provenance-bound structured state, authorization checks, and restricted execution on trust-condition failures.
+- **US20260244749A1** describes approval-bound AI OS automation with pre/post state artifacts, hashes, authorization, and tamper-evident provenance.
+- **US12763972B1** describes policy-governed AI workflows, policy snapshots, state transitions, and independently verifiable evidence bundles.
+
+Sources:
+- https://patents.google.com/patent/WO2026251712A2/en
+- https://eureka.patsnap.com/patent/CN123334445A
+- https://patents.google.com/patent/WO2026150283A2/en
+- https://patents.justia.com/patent/20260244749
+- https://patents.google.com/patent/US12763972B1/en
+
+## Revised research boundary
+
+Do not claim novelty for evidence-gated completion, human approval, provenance/hash chains, policy snapshots, or generic orchestration in isolation. Each is already disclosed in nearby prior art.
+
+The prototype now explores **selective revalidation after a versioned goal-contract change**: invalidate only cached artifacts whose declared dependencies intersect changed contract elements, while forcing a full review when the outcome or allowed action set changes. This is still a hypothesis, not a novelty conclusion. Dependency-based invalidation is itself a mature computing technique and must be searched independently, including combinations with workflow evidence, AI agents, and mutable user goals.
+
+A meaningful experimental claim would need to show, against baselines, that selective revalidation reduces redundant work while never retaining an artifact that depends on a changed constraint. Dependency declarations must be complete; otherwise the planner can retain stale artifacts. The prototype explicitly surfaces this limitation.
+
+## Model-selection note
+
+For a future local-model adapter, prioritize exact model-card and weight licenses over aggregator summaries. Qwen3 and some Mistral releases are reported under Apache 2.0, but the exact checkpoint and its license must be verified before distribution or commercial use. Do not assume every model in a family has the same terms. No model is selected or downloaded in this phase.
