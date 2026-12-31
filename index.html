@@ -2798,6 +2798,17 @@ async function renderNotifications(box){
     setTimeout(()=>{const target=Array.from(document.querySelectorAll("[data-external-news-id]")).find(x=>x.dataset.externalNewsId===n.target_external_news_id);if(target)target.scrollIntoView({behavior:"smooth",block:"center"});else alert("المادة لم تعد منشورة في الموجز.");},180);
     return;
    }
+   const noticeText=String(n.content||"");
+   const trackingMatch=noticeText.match(/\\bNX-[A-Z0-9-]{6,}\\b/i);
+   const isDeliveryNotice=String(n.type||"").startsWith("delivery_")||/كود\\s*(?:التتبع|الطلب)/i.test(noticeText)||!!trackingMatch;
+   if(isDeliveryNotice){
+    await showOther("delivery");
+    const purchaseNotice=/اقضيلي|purchase/i.test(noticeText+" "+String(n.type||""));
+    if(typeof window.nexoraOpenDeliveryNotification==="function"){
+     await window.nexoraOpenDeliveryNotification({service:purchaseNotice?"purchase":null,trackingCode:trackingMatch?.[0]||null});
+    }
+    return;
+   }
    if(!n.target_post_id){alert("هذا الإشعار قديم أو لا يحتوي على رابط للمنشور.");return}
    const {data:post,error:postError}=await db.from("posts").select("*").eq("id",n.target_post_id).maybeSingle();
    if(postError||!post){alert("المنشور غير متاح أو لم يعد بإمكانك رؤيته.");return}
@@ -4514,6 +4525,12 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="staff"){await renderStaffPanel();nxWrapCurrentPanel("الموظفون","staff");return}
   if(next==="admin"){await renderAdminPanel();nxWrapCurrentPanel("مالك التطبيق","staff");return}
  }
+ window.nexoraOpenDeliveryNotification=async({service=null,trackingCode=null}={})=>{
+  await changeTab(service==="purchase"?"aqdiliOrders":"customer");
+  const cards=[...body.querySelectorAll(".nx-order-card")];
+  const card=trackingCode?cards.find(item=>item.textContent.includes(trackingCode)):cards[0];
+  if(card){const details=card.querySelector("details");if(details)details.open=true;card.scrollIntoView({behavior:"smooth",block:"center"});}
+ };
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
  const nxBackButton=el("nxDeliveryBack");if(nxBackButton)nxBackButton.onclick=()=>changeTab("home");
  if(standaloneStores)renderStandaloneStoresHome();
