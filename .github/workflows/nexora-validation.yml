@@ -67,5 +67,6 @@ jobs:
           node scripts/test-story-query-projection.cjs
           node scripts/test-page-list-performance.cjs
           node scripts/test-reels-query-projection.cjs
+          node scripts/test-merchant-product-projection.cjs
           node scripts/test-music-library-projection.cjs
           node scripts/test-music-search-race.cjs
