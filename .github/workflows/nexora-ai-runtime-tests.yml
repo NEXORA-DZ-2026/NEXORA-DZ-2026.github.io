@@ -22,6 +22,7 @@ on:
     paths:
       - "supabase/functions/nexora-ai-runtime/**"
       - "services/nexora-chat-worker/**"
+      - "services/nexora-core/contracts/**"
       - "scripts/check-nexora-ai-independence.ts"
       - "scripts/audit-external-origins.ts"
       - "scripts/check-deployment-portability.ts"
@@ -31,7 +32,6 @@ on:
       - "sw.js"
       - "android/app/build.gradle.kts"
       - "android/app/src/main/AndroidManifest.xml"
-      - "scripts/audit-external-origins.ts"
       - ".github/workflows/nexora-ai-runtime-tests.yml"
 
 permissions:
