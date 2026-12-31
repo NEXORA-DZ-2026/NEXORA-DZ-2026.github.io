@@ -1257,6 +1257,9 @@ button,.quick,.story{ -webkit-tap-highlight-color:transparent }
   .quick{transition:none}
 }
 </style>
+
+/* NEXORA courier simple dashboard */
+.nx-courier-dashboard{margin:0 0 12px;padding:15px;border:1px solid #d8d0ef;border-radius:18px;background:linear-gradient(135deg,#f4f0ff,#edf6ff);color:#20213a}.nx-courier-dashboard-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}.nx-courier-dashboard-title strong{font-size:17px}.nx-courier-dashboard-title span{font-size:9px;letter-spacing:1px;color:#6250a5;font-weight:800}.nx-courier-dashboard-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.nx-courier-dashboard-grid button{min-width:0;border:1px solid #d9d0f0;border-radius:13px;background:#fff;color:#30245b;padding:12px 5px;display:grid;justify-items:center;gap:6px;font:inherit;font-size:12px;font-weight:750}.nx-courier-dashboard-grid button b{font-size:20px;color:#6650c8}.nx-courier-dashboard-grid button:active{transform:scale(.97)}#nxCourierStatus,#nxCourierOrders,#nxCourierEarnings{scroll-margin-top:16px}@media(max-width:360px){.nx-courier-dashboard-grid{gap:5px}.nx-courier-dashboard-grid button{font-size:11px;padding:10px 3px}}
 </head>
 <body>
 <script>
@@ -5236,7 +5239,8 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    const px=priority[ox.status]??10,py=priority[oy.status]??10;
    return px-py||new Date(x.assigned_at||0)-new Date(y.assigned_at||0);
   });
-  body.innerHTML='<div class="nx-delivery-card"><div class="nx-row"><strong>حالة اتصالك</strong><span class="nx-status">'+(c.is_online?"متصل":"غير متصل")+'</span></div><p class="nx-muted">يمكنك استلام عدة طرود دون حد أقصى. عند عدم الاتصال لن تُسند إليك طلبات جديدة، وتبقى طلباتك الحالية محفوظة. إذا أغلقت التطبيق أو توقفت تحديثات الموقع لأكثر من 3 دقائق، ستتحول حالتك تلقائياً إلى غير متصل.</p><button class="primary" id="nxCourierOnline">'+(c.is_online?"التحول إلى غير متصل":"التحول إلى متصل")+'</button></div>';
+  body.innerHTML='<div class="nx-courier-dashboard"><div class="nx-courier-dashboard-title"><strong>مساحة عمل المندوب</strong><span>NEXORA DELIVERY</span></div><div class="nx-courier-dashboard-grid"><button type="button" data-courier-jump="nxCourierStatus"><b>●</b><span>حالة الاتصال</span></button><button type="button" data-courier-jump="nxCourierOrders"><b>▣</b><span>الطلبات المسندة</span></button><button type="button" data-courier-jump="nxCourierEarnings"><b>دج</b><span>مستحقاتي</span></button></div></div><div class="nx-delivery-card" id="nxCourierStatus"><div class="nx-row"><strong>حالة اتصالك</strong><span class="nx-status">'+(c.is_online?"متصل":"غير متصل")+'</span></div><p class="nx-muted">عند الاتصال يمكن أن تصلك طلبات جديدة. تبقى طلباتك الحالية محفوظة حتى عند عدم الاتصال.</p><button class="primary" id="nxCourierOnline">'+(c.is_online?"التحول إلى غير متصل":"التحول إلى متصل")+'</button></div>';
+  body.querySelectorAll("[data-courier-jump]").forEach(button=>button.addEventListener("click",()=>{const target=el(button.dataset.courierJump);if(target)target.scrollIntoView({behavior:"smooth",block:"start"})}));
   el("nxCourierOnline").onclick=async()=>{const {error}=await db.from("nexora_delivery_couriers").update({is_online:!c.is_online,last_seen_at:new Date().toISOString()}).eq("id",c.id);if(error)alert(error.message);else renderCourierPanel()};
   const locationNote=document.createElement("p");locationNote.id="nxCourierLocationMessage";locationNote.className="nx-muted";locationNote.textContent=c.is_online?"مشاركة الموقع أثناء اتصالك مفعّلة عند السماح من المتصفح.":"تحول إلى متصل لتفعيل مشاركة الموقع.";body.firstElementChild.append(locationNote);
   if(c.is_online){if(navigator.geolocation)nxStartCourierLocationSharing();else locationNote.textContent="هذا المتصفح لا يدعم تحديد الموقع."}
@@ -5248,7 +5252,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    if(historyError){const historyNotice=document.createElement("div");historyNotice.className="nx-delivery-card";historyNotice.textContent="تعذر تحميل ملخص التسوية: "+historyError.message;body.append(historyNotice)}
    else{
     const summary=historySummary?.[0]||{};
-    const historySection=document.createElement("div");historySection.className="nx-delivery-card";
+    const historySection=document.createElement("div");historySection.className="nx-delivery-card";historySection.id="nxCourierEarnings";
     const historyTitle=document.createElement("h3");historyTitle.textContent="ملخص تسوية مستحقاتك";historySection.append(historyTitle);
     const metrics=document.createElement("div");metrics.className="nx-delivery-grid";
     const ordersMetric=document.createElement("div");ordersMetric.className="nx-event";
@@ -5266,7 +5270,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   }
   if(!visibleAssignments.length){body.insertAdjacentHTML("beforeend",'<div class="nx-empty">لا توجد طلبات معينة لك حالياً.</div>');return}
   const activeCount=visibleAssignments.filter(a=>!["returned","delivered","delivery_reported"].includes(a.status)).length;
-  const count=document.createElement("div");count.className="nx-delivery-card";count.innerHTML="<strong>الطلبات التي لم تُغلق بعد: "+activeCount+"</strong><p class=\"nx-muted\">كل طلب له كود مستقل وعنوان تسليم وحالة خاصة به.</p>";body.append(count);
+  const count=document.createElement("div");count.className="nx-delivery-card";count.id="nxCourierOrders";count.innerHTML="<strong>طلباتك المسندة</strong><p class=\"nx-muted\">الطلبات التي لم تُغلق بعد: "+activeCount+" — افتح كل بطاقة لقبول المهمة أو متابعة مراحلها.</p>";body.append(count);
   for(const a of visibleAssignments){
    const o=(orders||[]).find(x=>x.id===a.order_id)||{},d=(details||[]).find(x=>x.order_id===a.order_id)||{};
    const card=document.createElement("div");card.className="nx-delivery-card";
