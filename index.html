@@ -7856,6 +7856,10 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
  function el(id){return document.getElementById(id)}
  function showHub(){
   if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}
+  /* Show the shared section container before drawing the owner hub. */
+  ["homePage","profilePage","privacyPage","settingsPage","pagesPage"].forEach(id=>el(id)?.classList.add("hidden"));
+  el("otherPage")?.classList.remove("hidden");
+  document.querySelectorAll(".nav button,.bottom button").forEach(b=>b.classList.remove("active"));
   const box=el("otherContent"),title=el("otherTitle");if(!box||!title)return;
   title.textContent="مالك تطبيق NEXORA";
   box.className="";box.innerHTML='<section id="nxOwnerHub"><div class="nx-owner-hero"><h2>مالك تطبيق NEXORA</h2><p>مركز إدارة واحد. تظهر الأقسام في مجلدات مرتبة بعمودين، وتفتح مجلدات كل قسم عند اختياره.</p></div><div class="nx-owner-grid" id="nxOwnerGrid"></div></section>';
