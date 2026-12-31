@@ -107,3 +107,15 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - Re-executed `nexora_profile_visibility_update_rls_smoke.sql` rollback-only: non-owner update affected 0 rows; owner update affected 1 row.
 - Re-executed `nexora_profile_column_privileges_smoke.sql` rollback-only: simulated safe columns were readable and sensitive columns were not. After rollback, queried actual live grants and confirmed `authenticated` still has SELECT on `country`, `profile_birth_date`, and `cover_url`; migration 004 remains unapplied and the direct-REST privacy gap is still open.
 - These database tests do not replace authenticated browser tests. Real avatar/cover file upload, reload, and linked-page end-to-end synchronization remain unverified; no production deployment or merge was performed.
+
+
+## Isolated profile frontend release and column lock — 31 Dec 2026
+- Created release branch `release/profile-privacy-isolated` directly from production `main`; the release PR contained only `index.html`, the focused profile regression script, and its dedicated workflow. It did not include the 325-commit development branch.
+- PR #23 merged as squash commit `f2107c62db271402b0cd517502983bbf3d265f1a`.
+- Pre-merge checks: NEXORA validation Run 424 passed; focused profile release validation Run 4 passed after correcting the test harness to skip the JSON-LD data script; the focused run checked syntax of 25 executable inline script blocks and asserted safe profile projection, RPC use, cover persistence, profile-save confirmation, and profile-visibility persistence.
+- GitHub Pages deployment Run 892 (`53040309674`) completed successfully for the isolated production commit. NEXORA validation and Android readiness checks also passed; JavaScript syntax check Run `53040309668` completed successfully.
+- Applied deployment-gated migration `profile_sensitive_column_select_lock` to live Supabase only after the Pages deployment succeeded.
+- Post-migration privilege query passed: authenticated has no table-wide SELECT; safe columns `id`, `display_name`, `cover_url`, and `profile_visibility` remain selectable; sensitive `country`, `profile_birth_date`, `profile_gender`, and `profile_marital_status` are not selectable. The `anon` role exists.
+- Re-ran live rollback-only RPC behavior tests: hidden details returned null to non-owner, owner could read all, explicitly enabled details were returned on public profiles, and private profile details were denied. Owner-only visibility update test passed (non-owner affected 0 rows; owner affected 1 row).
+- Remaining unverified: authenticated browser tests with two real user sessions, actual avatar/cover upload and reload, and linked-page cover synchronization. Public site could not be opened by the available web viewer, so successful Pages deployment is confirmed from GitHub Actions but browser rendering is not independently confirmed here.
+- Section 1 remains IN PROGRESS; do not close until those user-session and media E2E tests pass. Overall register remains 0/15 closed, 15 remaining.
