@@ -119,3 +119,14 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 - Re-ran live rollback-only RPC behavior tests: hidden details returned null to non-owner, owner could read all, explicitly enabled details were returned on public profiles, and private profile details were denied. Owner-only visibility update test passed (non-owner affected 0 rows; owner affected 1 row).
 - Remaining unverified: authenticated browser tests with two real user sessions, actual avatar/cover upload and reload, and linked-page cover synchronization. Public site could not be opened by the available web viewer, so successful Pages deployment is confirmed from GitHub Actions but browser rendering is not independently confirmed here.
 - Section 1 remains IN PROGRESS; do not close until those user-session and media E2E tests pass. Overall register remains 0/15 closed, 15 remaining.
+
+
+## Record correction after isolated production release — 31 Dec 2026
+The earlier entries above that say migration 004 is unapplied, the frontend is not deployed, or authenticated users can still directly SELECT sensitive profile columns are historical snapshots and are superseded by this section. Current verified live state:
+- Isolated frontend release commit: `f2107c62db271402b0cd517502983bbf3d265f1a`; GitHub Pages deploy run `53040309674` completed successfully. The deploy job's checkout, Pages setup, artifact upload, and deploy steps all report success.
+- Migration `profile_sensitive_column_select_lock` is applied to the live Supabase project.
+- Fresh live privilege check: authenticated table-wide SELECT=false; safe `id` and `cover_url` SELECT=true; sensitive `country` and `profile_birth_date` SELECT=false; anon SELECT on `country`=false.
+- Fresh live function check: `nexora_profile_details(uuid)` exists; authenticated EXECUTE=true; anon EXECUTE=false.
+- Fresh live storage check: `public-media` is public-read, with a 50 MiB limit; authenticated uploads are restricted by the storage policy to the caller's own user folder.
+- Fresh policy inspection confirms profile row SELECT is gated by `nexora_can_view_profile(id)`, and profile UPDATE is gated by `auth.uid()=id`.
+- Remaining closure blockers are unchanged: real browser sessions for two accounts; actual avatar and cover upload followed by reload; and end-to-end linked-page cover synchronization. These cannot be honestly marked passed without an authenticated browser session and a real uploaded image.
