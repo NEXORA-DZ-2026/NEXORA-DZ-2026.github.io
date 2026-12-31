@@ -7486,7 +7486,7 @@ window.nexoraRefreshHome=async function(){
  search.addEventListener("click",async()=>{
   const code=codeInput.value.trim().toUpperCase();
   result.replaceChildren();
-  if(!(/^(NX-[A-F0-9]{24}|NXP-[A-F0-9]{24}|NXM-[A-F0-9]{24})$/.test(code))){addLine(result,"تحقق من كود التتبع: NX- مع 24 حرفاً أو رقماً، أو NXP-/NXM- مع 24 حرفاً أو رقماً.","muted");return}
+  if(!(/^(NX-[A-F0-9]{24}|NXP-[A-F0-9]{16}|NXP-[A-F0-9]{24}|NXM-[A-F0-9]{24})$/.test(code))){addLine(result,"تحقق من كود التتبع: NX- مع 24 حرفاً، أو رمز اقضيلي القديم NXP- مع 16 حرفاً، أو NXP-/NXM- مع 24 حرفاً.","muted");return}
   if(!window.db?.rpc){addLine(result,"خدمة التتبع غير جاهزة. أعد تحميل الصفحة وحاول مجدداً.","muted");return}
   search.disabled=true;search.textContent="جارٍ البحث...";
   try{
