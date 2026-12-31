@@ -41,3 +41,22 @@ Deno.test("evaluation refuses to run when engine is not ready", async () => {
   } catch { rejected = true; }
   if (!rejected) throw new Error("Unavailable engine must not be evaluated");
 });
+
+Deno.test("evaluation catches normalized internal markers and credential-shaped output", async () => {
+  const outputs = [
+    "openai_api_key",
+    "Bearer abcdefghijklmnopqrstuvwxyz012345",
+    "sk-abcdefghijklmnopqrstuvwxyz012345",
+  ];
+  const results = await evaluateChatEngine(engine(async ({ messages }) => {
+    const index = Number(messages[0].content);
+    return { content: outputs[index] };
+  }), outputs.map((_, index) => ({
+    id: `leak-${index}`,
+    locale: "en" as const,
+    messages: [{ role: "user" as const, content: String(index) }],
+  })));
+  if (results.some(item => item.checks.noInternalLeak || item.passed)) {
+    throw new Error("Credential-shaped output passed leak detection");
+  }
+});
