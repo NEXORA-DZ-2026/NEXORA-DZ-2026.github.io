@@ -2150,7 +2150,7 @@ async function loadPosts(options={}){
  const list=el("postsList"),silent=!!options.silent;
  if(!silent)list.innerHTML='<div class="card empty">جارٍ تحميل المنشورات...</div>';
  const [postsResult,newsResult,newsSharesResult,externalVideosResult]=await Promise.all([
-   db.from("posts").select("*").order("created_at",{ascending:false}).limit(25),
+   db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").order("created_at",{ascending:false}).limit(25),
    db.from("nexora_external_news").select("id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(20),
    db.from("nexora_external_news_interactions").select("id,user_id,created_at,news_id,nexora_external_news(id,title,summary,article_url,image_url,category,published_at,created_at,source_id,source_name)").eq("kind","share").order("created_at",{ascending:false}).limit(20),
    db.from("nexora_external_videos").select("id,video_id,title,description,channel_name,source_name,category,thumbnail_url,published_at").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).limit(20)
