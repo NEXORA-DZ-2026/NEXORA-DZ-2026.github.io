@@ -1111,6 +1111,8 @@ body.dark #homePage #postsList>.post-card .post-actions>button{background:#2b304
 .nx-membership-data{font-size:13px;color:#46516d;line-height:1.9;overflow-wrap:anywhere}
 .nx-membership-auto-note{padding:12px;margin:10px 0;border-radius:12px;background:linear-gradient(110deg,#edf5ff,#f2edff);border:1px solid #aebff3;color:#233c87;font-weight:700}
 .nx-profile-count-link{font:inherit;color:inherit;background:transparent;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px}.nx-profile-count-link:focus-visible{outline:2px solid var(--primary,#1877f2);outline-offset:4px;border-radius:6px}.nx-list-focus{outline:2px solid var(--primary,#1877f2);outline-offset:4px;border-radius:12px;transition:outline-color .2s}
+
+.nx-friends-dialog{position:fixed;inset:0;z-index:10060;background:#0009;display:flex;align-items:center;justify-content:center;padding:14px}.nx-friends-dialog-panel{width:min(620px,100%);max-height:85vh;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 55px #0005}.nx-friends-dialog-head{position:sticky;top:-14px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 2px 13px;margin:-2px 0 10px;background:var(--card);border-bottom:1px solid var(--line)}.nx-friends-dialog-head strong{font-size:18px}.nx-friends-dialog-panel .nx-profile-friends{max-height:calc(85vh - 85px);overflow-y:auto;overscroll-behavior:contain}
 </style>
 <style id="nexora-marketplace-pro">
 .nx-market-hero{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:25px 22px;margin:0 0 14px;border-radius:22px;background:linear-gradient(115deg,#14245c,#3157d5 58%,#7654d8);color:#fff;box-shadow:0 12px 30px #3157d522}
@@ -6334,7 +6336,21 @@ async function renderOwnerUserStats(){
  finally{if(button)button.disabled=false}
 }
 function nexoraOpenProfileList(which){const target=which==="friends"?"profileFriends":which==="followers"?"profileFollowers":"profilePosts";const node=el(target);if(!node)return;node.scrollIntoView({behavior:"smooth",block:"center"});node.classList.remove("nx-list-focus");void node.offsetWidth;node.classList.add("nx-list-focus");setTimeout(()=>node.classList.remove("nx-list-focus"),1200)}
-el("openFriendsList").onclick=()=>nexoraOpenProfileList("friends");el("openPostsList").onclick=()=>nexoraOpenProfileList("posts");el("openFollowersList").onclick=()=>nexoraOpenProfileList("followers");
+function nexoraOpenFriendsDialog(){
+ const list=el("profileFriends");if(!list)return;
+ const overlay=document.createElement("div");overlay.className="nx-friends-dialog";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","قائمة الأصدقاء");
+ const panel=document.createElement("section");panel.className="nx-friends-dialog-panel";
+ const head=document.createElement("div");head.className="nx-friends-dialog-head";
+ const title=document.createElement("strong");title.textContent="قائمة الأصدقاء";
+ const close=document.createElement("button");close.type="button";close.className="secondary";close.textContent="إغلاق";close.setAttribute("aria-label","إغلاق قائمة الأصدقاء");
+ head.append(title,close);panel.append(head);
+ const placeholder=document.createComment("NEXORA friends list position");
+ list.parentNode.insertBefore(placeholder,list);panel.append(list);overlay.append(panel);document.body.append(overlay);
+ function restore(){if(!overlay.isConnected)return;placeholder.parentNode.insertBefore(list,placeholder);placeholder.parentNode.removeChild(placeholder);overlay.remove();document.removeEventListener("keydown",onKey)}
+ function onKey(event){if(event.key==="Escape")restore()}
+ close.onclick=restore;overlay.onclick=function(event){if(event.target===overlay)restore()};document.addEventListener("keydown",onKey);close.focus();
+}
+el("openFriendsList").onclick=nexoraOpenFriendsDialog;el("openPostsList").onclick=()=>nexoraOpenProfileList("posts");el("openFollowersList").onclick=()=>nexoraOpenProfileList("followers");
 function showPage(p){["homePage","profilePage","privacyPage","settingsPage","pagesPage","otherPage"].forEach(id=>el(id).classList.add("hidden"));const target={home:"homePage",profile:"profilePage",privacy:"privacyPage",settings:"settingsPage",pages:"pagesPage"}[p];if(target)el(target).classList.remove("hidden");else{el("otherPage").classList.remove("hidden");showOther(p)}document.querySelectorAll(".nav button,.bottom button").forEach(b=>b.classList.toggle("active",b.dataset.page===p));if(p==="profile"){loadProfile();loadStats();loadProfilePosts();loadProfileFriends();loadProfileFollowers()}if(p==="privacy")loadProfile();if(p==="settings"){el("darkToggle").checked=document.body.classList.contains("dark");nexoraInitRegionalPreferences();loadProfileVisibilitySettings();renderOwnerUserStats();}if(p==="home"&&!window.__nxInitialHomeLoaded){window.__nxInitialHomeLoaded=true;const initialTasks=[];if(!window.__nxStoriesLoadedAt)initialTasks.push(loadStories({force:true}));if(!window.__nxPostsLoadedAt)initialTasks.push(loadPosts({silent:true,force:true}));Promise.allSettled(initialTasks).then(results=>{if(results.some(result=>result.status==="rejected"||result.value===false))window.__nxInitialHomeLoaded=false})}if(p==="pages")initPagesHome()}
 el("searchInput").onfocus=()=>{if(currentUser)showPage("search")};el("searchInput").oninput=()=>{if(!currentUser)return;showPage("search");nexoraSearchRun(el("searchInput").value)};
 
