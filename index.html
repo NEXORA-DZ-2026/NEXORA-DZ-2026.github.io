@@ -2768,7 +2768,7 @@ async function loadNexoraConversations(){
  if(error){list.textContent="تعذر تحميل المحادثات: "+error.message;return}
  const ids=[...new Set((members||[]).map(x=>x.conversation_id))];
  if(!ids.length){list.textContent="لا توجد محادثات بعد. اضغط + لبدء محادثة.";return}
- const {data:convs,error:ce}=await db.from("conversations").select("*").in("id",ids).order("created_at",{ascending:false});
+ const {data:convs,error:ce}=await db.from("conversations").select("id,title,is_group,created_at").in("id",ids).order("created_at",{ascending:false});
  if(ce){list.textContent="تعذر تحميل المحادثات: "+ce.message;return}
  const {data:messages}=await db.from("nexora_chat_messages_safe").select("id,conversation_id,is_own,sender_label,content,created_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(Math.min(ids.length*3,300));
  const latest=new Map();for(const m of messages||[])if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);
