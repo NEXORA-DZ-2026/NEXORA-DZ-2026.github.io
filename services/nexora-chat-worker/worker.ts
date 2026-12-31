@@ -43,6 +43,7 @@ export type WorkerConfig = {
   maxBodyBytes?: number;
   maxMessages?: number;
   maxMessageChars?: number;
+  maxOutputChars?: number;
   maxConcurrent?: number;
   inferenceTimeoutMs?: number;
 };
@@ -136,6 +137,10 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
   if (!Number.isInteger(limits.maxMessageChars) || limits.maxMessageChars < 1 || limits.maxMessageChars > 32000) {
     throw new Error("maxMessageChars must be an integer between 1 and 32000.");
   }
+  const maxOutputChars = config.maxOutputChars ?? 32_000;
+  if (!Number.isInteger(maxOutputChars) || maxOutputChars < 1 || maxOutputChars > 128_000) {
+    throw new Error("maxOutputChars must be an integer between 1 and 128000.");
+  }
   const maxConcurrent = config.maxConcurrent ?? 1;
   const inferenceTimeoutMs = config.inferenceTimeoutMs ?? 60_000;
   if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > 64) {
@@ -161,6 +166,10 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
     if (request.method !== "POST") return json({ error: { code: "method_not_allowed" } }, 405);
 
     const requestId = crypto.randomUUID();
+    const contentType = request.headers.get("content-type") ?? "";
+    if (!/^application\\/json(?:\\s*;|$)/i.test(contentType)) {
+      return error("unsupported_media_type", "Content-Type must be application/json.", requestId, 415);
+    }
     const authorization = request.headers.get("authorization") ?? "";
     const suppliedToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
     if (!constantTimeEqual(suppliedToken, config.bearerToken)) {
@@ -210,20 +219,24 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
     });
     try {
       const result = await Promise.race([generationPromise, timeoutPromise]);
-      if (typeof result.content !== "string") {
+      if (typeof result.content !== "string" || result.content.length < 1 || result.content.length > maxOutputChars) {
         return error("invalid_engine_response", "Local engine returned an invalid response.", requestId, 502);
       }
-      const usage = result.promptTokens !== undefined && result.completionTokens !== undefined
-        ? {
-          prompt_tokens: result.promptTokens,
-          completion_tokens: result.completionTokens,
-          total_tokens: result.promptTokens + result.completionTokens,
-        }
+      const hasUsage = result.promptTokens !== undefined || result.completionTokens !== undefined;
+      const validUsage = Number.isSafeInteger(result.promptTokens) && (result.promptTokens ?? -1) >= 0
+        && Number.isSafeInteger(result.completionTokens) && (result.completionTokens ?? -1) >= 0
+        && Number.isSafeInteger((result.promptTokens ?? 0) + (result.completionTokens ?? 0));
+      if (hasUsage && !validUsage) {
+        return error("invalid_engine_response", "Local engine returned invalid usage metadata.", requestId, 502);
+      }
+      const usage = validUsage
+        ? { prompt_tokens: result.promptTokens!, completion_tokens: result.completionTokens!, total_tokens: result.promptTokens! + result.completionTokens! }
         : undefined;
+      const finishReason = result.finishReason === "length" ? "length" : "stop";
       return json({
         id: requestId,
         model: config.engine.modelKey,
-        choices: [{ index: 0, message: { role: "assistant", content: result.content }, finish_reason: result.finishReason ?? "stop" }],
+        choices: [{ index: 0, message: { role: "assistant", content: result.content }, finish_reason: finishReason }],
         ...(usage ? { usage } : {}),
       });
     } catch {
