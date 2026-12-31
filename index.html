@@ -3908,7 +3908,7 @@ if(p==="jobs"){const staging=document.createElement("div");await renderNexoraJob
  box.className="nx-reels-section";
  box.style.cssText="display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-flow:row!important;align-items:stretch!important;gap:14px;width:100%;max-width:760px;margin:0 auto;padding:4px 0 18px";
  const [postsResult,externalResult]=await Promise.all([
-  db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").eq("media_type","video").order("created_at",{ascending:false}).limit(40),
+  db.from("posts").select("id,user_id,content,media_url,created_at").eq("media_type","video").order("created_at",{ascending:false}).limit(40),
   db.from("nexora_external_videos").select("id,video_id,title,description,category,thumbnail_url,published_at").eq("is_published",true).order("published_at",{ascending:false,nullsFirst:false}).limit(40)
  ]);
  if(nxRenderToken!==nexoraOtherRenderGeneration)return;
