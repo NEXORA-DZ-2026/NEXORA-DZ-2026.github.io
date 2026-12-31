@@ -9,6 +9,13 @@ on:
       - "services/nexora-chat-worker/**"
       - "scripts/check-nexora-ai-independence.ts"
       - "scripts/audit-external-origins.ts"
+      - "scripts/check-deployment-portability.ts"
+      - "index.html"
+      - "track.html"
+      - "nexora-config.js"
+      - "sw.js"
+      - "android/app/build.gradle.kts"
+      - "android/app/src/main/AndroidManifest.xml"
       - ".github/workflows/nexora-ai-runtime-tests.yml"
   pull_request:
     paths:
@@ -39,3 +46,5 @@ jobs:
         run: deno run --allow-read=supabase/functions/nexora-ai-runtime scripts/check-nexora-ai-independence.ts
       - name: Inventory external origins across application source
         run: deno run --allow-read=. scripts/audit-external-origins.ts
+      - name: Verify deployment portability configuration
+        run: deno run --allow-read=. scripts/check-deployment-portability.ts
