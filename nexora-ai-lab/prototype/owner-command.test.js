@@ -33,7 +33,7 @@ test('queries through a read-only allowlisted adapter and returns status breakdo
   assert.equal(result.total, 2);
   assert.equal(result.countsByStatus['جديد'], 1);
   assert.equal(result.countsByStatus['تم التسليم'], 1);
-  assert.equal('customerPhone' in result.records[0], false);
+  assert.equal('records' in result, false);
 });
 test('rejects adapter responses that do not attest to read-only access', async () => {
   const result = await executeOwnerQuery({ actor: { role: 'owner', authenticated: true }, query: 'تفاصيل اقضيلي', readModule: async () => ({ records: [] }) });
