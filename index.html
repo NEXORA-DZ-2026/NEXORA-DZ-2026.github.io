@@ -3204,7 +3204,7 @@ async function renderJamendoMusic(box,onSelect=null){
   videoSource.onclick=async()=>{
    sourceResults.innerHTML="";sourceStatus.textContent="جارٍ تحميل فيديوهات NEXORA...";
    try{
-    const {data,error}=await db.from("posts").select("*").eq("media_type","video").order("created_at",{ascending:false}).limit(60);
+    const {data,error}=await db.from("posts").select("content,media_url").eq("media_type","video").order("created_at",{ascending:false}).limit(60);
     if(error)throw error;
     sourceResults.innerHTML="";
     if(!data||!data.length){sourceStatus.textContent="لا توجد فيديوهات متاحة حالياً.";return}
