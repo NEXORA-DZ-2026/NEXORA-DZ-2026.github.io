@@ -122,8 +122,11 @@ Deno.test("worker enforces concurrency limit", async () => {
 Deno.test("timed-out inference keeps its concurrency slot until the engine settles", async () => {
   let release: (() => void) | undefined;
   let observedSignal: AbortSignal | undefined;
+  let generationCalls = 0;
   const engine = makeEngine({
     generate: async ({ signal }) => {
+      generationCalls++;
+      if (generationCalls > 1) return { content: "capacity recovered" };
       observedSignal = signal;
       await new Promise<void>(resolve => { release = resolve; });
       return { content: "released" };
