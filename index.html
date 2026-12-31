@@ -4526,10 +4526,21 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="admin"){await renderAdminPanel();nxWrapCurrentPanel("مالك التطبيق","staff");return}
  }
  window.nexoraOpenDeliveryNotification=async({service=null,trackingCode=null}={})=>{
-  await changeTab(service==="purchase"?"aqdiliOrders":"customer");
+  let matchedOrder=null;
+  if(trackingCode){
+   const {data:orders,error}=await db.from("nexora_delivery_orders").select("id,service_type,tracking_code").eq("customer_id",currentUser.id).order("created_at",{ascending:false});
+   if(error){alert("تعذر العثور على الطلب المرتبط بالإشعار: "+error.message);return;}
+   const normalized=String(trackingCode).trim().toUpperCase();
+   matchedOrder=(orders||[]).find(order=>String(order.tracking_code||nxDeliveryCode(order.id)).trim().toUpperCase()===normalized)||null;
+   if(!matchedOrder){alert("لم نعثر على طلب بهذا الكود في حسابك. افتح «طلباتي وتتبعها» لعرض جميع طلباتك.");await changeTab("customer");return;}
+   service=matchedOrder.service_type;
+  }
+  const targetTab=service==="purchase"?"aqdiliOrders":"customer";
+  await changeTab(targetTab);
   const cards=[...body.querySelectorAll(".nx-order-card")];
-  const card=trackingCode?cards.find(item=>item.textContent.includes(trackingCode)):cards[0];
+  const card=matchedOrder?cards.find(item=>item.textContent.includes(String(matchedOrder.id).slice(0,8).toUpperCase())||item.textContent.includes(trackingCode)):trackingCode?cards.find(item=>item.textContent.includes(trackingCode)):cards[0];
   if(card){const details=card.querySelector("details");if(details)details.open=true;card.scrollIntoView({behavior:"smooth",block:"center"});}
+  else if(matchedOrder){alert("تم العثور على الطلب، لكن تعذر عرض بطاقته. افتح «طلباتي» من داخل Delivery.");}
  };
  box.querySelectorAll("[data-nx-tab]").forEach(b=>b.onclick=()=>changeTab(b.dataset.nxTab));
  const nxBackButton=el("nxDeliveryBack");if(nxBackButton)nxBackButton.onclick=()=>changeTab("home");
