@@ -7363,7 +7363,14 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
 (function(){
  if(window.__nexoraNavBadgesV3)return;window.__nexoraNavBadgesV3=true;
  const keys=["notifications","taxi","delivery","jobs","messages","videos","friends","pages","marketplace","ads","music","stories"];
- let channel=null,lastUserId=null,busy=false;
+ let channel=null,lastUserId=null,busy=false,refreshQueued=false,refreshTimer=null;
+ const scheduleRefresh=(delay=120)=>{
+  if(refreshTimer!==null)clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(()=>{
+   refreshTimer=null;
+   window.refreshNexoraNavBadges?.();
+  },delay);
+ };
  const classify=n=>{
   const t=String(n?.type||"").toLowerCase(),c=String(n?.content||"").toLowerCase(),s=t+" "+c;
   const hit=(...words)=>words.some(w=>s.includes(w));
@@ -7406,7 +7413,8 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
   document.head.append(style);
  }
  window.refreshNexoraNavBadges=async function(){
-  const uid=window.currentUser?.id;if(!uid||!window.db||busy)return;
+  const uid=window.currentUser?.id;if(!uid||!window.db)return;
+  if(busy){refreshQueued=true;return}
   busy=true;
   try{
    const [nr,fr]=await Promise.all([
@@ -7420,28 +7428,41 @@ if(!navigator.onLine)nexoraUpdateNetworkStatus("offline");
    if(!fr.error)counts.friends=Math.max(counts.friends,Number(fr.count||0));
    ensureBadges();keys.forEach(k=>paint(k,counts[k]));
   }catch(e){console.warn("NEXORA unread section badges:",e)}
-  finally{busy=false}
+  finally{
+   busy=false;
+   if(refreshQueued){
+    refreshQueued=false;
+    scheduleRefresh(150);
+   }
+  }
  };
  function subscribe(uid){
   if(channel){try{db.removeChannel(channel)}catch(_){}channel=null}
   if(!uid||!window.db?.channel)return;
   try{channel=db.channel("nexora-section-badges-"+uid)
-   .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+uid},()=>window.refreshNexoraNavBadges())
-   .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests",filter:"receiver_id=eq."+uid},()=>window.refreshNexoraNavBadges())
-   .subscribe()}catch(e){console.debug("NEXORA badge realtime:",e)}
+   .on("postgres_changes",{event:"*",schema:"public",table:"notifications",filter:"user_id=eq."+uid},()=>scheduleRefresh())
+   .on("postgres_changes",{event:"*",schema:"public",table:"friend_requests",filter:"receiver_id=eq."+uid},()=>scheduleRefresh())
+   .subscribe(status=>{
+    if(status==="SUBSCRIBED")scheduleRefresh(0);
+    else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){
+     console.debug("NEXORA badge realtime status:",status);
+     scheduleRefresh(250);
+    }
+   })}catch(e){console.debug("NEXORA badge realtime:",e)}
  }
  function sync(){
   installStyle();ensureBadges();
   const uid=window.currentUser?.id||null;
   if(uid!==lastUserId){lastUserId=uid;subscribe(uid);if(!uid)keys.forEach(k=>paint(k,0))}
-  if(uid)window.refreshNexoraNavBadges();
+  if(uid)scheduleRefresh(0);
  }
- window.nexoraRefreshSectionBadges=()=>window.refreshNexoraNavBadges?.();
+ window.nexoraRefreshSectionBadges=()=>scheduleRefresh();
  sync();
  if(window.db?.auth?.onAuthStateChange)window.db.auth.onAuthStateChange(()=>setTimeout(sync,100));
- window.addEventListener("focus",sync);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
- setInterval(()=>{if(!document.hidden)sync()},10000);
+ window.addEventListener("focus",()=>{sync();scheduleRefresh(0)});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden){sync();scheduleRefresh(0)}});
+ // Low-frequency fallback only; realtime events remain the primary delivery path.
+ setInterval(()=>{if(!document.hidden&&navigator.onLine)scheduleRefresh(0)},30000);
  const observer=new MutationObserver(()=>{ensureBadges()});
  if(document.body)observer.observe(document.body,{childList:true,subtree:true});
 })();</script>
