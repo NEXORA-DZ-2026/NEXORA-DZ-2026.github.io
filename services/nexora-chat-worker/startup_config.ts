@@ -3,6 +3,7 @@ export type WorkerEnvironment = {
   NEXORA_PRIVATE_RUNTIME_TOKEN?: string;
   NEXORA_PRIVATE_RUNTIME_URL?: string;
   NEXORA_MODEL_KEY?: string;
+  NEXORA_MODEL_SHA256?: string;
   NEXORA_WORKER_PORT?: string;
   NEXORA_WORKER_HOST?: string;
 };
@@ -12,6 +13,7 @@ export type WorkerStartupConfig = {
   runtimeToken: string;
   runtimeUrl: string;
   modelKey: string;
+  modelSha256: string;
   host: string;
   port: number;
 };
@@ -30,16 +32,17 @@ export function parseWorkerStartupConfig(env: WorkerEnvironment): WorkerStartupC
   const runtimeToken = env.NEXORA_PRIVATE_RUNTIME_TOKEN ?? "";
   const runtimeUrl = env.NEXORA_PRIVATE_RUNTIME_URL ?? "";
   const modelKey = env.NEXORA_MODEL_KEY ?? "";
+  const modelSha256 = (env.NEXORA_MODEL_SHA256 ?? "").toLowerCase();
   const host = env.NEXORA_WORKER_HOST ?? "127.0.0.1";
   const rawPort = env.NEXORA_WORKER_PORT ?? "8081";
   const port = Number(rawPort);
   if (workerToken.length < 24 || runtimeToken.length < 24) throw new Error("Private worker and runtime secrets must each contain at least 24 characters.");
   if (!modelKey || modelKey.length > 120) throw new Error("A fixed NEXORA model key is required.");
+  if (!/^[a-f0-9]{64}$/.test(modelSha256)) throw new Error("A pinned model SHA-256 checksum is required.");
   if (!Number.isInteger(port) || port < 1024 || port > 65535) throw new Error("Worker port must be an integer between 1024 and 65535.");
   if (host !== "localhost" && host !== "127.0.0.1" && host !== "::1" && !isPrivateIpv4(host)) {
     throw new Error("Worker host must be loopback or a private IPv4 address.");
   }
-  // The adapter performs the full URL protocol and URL-component validation.
   if (!runtimeUrl) throw new Error("Private runtime URL is required.");
-  return { workerToken, runtimeToken, runtimeUrl, modelKey, host, port };
+  return { workerToken, runtimeToken, runtimeUrl, modelKey, modelSha256, host, port };
 }
