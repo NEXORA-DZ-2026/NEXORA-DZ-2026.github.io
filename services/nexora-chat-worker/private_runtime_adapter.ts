@@ -42,7 +42,7 @@ export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): Lo
     modelKey: config.modelKey,
     isReady: async () => {
       try {
-        const response = await fetcher(new URL(`${base.pathname}/health`, base), {
+        const response = await fetcher(new URL(`${base.pathname}/health`.replace(/^\/{2,}/, "/"), base), {
           method: "GET", headers, redirect: "error",
         });
         if (!response.ok) return false;
@@ -53,7 +53,7 @@ export function createPrivateRuntimeChatEngine(config: PrivateRuntimeConfig): Lo
       } catch { return false; }
     },
     generate: async ({ messages, temperature, maxTokens, signal }) => {
-      const response = await fetcher(new URL(`${base.pathname}/v1/chat/completions`, base), {
+      const response = await fetcher(new URL(`${base.pathname}/v1/chat/completions`.replace(/^\/{2,}/, "/"), base), {
         method: "POST",
         headers: { ...headers, "content-type": "application/json" },
         redirect: "error",
