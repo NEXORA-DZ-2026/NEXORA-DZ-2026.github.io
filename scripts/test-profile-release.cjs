@@ -29,4 +29,9 @@ assert.match(html, /if\(!display_name\).*أدخل الاسم الكامل/);
 assert.match(html, /country:country\|\|null/);
 console.log("PASS: avatar uploads and persists independently of profile details");
 console.log("PASS: country is optional in profile editing");
+assert.match(html, /id="profileCountry" class="field" placeholder="الدولة/);
+assert.doesNotMatch(html, /id="profileCountry"[^>]*required/i);
+assert.match(html, /coverInput\.addEventListener\(["']change["'],async/);
+console.log("PASS: profile country input is not HTML-required");
+console.log("PASS: cover picker has an upload-and-save handler");
 
