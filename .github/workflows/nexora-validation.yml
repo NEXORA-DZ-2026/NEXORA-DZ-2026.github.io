@@ -60,3 +60,4 @@ jobs:
           node --check nexora-performance.js
           node scripts/test-nexora-performance.cjs
           node scripts/test-nexora-navigation-race.cjs
+          node scripts/test-notification-query-projection.cjs
