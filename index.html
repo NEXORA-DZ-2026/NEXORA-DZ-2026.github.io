@@ -7938,6 +7938,38 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     langMsg.textContent=archived.error?"حُفظت النسخة اللغوية لكن تعذر أرشفة النسخة السابقة: "+archived.error.message:"حُفظت النسخة اللغوية دون استبدال الأصل. عدد النسخ اللغوية: "+variants.length;
    });
    langPanel.append(sourceLang.wrap,targetLang.wrap,langMode.wrap,langNotes.wrap,translateBtn,translated.wrap,saveVariantBtn,langMsg);
+   const production=make("section","nx-owner-inner");
+   production.append(make("h4","","🎥 إعدادات الإنتاج السينمائي والصوتي المتقدم"));
+   production.append(make("p","nx-owner-note","هذه الإعدادات تحفظ خطة الإنتاج داخل المشروع. التوليد الفعلي للفيديو الطويل والصوت وتحويل الصوت يحتاج محركات متاحة ومتصلة؛ لا يعني حفظ الخطة أن الرندر أصبح مفعّلاً."));
+   const productionType=field("شكل العمل","select",p.brief?.production_plan?.kind||"series");
+   [["music_video","فيديو كليب أغنية"],["short_video","فيديو قصير"],["long_video","فيديو طويل"],["film","فيلم"],["series","مسلسل / حلقات"],["documentary","وثائقي / حكاية"],["voice_track","مسار صوتي / أداء غنائي"]].forEach(([v,l])=>productionType.input.add(new Option(l,v)));
+   productionType.input.value=p.brief?.production_plan?.kind||"series";
+   const minutes=field("المدة الإجمالية المطلوبة بالدقائق","number",p.brief?.production_plan?.duration_minutes||"10","مثلاً 10 أو 30 أو 90");
+   minutes.input.min="1";minutes.input.max="240";minutes.input.step="1";
+   const structure=field("تقسيم العمل والمشاهد","textarea",p.brief?.production_plan?.structure||"","مثلاً: 12 مشهداً، مدة كل مشهد حسب الحاجة، مع انتقالات متصلة...");
+   const characterBible=field("مرجع ثبات الشخصيات والملابس والأماكن","textarea",p.brief?.production_plan?.character_bible||"","أسماء الشخصيات، ملامحها، الملابس، الأعمار الظاهرية، المواقع، الألوان، الأشياء الثابتة...");
+   const identity=field("مرجع هويتي البصرية / صورتي","textarea",p.brief?.production_plan?.identity_reference||"","حدد الصورة المرجعية أو ملف المشروع الذي يحتويها. لا تضع روابط خاصة أو كلمات مرور.");
+   const identityRule=field("تعليمات الحفاظ على الملامح والحركة","textarea",p.brief?.production_plan?.identity_rule||"حافظ على هوية الوجه والملامح الأساسية في كل لقطة. غيّر وضعية الجسم والحركة فقط عند الإمكان، ولا تستبدل الشخص أو تغيّر ملامحه.","مثلاً: من الجلوس إلى الوقوف ثم المشي والرقص مع ثبات الوجه...");
+   const voice=field("مصدر الصوت / الأداء","select",p.brief?.production_plan?.voice_source||"own_voice");
+   [["own_voice","صوتي أنا (يتطلب عينة صوت وموافقة صاحبها)"],["original_voice","صوت أصلي جديد"],["licensed_voice","صوت مرخّص"],["narration","تعليق صوتي"],["instrumental","موسيقى دون غناء"]].forEach(([v,l])=>voice.input.add(new Option(l,v)));
+   voice.input.value=p.brief?.production_plan?.voice_source||"own_voice";
+   const vocalStyle=field("معالجة الصوت والغناء","textarea",p.brief?.production_plan?.vocal_style||"","طبقة الصوت، النبرة، الأداء، التنقية، المكساج، المؤثرات. لا تطلب تقليد صوت فنان حي بعينه دون إذن.");
+   const aspectWrap=make("div","nx-creator-platforms");aspectWrap.append(make("strong","","نسخ الإخراج المطلوبة"));
+   const aspectChoices=[["9:16","عمودي لـ TikTok / Reels / Shorts"],["16:9","أفقي لـ YouTube والأفلام"],["1:1","مربع للمنشورات"],["4:5","عمودي للمنشورات"]];
+   const aspectChecks=aspectChoices.map(([v,l])=>{const label=make("label","nx-owner-note");const c=make("input","");c.type="checkbox";c.value=v;c.checked=(p.brief?.production_plan?.output_formats||["9:16","16:9"]).includes(v);label.append(c,document.createTextNode(" "+l));aspectWrap.append(label);return c;});
+   const consistency=make("label","nx-owner-note");const consistencyCheck=make("input","");consistencyCheck.type="checkbox";consistencyCheck.checked=p.brief?.production_plan?.continuity_lock!==false;consistency.append(consistencyCheck,document.createTextNode(" تثبيت الشخصيات والملابس والأماكن والاستمرارية بين المشاهد"));
+   const preserveFace=make("label","nx-owner-note");const faceCheck=make("input","");faceCheck.type="checkbox";faceCheck.checked=p.brief?.production_plan?.preserve_identity!==false;preserveFace.append(faceCheck,document.createTextNode(" أولوية قصوى للحفاظ على ملامح الشخص المرجعي وهويته"));
+   const productionMsg=statusLine();
+   production.append(productionType.wrap,minutes.wrap,structure.wrap,characterBible.wrap,identity.wrap,identityRule.wrap,voice.wrap,vocalStyle.wrap,aspectWrap,consistency,preserveFace,
+    button("تحديث إعدادات الإنتاج داخل بيانات المشروع",()=>{
+      let brief;try{brief=JSON.parse(details.input.value||"{}")}catch(e){productionMsg.textContent="أصلح JSON في ملاحظات هوية العمل أولاً.";return}
+      const n=Number(minutes.input.value);
+      if(!Number.isInteger(n)||n<1||n>240){productionMsg.textContent="أدخل مدة من دقيقة واحدة إلى 240 دقيقة للمشروع. يمكن إنتاج العمل الطويل على أجزاء متصلة.";return}
+      brief.production_plan={kind:productionType.input.value,duration_minutes:n,structure:structure.input.value,character_bible:characterBible.input.value,identity_reference:identity.input.value,identity_rule:identityRule.input.value,voice_source:voice.input.value,vocal_style:vocalStyle.input.value,output_formats:aspectChecks.filter(c=>c.checked).map(c=>c.value),continuity_lock:consistencyCheck.checked,preserve_identity:faceCheck.checked,owner_video_quota:"no_nexora_daily_cap",note:"Settings are a production brief only until approved video/audio engines are connected. Actual provider plan, credits, duration caps and model availability still apply."};
+      details.input.value=JSON.stringify(brief,null,2);
+      productionMsg.textContent="تم تحديث خطة الإنتاج في المحرر. اضغط «حفظ التقدم» لحفظها نهائياً داخل المشروع.";
+    }),productionMsg,
+    make("p","nx-owner-note","المالك مستثنى من أي حد يومي تضعه NEXORA لتوليد الفيديو. لكن ذلك لا يلغي حدود مزوّد المحرك أو تكلفته أو اشتراكه. كما أن ثبات الوجه يعتمد على المحرك والمراجع وعدد اللقطات، ولا يمكن ضمان تطابق كامل في كل إطار."));
    const msg=statusLine();
    workspace.append(title.wrap,content.wrap,checkpoint.wrap,next.wrap,status.wrap,details.wrap,targets.wrap,money.wrap,langPanel,
     button("حفظ التقدم وإنشاء نسخة جديدة",async()=>{
