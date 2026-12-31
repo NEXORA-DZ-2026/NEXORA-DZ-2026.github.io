@@ -7981,6 +7981,8 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
     cache.details=d.data||[];cache.assignments=as.data||[];
     cache.errors.details=d.error;cache.errors.assignments=as.error;
    }
+   const purchaseEntryResult=await db.from("nexora_delivery_purchase_entries").select("*");
+   cache.purchaseEntries=purchaseEntryResult.data||[];cache.errors.purchaseEntries=purchaseEntryResult.error;
    paint();
   }
   function paint(){
@@ -8027,6 +8029,15 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
      const detailPanel=document.createElement("details");detailPanel.style.cssText="margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2,rgba(127,127,127,.035))";const detailSummary=document.createElement("summary");detailSummary.textContent="عرض تفاصيل الطلب والفاتورة والمراحل والمحادثة";detailSummary.style.cursor="pointer";detailPanel.append(detailSummary);
      const timeline=document.createElement("div");timeline.style.marginTop="10px";const timelineTitle=document.createElement("strong");timelineTitle.textContent="سجل التنفيذ";timeline.append(timelineTitle);
      (cache.events||[]).filter(e=>e.order_id===o.id).forEach(e=>{const p=document.createElement("p");p.className="nx-owner-note";p.style.margin="5px 0";p.textContent=(statuses[e.event_type]||e.event_type)+" · "+new Date(e.created_at).toLocaleString("ar-DZ")+(e.details?" · "+e.details:"");timeline.append(p)});detailPanel.append(timeline);
+     const courierPurchaseEntry=(cache.purchaseEntries||[]).find(v=>v.order_id===o.id);
+     if(o.service_type==="purchase"&&courierPurchaseEntry){
+      const submitted=document.createElement("div");submitted.style.marginTop="10px";
+      const submittedTitle=document.createElement("strong");submittedTitle.textContent="المشتريات المسجلة من المندوب";submitted.append(submittedTitle);
+      (courierPurchaseEntry.items||[]).forEach(item=>{const line=document.createElement("p");line.className="nx-owner-note";line.textContent=(item.name||"منتج")+" × "+item.quantity+" · "+Number(item.unit_price||0).toLocaleString("ar-DZ")+" دج للوحدة · الإجمالي "+Number(item.line_total??(Number(item.quantity)*Number(item.unit_price))).toLocaleString("ar-DZ")+" دج";submitted.append(line)});
+      const sum=document.createElement("p");sum.className="nx-owner-note";sum.style.fontWeight="800";sum.textContent="مجموع المشتريات المسجل: "+Number(courierPurchaseEntry.items_total||0).toLocaleString("ar-DZ")+" دج";submitted.append(sum);
+      if(courierPurchaseEntry.receipt_url){const receipt=document.createElement("a");receipt.href=courierPurchaseEntry.receipt_url;receipt.target="_blank";receipt.rel="noopener noreferrer";receipt.textContent="فتح وصل الشراء المرسل من المندوب";submitted.append(receipt)}
+      detailPanel.append(submitted);
+     }
      const invoice=(cache.invoices||[]).find(v=>v.order_id===o.id&&v.status==="final");
      const invoiceBox=document.createElement("div");invoiceBox.style.marginTop="10px";const invoiceTitle=document.createElement("strong");invoiceTitle.textContent="الفاتورة النهائية";invoiceBox.append(invoiceTitle);
      if(invoice){(invoice.items||[]).forEach(item=>{const p=document.createElement("p");p.className="nx-owner-note";p.textContent=(item.name||"منتج")+" × "+item.quantity+" · "+Number(item.unit_price||0).toLocaleString("ar-DZ")+" دج للوحدة";invoiceBox.append(p)});for(const [label,value] of [["مجموع المشتريات",invoice.items_total],["رسوم الخدمة",invoice.service_fee],["رسوم التوصيل",invoice.delivery_fee],["الإجمالي",invoice.total]]){const p=document.createElement("p");p.className="nx-owner-note";p.textContent=label+": "+Number(value||0).toLocaleString("ar-DZ")+" دج";if(label==="الإجمالي")p.style.fontWeight="800";invoiceBox.append(p)}if(invoice.receipt_url){const a=document.createElement("a");a.href=invoice.receipt_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="فتح وصل الشراء";invoiceBox.append(a)}}else{const p=document.createElement("p");p.className="nx-owner-note";p.textContent=o.service_type==="purchase"?"لم تعتمد الفاتورة النهائية بعد.":"لا تتطلب هذه الخدمة فاتورة مشتريات.";invoiceBox.append(p)}detailPanel.append(invoiceBox);
