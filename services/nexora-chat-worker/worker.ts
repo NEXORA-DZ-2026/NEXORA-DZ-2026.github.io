@@ -127,6 +127,15 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
     maxMessages: config.maxMessages ?? 32,
     maxMessageChars: config.maxMessageChars ?? 8000,
   };
+  if (!Number.isInteger(maxBodyBytes) || maxBodyBytes < 256 || maxBodyBytes > 10 * 1024 * 1024) {
+    throw new Error("maxBodyBytes must be an integer between 256 and 10485760.");
+  }
+  if (!Number.isInteger(limits.maxMessages) || limits.maxMessages < 1 || limits.maxMessages > 100) {
+    throw new Error("maxMessages must be an integer between 1 and 100.");
+  }
+  if (!Number.isInteger(limits.maxMessageChars) || limits.maxMessageChars < 1 || limits.maxMessageChars > 32000) {
+    throw new Error("maxMessageChars must be an integer between 1 and 32000.");
+  }
   const maxConcurrent = config.maxConcurrent ?? 1;
   const inferenceTimeoutMs = config.inferenceTimeoutMs ?? 60_000;
   if (!Number.isInteger(maxConcurrent) || maxConcurrent < 1 || maxConcurrent > 64) {
@@ -145,7 +154,7 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
     if (request.method === "GET" && url.pathname === "/health/ready") {
       const ready = await config.engine.isReady().catch(() => false);
       return ready
-        ? json({ status: "ready", worker: "chat", model_key: config.engine.modelKey })
+        ? json({ status: "ready", worker: "chat" })
         : json({ status: "not_ready", worker: "chat" }, 503);
     }
     if (url.pathname !== "/v1/chat/completions") return json({ error: { code: "not_found" } }, 404);
