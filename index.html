@@ -9700,6 +9700,80 @@ main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
 .nx-ai-image-result{display:block;width:100%;max-height:380px;object-fit:contain;border-radius:12px;margin-top:10px;background:#e7e7e7}
 .nx-ai-image-download{display:block;text-align:center;text-decoration:none;margin-top:8px}
 
+
+/* NEXORA premium install and authentication experience */
+#nxInstallLanding{
+  background:
+    radial-gradient(ellipse at 50% 8%,rgba(105,76,222,.42),transparent 42%),
+    radial-gradient(ellipse at 12% 88%,rgba(0,190,230,.18),transparent 38%),
+    linear-gradient(145deg,#050817 0%,#0a1430 52%,#10102b 100%);
+  overflow:auto;
+}
+#nxInstallLanding:before,#nxInstallLanding:after{
+  content:"";position:absolute;width:240px;height:240px;border-radius:50%;
+  border:1px solid rgba(151,170,255,.12);pointer-events:none;
+}
+#nxInstallLanding:before{top:-115px;right:-90px;box-shadow:0 0 0 28px rgba(130,110,255,.035),0 0 0 58px rgba(130,110,255,.025)}
+#nxInstallLanding:after{bottom:-150px;left:-105px;box-shadow:0 0 0 32px rgba(0,210,240,.035),0 0 0 65px rgba(0,210,240,.025)}
+.nx-install-card{
+  position:relative;z-index:1;width:min(440px,100%);padding:clamp(26px,7vw,42px) 25px;
+  border:1px solid rgba(190,202,255,.2);border-radius:30px;
+  background:linear-gradient(155deg,rgba(29,43,82,.94),rgba(9,16,39,.97));
+  box-shadow:0 28px 90px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.08);
+}
+.nx-install-brand{width:min(250px,78%);max-height:112px;margin-bottom:25px;filter:drop-shadow(0 10px 22px rgba(79,108,255,.25))}
+.nx-install-card h1{font-size:clamp(25px,6vw,31px);letter-spacing:-.5px;margin-bottom:10px}
+.nx-install-card p{font-size:15px;line-height:1.95;color:#d7e1ff}
+#nxLandingInstallBtn{
+  min-height:56px;margin-top:22px;border:1px solid rgba(255,255,255,.22);
+  border-radius:17px;background:linear-gradient(105deg,#08bfe8 0%,#5369ed 52%,#923fe8 100%);
+  box-shadow:0 12px 30px rgba(68,91,226,.32),inset 0 1px rgba(255,255,255,.28);
+  transition:transform .2s ease,filter .2s ease;
+}
+#nxLandingInstallBtn:active{transform:scale(.985);filter:brightness(1.08)}
+#authScreen{
+  position:relative;isolation:isolate;min-height:100svh;padding:clamp(18px,5vw,42px) 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(117,79,220,.18),transparent 42%),
+    radial-gradient(ellipse at 100% 90%,rgba(8,188,233,.10),transparent 38%),
+    linear-gradient(145deg,#f5f6fc 0%,#eef0fa 55%,#f8f8fc 100%);
+}
+#authScreen:before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;background-image:radial-gradient(rgba(103,92,180,.12) .7px,transparent .7px);background-size:19px 19px;opacity:.32}
+#authScreen .auth-card{
+  width:min(440px,100%);padding:clamp(22px,6vw,34px);
+  border:1px solid rgba(117,94,190,.16);border-radius:27px;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  box-shadow:0 24px 70px rgba(38,36,85,.13),0 3px 12px rgba(38,36,85,.05);
+}
+#authScreen .nx-auth-brand{display:block;width:min(235px,78%);max-height:100px;object-fit:contain;margin:0 auto 18px;filter:drop-shadow(0 8px 18px rgba(85,82,180,.14))}
+#authScreen #loginForm h2,#authScreen #signupForm h2,#authScreen #returningUserPanel h2{
+  color:#171b36;font-size:23px;font-weight:850;margin:8px 0 20px;text-align:center;
+}
+#authScreen .field{
+  min-height:53px;margin:8px 0;padding:14px 16px;border:1px solid #e0e3f0;border-radius:14px;
+  background:#f8f9fd;color:#1c2340;transition:border-color .2s,box-shadow .2s,background .2s;
+}
+#authScreen .field:focus{border-color:#8060df;background:#fff;box-shadow:0 0 0 4px rgba(128,96,223,.12)}
+#authScreen .primary{
+  min-height:52px;border-radius:14px;font-weight:800;
+  background:linear-gradient(105deg,#08bce9,#5969e8 55%,#8c42df);
+  box-shadow:0 9px 22px rgba(91,94,220,.19);transition:transform .18s,filter .18s;
+}
+#authScreen .primary:active{transform:translateY(1px) scale(.99);filter:brightness(1.04)}
+#authScreen #loginBtn{font-size:17px;margin-top:14px}
+#authScreen .secondary{border-radius:13px;background:#f0edff;color:#6545bd;border:1px solid #e2dcff;font-weight:700}
+#authScreen .switch{font-weight:700;color:#6549c7}
+#authScreen #showSignupBtn{border:0!important;box-shadow:0 9px 22px rgba(91,94,220,.18)!important}
+#authScreen #nxChromeInstallHelp{line-height:1.7;color:#737995}
+@media(max-width:380px){
+ #authScreen{padding:14px 10px}
+ #authScreen .auth-card{padding:20px 16px;border-radius:22px}
+ #authScreen .nx-auth-brand{width:min(205px,75%)}
+}
+@media(prefers-reduced-motion:reduce){
+ #nxLandingInstallBtn,#authScreen .primary,#authScreen .field{transition:none}
+}
+
 </style>
 <script>
 (function(){
