@@ -30,6 +30,10 @@ Deno.test("readiness stays false until local model is ready", async () => {
   });
   const response = await handler(request("/health/ready"));
   if (response.status !== 503) throw new Error("Unloaded model must not be ready");
+  const readyHandler = createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine() });
+  const ready = await readyHandler(request("/health/ready"));
+  const readyBody = await ready.json();
+  if (readyBody.model_key !== undefined) throw new Error("Readiness endpoint must not disclose internal model keys");
 });
 
 Deno.test("chat endpoint rejects missing or incorrect worker credentials", async () => {
@@ -113,4 +117,20 @@ Deno.test("worker enforces concurrency limit", async () => {
   if (release) release();
   const firstResponse = await first;
   if (firstResponse.status !== 200) throw new Error("First request should complete successfully");
+});
+
+Deno.test("worker rejects unsafe resource limit configuration", () => {
+  for (const config of [
+    { maxBodyBytes: 0 },
+    { maxBodyBytes: 11 * 1024 * 1024 },
+    { maxMessages: 0 },
+    { maxMessages: 101 },
+    { maxMessageChars: 0 },
+    { maxMessageChars: 32001 },
+  ]) {
+    let rejected = false;
+    try { createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine(), ...config }); }
+    catch { rejected = true; }
+    if (!rejected) throw new Error("Unsafe worker limit configuration was accepted");
+  }
 });
