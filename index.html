@@ -3170,7 +3170,7 @@ async function renderJamendoMusic(box,onSelect=null){
    const commandRun=document.createElement("button");commandRun.type="button";commandRun.className="primary";commandRun.textContent="تنفيذ الأمر";
    const commandStatus=document.createElement("div");commandStatus.className="muted";commandStatus.setAttribute("role","status");
    commandRun.onclick=()=>{
-    const q=commandInput.value.toLowerCase().normalize("NFKC").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");
+    const q=commandInput.value.toLowerCase().normalize("NFKC").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/[ًٌٍَُِّْـ]/g,"");
     const asksUpload=/(حمل|تحميل|اضف|ارفع|نزل|ادخل)/.test(q)&&/(اغنيه|اغاني|موسيقي|مكتبه|music|song|library)/.test(q);
     if(!asksUpload){commandStatus.textContent="لم أفهم الأمر. اكتب مثلاً: حمّل أغنية إلى مكتبة الموسيقى.";return}
     commandStatus.textContent="اختر ملف الأغنية من هاتفك، وسأرفعه إلى المكتبة بعد التحقق من الصلاحية وحقوق الاستخدام.";
