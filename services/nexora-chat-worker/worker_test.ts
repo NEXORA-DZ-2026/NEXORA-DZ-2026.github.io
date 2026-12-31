@@ -75,7 +75,7 @@ Deno.test("worker rejects unknown models and malformed message sequences", async
 });
 
 Deno.test("worker rejects oversized request bodies", async () => {
-  const handler = createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine(), maxBodyBytes: 128 });
+  const handler = createNexoraChatWorker({ bearerToken: TOKEN, engine: makeEngine(), maxBodyBytes: 256 });
   const response = await handler(request("/v1/chat/completions", {
     method: "POST",
     headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
