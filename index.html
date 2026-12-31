@@ -7869,18 +7869,66 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
 
  function renderOwnerAI(panel){
   if(!owner())return;
-  panel.innerHTML='<h3>🤖 NEXORA AI</h3><p class="nx-owner-note">مركز المساعد الذكي الخاص بالمالك. اختر المهمة التي تريدها.</p><div id="nxOwnerAIActions" class="nx-owner-grid"></div><div class="nx-owner-inner" style="margin-top:12px"><strong>🛠️ تطوير واجهات المنصة</strong><p class="nx-owner-note">اكتب طلباتك للذكاء الاصطناعي في المحادثة بصيغة مثل: «افحص زر إرسال طلب اقضيلي وأصلحه». تنفيذ التعديلات مباشرة من داخل هذا المجلد يحتاج ربط محرك NEXORA AI وأدوات الفحص والنشر؛ لن نعرضه كميزة جاهزة قبل اختبارها.</p></div>';
+  panel.innerHTML='<section class="nx-owner-ai"><header class="nx-owner-ai-head"><div class="nx-owner-ai-mark">✦</div><div><h3>NEXORA AI</h3><p>مساعد المالك الإبداعي</p></div></header><button type="button" id="nxOwnerIntroVideo" class="nx-owner-video-cta"><span class="nx-owner-video-icon">▶</span><span><strong>جهّز فيديو تعريفي لـ NEXORA</strong><small>ضغطة واحدة لإعداد الفكرة والسيناريو والمشاهد والتعليق الصوتي</small></span><span class="nx-owner-video-arrow">←</span></button><div id="nxOwnerVideoStatus" class="nx-owner-ai-status" aria-live="polite"></div><div id="nxOwnerVideoResult" class="nx-owner-video-result hidden"></div><button type="button" id="nxOwnerCharacter" class="nx-owner-character-entry"><span class="nx-owner-character-avatar">🤖</span><span><strong>تصميم شخصية NEXORA AI</strong><small>أنشئ هوية وشكلاً مميزاً لشخصية المساعد</small></span><span>←</span></button><div id="nxOwnerCharacterWorkspace" class="nx-owner-character-workspace hidden"></div><details class="nx-owner-ai-more"><summary>أدوات المالك الأخرى</summary><div class="nx-owner-ai-secondary" id="nxOwnerAIActions"></div></details></section>';
+  const status=el("nxOwnerVideoStatus"),result=el("nxOwnerVideoResult");
+  const videoBtn=el("nxOwnerIntroVideo");
+  videoBtn.onclick=async()=>{
+   if(!owner()||!currentUser?.id)return;
+   videoBtn.disabled=true;videoBtn.querySelector("strong").textContent="جارٍ تجهيز الفيديو التعريفي...";
+   status.textContent="يكتب المساعد الآن السيناريو ويقسم الفيديو إلى مشاهد ويجهز نص التعليق الصوتي.";
+   result.classList.add("hidden");result.textContent="";
+   try{
+    const {data,error}=await db.auth.getSession();
+    if(error||!data?.session?.access_token)throw new Error("AUTH");
+    const prompt="أنت المنتج الإبداعي الرسمي لمنصة NEXORA. جهّز حزمة إنتاج كاملة لفيديو تعريفي احترافي مدته 45 إلى 60 ثانية باللغة العربية الفصحى السهلة مع لمسة جزائرية خفيفة. عرّف NEXORA كمنصة تجمع التواصل والمجتمع والرسائل والمجموعات والقصص والفيديوهات والمتاجر والتوصيل وطلب التاكسي والوظائف والترويج في مكان واحد. لا تخترع أرقام مستخدمين أو إنجازات أو وعوداً غير مثبتة. أخرج: عنوان الفيديو، الفكرة الإبداعية، نص تعليق صوتي متصل، 6 إلى 8 مشاهد مرتبة مع وصف بصري وحركة وانتقال لكل مشهد، النصوص القصيرة الظاهرة على الشاشة، توجيه الموسيقى والمؤثرات، وخاتمة دعوة لاستخدام NEXORA. اجعل الهوية البصرية بنفسجية/زرقاء وأنيقة. اختم بفقرة Prompt جاهزة لمولد فيديو.";
+    const response=await fetch("https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({messages:[{role:"user",content:prompt}]})});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(response.status===429?"LIMIT":response.status===503?"NOT_READY":"FAILED");
+    const script=String(payload.reply||"").trim();if(!script)throw new Error("EMPTY");
+    const saved=await db.from("nexora_owner_creative_projects").insert({owner_id:currentUser.id,title:"الفيديو التعريفي الرسمي لمنصة NEXORA",project_type:"video",brief:{purpose:"فيديو تعريفي رسمي للمنصة",production_package:script,video_generation:"pending_provider"},platform_targets:["NEXORA","Facebook","Instagram","TikTok","YouTube"],status:"preparation_ready",last_checkpoint:"تم إعداد السيناريو والمشاهد والتعليق الصوتي",next_step:"توليد الفيديو عند ربط مزود فيديو متاح"}).select("id").single();
+    if(saved.error)throw new Error("SAVE");
+    result.textContent=script;result.classList.remove("hidden");
+    status.textContent="اكتمل تجهيز حزمة الإنتاج وحُفظ المشروع. لم يبدأ إخراج ملف فيديو بعد؛ يلزم تفعيل مزود توليد فيديو فعلي.";
+    videoBtn.querySelector("strong").textContent="إعادة تجهيز الفيديو التعريفي";
+   }catch(err){
+    status.textContent=err.message==="AUTH"?"انتهت الجلسة. أعد تسجيل الدخول ثم حاول مجدداً.":err.message==="LIMIT"?"بلغت خدمة الذكاء الاصطناعي حد الاستخدام المؤقت. حاول لاحقاً.":err.message==="NOT_READY"?"خدمة المساعد غير مهيأة حالياً على الخادم.":err.message==="SAVE"?"تم إنشاء المحتوى لكن تعذر حفظ المشروع. تحقق من صلاحيات قاعدة البيانات.":"تعذر تجهيز الفيديو الآن. تحقق من الاتصال وإعداد خدمة الذكاء الاصطناعي.";
+    videoBtn.querySelector("strong").textContent="حاول تجهيز الفيديو مرة أخرى";
+   }finally{videoBtn.disabled=false}
+  };
+  const characterBtn=el("nxOwnerCharacter"),workspace=el("nxOwnerCharacterWorkspace");
+  characterBtn.onclick=()=>renderOwnerAICharacter(workspace);
   const grid=el("nxOwnerAIActions");
-  const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";
-  const a=document.createElement("span");a.className="art";a.textContent="🏆";
-  const n=document.createElement("strong");n.textContent="المسابقات والفرص";
-  const d=document.createElement("small");d.textContent="البحث عن المسابقات والجوائز وفرص المشاركة";
-  b.append(a,n,d);b.onclick=()=>renderOwnerCompetitions(panel);grid.append(b);
-  const creative=document.createElement("button");creative.type="button";creative.className="nx-owner-folder";
-  const ca=document.createElement("span");ca.className="art";ca.textContent="🎼";
-  const cn=document.createElement("strong");cn.textContent="استوديو الإبداع الخاص بالمالك";
-  const cd=document.createElement("small");cd.textContent="تأليف أغاني أصلية وكتابة قصص وسيناريوهات حسب طلبك";
-  creative.append(ca,cn,cd);creative.onclick=()=>renderOwnerCreativeStudio(panel);grid.append(creative);
+  const addAction=(icon,title,desc,fn)=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=icon;const n=document.createElement("strong");n.textContent=title;const d=document.createElement("small");d.textContent=desc;b.append(a,n,d);b.onclick=fn;grid.append(b)};
+  addAction("🏆","المسابقات والفرص","البحث عن المسابقات والجوائز وفرص المشاركة",()=>renderOwnerCompetitions(panel));
+  addAction("🎼","استوديو الإبداع","الأغاني والقصص والسيناريوهات والمشاريع",()=>renderOwnerCreativeStudio(panel));
+ }
+ function renderOwnerAICharacter(workspace){
+  if(!owner())return;
+  workspace.classList.remove("hidden");
+  workspace.innerHTML='<h4>هوية شخصية NEXORA AI</h4><p class="nx-owner-note">صمّم شخصية رقمية ثابتة تمثل المساعد داخل المنصة. اكتب وصفاً للشكل والطابع، ثم أنشئ صورة تصورية واحفظ المشروع.</p><label class="nx-owner-character-field">اسم الشخصية<input id="nxOwnerCharName" class="field" maxlength="40" value="NEXO"></label><label class="nx-owner-character-field">شخصية المساعد وطريقة حديثه<textarea id="nxOwnerCharRole" class="field" rows="3" maxlength="700" placeholder="ذكي، ودود، واضح، يساعد مستخدمي NEXORA...">مساعد رقمي ودود وموثوق، ذكي وسريع، يتحدث بالعربية بوضوح ويساعد مستخدمي NEXORA.</textarea></label><label class="nx-owner-character-field">الوصف البصري للشخصية<textarea id="nxOwnerCharLook" class="field" rows="3" maxlength="900" placeholder="صف الوجه والهيئة والألوان والملابس...">شخصية روبوت مستقبلية أنيقة، أبيض لؤلؤي وبنفسجي معدني، وجه أسود زجاجي بسيط دون عيون بشرية تقليدية، نواة هندسية مضيئة تحمل هوية NEXORA، تصميم ودود ومميز.</textarea></label><button type="button" id="nxOwnerCharGenerate" class="primary" style="width:100%">إنشاء صورة الشخصية</button><p id="nxOwnerCharStatus" class="nx-owner-ai-status" aria-live="polite"></p><img id="nxOwnerCharPreview" class="nx-owner-character-preview hidden" alt="تصور شخصية NEXORA AI"><button type="button" id="nxOwnerCharSave" class="secondary" style="width:100%;margin-top:9px" disabled>حفظ تصميم الشخصية</button>';
+  let imageData="";
+  const generate=el("nxOwnerCharGenerate"),save=el("nxOwnerCharSave"),status=el("nxOwnerCharStatus"),preview=el("nxOwnerCharPreview");
+  generate.onclick=async()=>{
+   if(!owner())return;
+   const name=el("nxOwnerCharName").value.trim(),role=el("nxOwnerCharRole").value.trim(),look=el("nxOwnerCharLook").value.trim();
+   if(!name||!role||!look){status.textContent="أكمل اسم الشخصية ووصفها قبل الإنشاء.";return}
+   generate.disabled=true;generate.textContent="جارٍ تصميم الشخصية...";status.textContent="يتم إنشاء تصور بصري للشخصية.";
+   try{
+    const {data,error}=await db.auth.getSession();if(error||!data?.session?.access_token)throw new Error("AUTH");
+    const response=await fetch("https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-image",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+data.session.access_token},body:JSON.stringify({prompt:"Create a polished original mascot character concept for the NEXORA AI assistant. Character name: "+name+". Personality: "+role+". Visual design: "+look+". Show one full character, centered, clean premium studio background, professional 3D product character design, no extra text, no watermark.",image_base64:"",image_mime_type:"image/png"})});
+    const payload=await response.json().catch(()=>({}));if(!response.ok||!payload.image_data_url)throw new Error(response.status===429?"LIMIT":"IMAGE");
+    imageData=payload.image_data_url;preview.src=imageData;preview.classList.remove("hidden");save.disabled=false;status.textContent="تم إنشاء التصور. احفظه لإضافته إلى مشاريع شخصية NEXORA AI.";
+   }catch(err){status.textContent=err.message==="AUTH"?"أعد تسجيل الدخول.":err.message==="LIMIT"?"بلغت الخدمة حد الاستخدام المؤقت. حاول لاحقاً.":"تعذر إنشاء الصورة. تحقق من تفعيل مزود الصور."}
+   finally{generate.disabled=false;generate.textContent="إعادة إنشاء صورة الشخصية"}
+  };
+  save.onclick=async()=>{
+   if(!owner()||!imageData)return;
+   save.disabled=true;status.textContent="جارٍ حفظ تصميم الشخصية...";
+   const brief={name:el("nxOwnerCharName").value.trim(),personality:el("nxOwnerCharRole").value.trim(),visual_description:el("nxOwnerCharLook").value.trim(),concept_image_data_url:imageData};
+   const {error}=await db.from("nexora_owner_creative_projects").insert({owner_id:currentUser.id,title:"شخصية NEXORA AI — "+brief.name,project_type:"ai_character",brief,platform_targets:["NEXORA"],status:"concept",last_checkpoint:"تم إنشاء التصور البصري للشخصية",next_step:"اعتماد الشخصية وربطها بواجهة المساعد"});
+   if(error){status.textContent="تعذر حفظ الشخصية في المشاريع: "+error.message;save.disabled=false;return}
+   status.textContent="تم حفظ تصميم الشخصية ضمن مشاريع المالك.";
+  };
  }
  function renderOwnerCreativeStudio(panel){
   if(!owner())return;
