@@ -2959,13 +2959,13 @@ async function renderJamendoMusic(box,onSelect=null){
  const categoryTitle=document.createElement("strong");categoryTitle.textContent="الأغاني";
  categoryHead.append(categoryBack,categoryTitle);
  const categories=[["trending","🔥 رائج الآن"],["for-you","لك"],["songs","🎵 الأغاني"],["videos","🎬 الفيديوهات"],["new","جديد تلقائياً"],["old","قديم"],["algerian","جزائري"],["arabic","عربي"],["global","عالمي"],["quran","القرآن الكريم"],["duaa","الأدعية"]];
- let active="trending", localTracks=[], jamendoTracks=[],categoryOpened=false;
+ let active="trending", localTracks=[], jamendoTracks=[],categoryOpened=false,nxMusicSearchTimer=null,nxMusicRenderGeneration=0;
  const status=document.createElement("div");status.className="nx-music-status";
  const results=document.createElement("div");results.className="nx-music-results";
  const admin=document.createElement("section");admin.className="nx-music-admin";
  const note=document.createElement("div");note.className="nx-music-note";note.textContent="تُحدّث الأغاني الجديدة والرائجة تلقائياً عند فتح المكتبة. قائمة «رائج» مرتبة حسب شعبية Jamendo خلال الأسبوع مع أغنية واحدة لكل فنان؛ وهي لا تدّعي قياس ترندات TikTok أو YouTube. التشغيل والحفظ يخضعان لترخيص كل مقطع. فيديوهات YouTube تُعرض من مصدرها الرسمي دون تنزيل الصوت. القرآن والأدعية يضيفهما المالك أو الموظف المفوّض إلى المكتبة.";
  head.append(intro,search);categoryPanel.append(categoryHead,status,results);wrap.append(head,tabs,categoryPanel,note);box.append(wrap);
- categoryBack.onclick=()=>{categoryOpened=false;categoryPanel.classList.add("hidden");tabs.classList.remove("hidden");search.value="";};
+ categoryBack.onclick=()=>{categoryOpened=false;nxMusicRenderGeneration++;if(nxMusicSearchTimer!==null)clearTimeout(nxMusicSearchTimer);nxMusicSearchTimer=null;categoryPanel.classList.add("hidden");tabs.classList.remove("hidden");search.value="";};
  const NEXORA_MUSIC_OWNER_ID="3ec455f7-810c-42db-a51c-534393ba2856";
  const isOwner=!!(currentUser&&currentUser.id===NEXORA_MUSIC_OWNER_ID);
  let isAdmin=isOwner;
@@ -3015,6 +3015,7 @@ async function renderJamendoMusic(box,onSelect=null){
  }
  async function render(){
   if(!categoryOpened)return;
+  const renderToken=++nxMusicRenderGeneration;
   results.innerHTML="";status.textContent="جارٍ تحميل المقاطع...";
   const local=filteredLocal();
   if(active==="videos"){local.forEach(t=>results.append(trackCard(t,true)));status.textContent=local.length?"فيديوهات NEXORA وYouTube المحفوظة في المكتبة.":"لا توجد فيديوهات محفوظة حالياً.";return}
@@ -3023,12 +3024,13 @@ async function renderJamendoMusic(box,onSelect=null){
   try{
    const q=search.value.trim();
    const tracks=await searchJamendo(q);
+   if(renderToken!==nxMusicRenderGeneration||!categoryOpened)return;
    const relevant=(active==="quran"||active==="duaa")?[]:active==="algerian"?tracks.filter(t=>/alger|rai|chaabi/i.test((t.name||"")+" "+(t.artist_name||"")+" "+(t.tags||""))):active==="arabic"?tracks.filter(t=>/arab|oriental|middle east/i.test((t.name||"")+" "+(t.artist_name||"")+" "+(t.tags||""))):tracks;
    relevant.forEach(t=>results.append(trackCard(t,false)));
    if(active==="trending")local.forEach(t=>results.append(trackCard(t,true)));
    status.textContent=(local.length+relevant.length)+" مقطعاً متاحاً"+(active==="trending"?" · ترتيب الرائج هذا الأسبوع من Jamendo.":active==="new"?" · أحدث الإصدارات من Jamendo.":(local.length?" من مكتبة NEXORA وJamendo.":" من Jamendo."));
    if(!local.length&&!relevant.length)status.textContent="لم نعثر على مقاطع. جرّب بحثاً آخر.";
-  }catch(e){if(active==="trending")local.forEach(t=>results.append(trackCard(t,true)));status.textContent=local.length?"تعذر تحميل Jamendo؛ تظهر مقاطع NEXORA المتاحة كبديل.":"تعذر تحميل المكتبة: "+e.message}
+  }catch(e){if(renderToken!==nxMusicRenderGeneration||!categoryOpened)return;if(active==="trending")local.forEach(t=>results.append(trackCard(t,true)));status.textContent=local.length?"تعذر تحميل Jamendo؛ تظهر مقاطع NEXORA المتاحة كبديل.":"تعذر تحميل المكتبة: "+e.message}
  }
  async function refresh(){await loadLocal();await render()}
  async function uploadLibraryFile(file,folder){
@@ -3272,8 +3274,8 @@ async function renderJamendoMusic(box,onSelect=null){
   staffSection.querySelector("button").onclick=()=>showAdminSection(null);
   admin.append(adminTitle,adminCovers,adminBody);adminBody.append(addSection,staffSection);wrap.append(admin);
  }
- for(const [value,label] of categories){const b=document.createElement("button");b.type="button";b.className="nx-music-cover";b.innerHTML="<strong>"+label+"</strong><span>افتح الأغاني والمقاطع داخل هذا القسم</span>";b.onclick=()=>{active=value;categoryOpened=true;categoryTitle.textContent=label;tabs.classList.add("hidden");categoryPanel.classList.remove("hidden");render()};tabs.append(b)}
- search.addEventListener("input",()=>render());
+ for(const [value,label] of categories){const b=document.createElement("button");b.type="button";b.className="nx-music-cover";b.innerHTML="<strong>"+label+"</strong><span>افتح الأغاني والمقاطع داخل هذا القسم</span>";b.onclick=()=>{if(nxMusicSearchTimer!==null)clearTimeout(nxMusicSearchTimer);nxMusicSearchTimer=null;active=value;categoryOpened=true;categoryTitle.textContent=label;tabs.classList.add("hidden");categoryPanel.classList.remove("hidden");render()};tabs.append(b)}
+ search.addEventListener("input",()=>{if(nxMusicSearchTimer!==null)clearTimeout(nxMusicSearchTimer);nxMusicSearchTimer=setTimeout(()=>{nxMusicSearchTimer=null;render()},350)});
  refresh();
 }
 
