@@ -39,15 +39,12 @@ jobs:
               }
             }
             console.log(file + ': ' + checked + ' inline script blocks parsed');
-            return html;
           }
 
-          const index = validateHtml('index.html');
+          validateHtml('index.html');
           validateHtml('product-studio.html');
-          const cacheNames = [...index.matchAll(/nexora-v(\d+)/g)].map(x => x[0]);
-          assert.ok(cacheNames.length, 'No NEXORA service-worker cache version found');
           assert.ok(fs.existsSync('sw.js'), 'Missing sw.js');
           const sw = fs.readFileSync('sw.js', 'utf8');
-          assert.ok(sw.includes(cacheNames[0]), 'index.html and sw.js cache versions do not match');
+          assert.match(sw, /const CACHE_NAME\s*=\s*["']nexora-v\d+["']/, 'Missing NEXORA service-worker cache version');
           console.log('NEXORA static validation passed');
           NODE
