@@ -8,6 +8,8 @@ val releaseStorePassword = providers.environmentVariable("NEXORA_KEYSTORE_PASSWO
 val releaseKeyAlias = providers.environmentVariable("NEXORA_KEY_ALIAS").orNull
 val releaseKeyPassword = providers.environmentVariable("NEXORA_KEY_PASSWORD").orNull
 
+val nexoraBaseUrl = providers.gradleProperty("nexoraBaseUrl").orElse("https://nexora-dz-2026.github.io/").get()
+
 android {
     namespace = "dz.nexora.app"
     compileSdk = 35
@@ -18,6 +20,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+        manifestPlaceholders["nexoraBaseUrl"] = nexoraBaseUrl
     }
 
     buildTypes {
