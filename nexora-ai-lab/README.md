@@ -51,5 +51,9 @@ Selective revalidation is deliberately fail-closed: after a contract change, an 
 
 - **Owner Audit Engine** (`prototype/owner-audit.js`): evidence-driven report aggregation. It never marks a check Passed without execution evidence and explicit acceptance confirmation. Unexecuted checks remain Not tested; blocked checks remain Blocked. Reports are read-only and do not perform repairs.
 - **Video Storyboard Planner** (`prototype/video-storyboard.js`): builds an editable, traceable Arabic-first scene plan from an approved feature inventory, from app launch and demo sign-in through verified sections and safe sign-out. Unverified features are omitted by default or explicitly labelled as planned.
+
+- **Owner Command Center** (`prototype/owner-command.js`): converts simple Arabic/English requests into allowlisted, read-only module queries. Example: "كم طلب موجود في اقضيلي؟" returns a count and status breakdown; "أعطني تفاصيل ملف اقضيلي" requests a limited details list. The caller must prove an authenticated owner role, and the server must supply a trusted read-only adapter. User text never becomes a SQL statement or arbitrary table name. The prototype intentionally excludes customer phone numbers and other non-allowlisted fields.
+- Owner commands are still a prototype: no live Supabase connection, owner UI, or production authorization wiring exists yet. All current test records are synthetic; existing delivery/Aqdili database rows must be treated as test data until independently verified.
+
 - These are local deterministic prototypes only. They do not yet drive a browser, inspect the live app, capture screens, synthesize narration, render video, or export files. Those require later implementation and controlled end-to-end tests.
 - Test them with `node --test nexora-ai-lab/prototype/*.test.js`.
