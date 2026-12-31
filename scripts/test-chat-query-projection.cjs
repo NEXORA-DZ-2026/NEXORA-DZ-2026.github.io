@@ -19,4 +19,12 @@ for (const field of ["conv.id", "conv.title", "conv.is_group"]) {
 assert.ok(handler.includes('db.from("nexora_chat_messages_safe").select("id,conversation_id,is_own,sender_label,content,created_at")'), "Latest-message preview must retain the reviewed safe view projection");
 assert.ok(handler.includes("openNexoraConversation(conv.id,label)"), "Conversation row must still open the selected conversation");
 
+
+assert.ok(handler.includes('db.from("conversation_members").select("conversation_id,user_id").in("conversation_id",directIds).neq("user_id",currentUser.id)'), "Direct conversation members must be fetched in one scoped query");
+assert.ok(handler.includes('db.from("profiles").select("id,display_name,avatar_url").in("id",otherIds)'), "Conversation participant profiles must be fetched in one scoped query");
+assert.ok(handler.includes("Promise.all(otherIds.map(async userId=>"), "Owner profile checks must run concurrently");
+assert.ok(handler.includes('db.rpc("nexora_is_delivery_owner_profile",{p_user_id:userId})'), "NEXORA profile identity check must remain");
+assert.ok(handler.includes("ownerById.get(otherId)"), "NEXORA account label must remain applied");
+assert.ok(handler.includes("nexoraGetChatNickname(conv.id)"), "User-defined conversation nicknames must remain applied");
+
 console.log("NEXORA conversation query projection tests passed");
