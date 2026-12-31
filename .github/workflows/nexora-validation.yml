@@ -21,7 +21,7 @@ jobs:
           const assert = require('node:assert/strict');
 
           function validateHtml(file) {
-            assert.ok(fs.existsSync(file), \`Missing required file: \${file}\`);
+            assert.ok(fs.existsSync(file), 'Missing required file: ' + file);
             const html = fs.readFileSync(file, 'utf8');
             const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
             let checked = 0;
@@ -38,7 +38,7 @@ jobs:
                 checked++;
               }
             }
-            console.log(\`\${file}: \${checked} inline script blocks parsed\`);
+            console.log(file + ': ' + checked + ' inline script blocks parsed');
           }
 
           validateHtml('index.html');
