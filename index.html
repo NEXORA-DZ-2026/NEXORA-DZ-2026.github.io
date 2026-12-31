@@ -8815,17 +8815,20 @@ body.dark .nx-delivery .nx-delivery-card .field::placeholder{color:#aeb7c5!impor
    pullIndicator.style.cssText="position:fixed;z-index:8998;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-150%);padding:9px 16px;border-radius:24px;background:linear-gradient(110deg,#1877f2,#7655df);color:#fff;font:700 13px Arial;box-shadow:0 5px 18px #0002;opacity:0;transition:transform .16s ease,opacity .16s ease;pointer-events:none";
    document.body.append(pullIndicator);return pullIndicator;
   }
-  function scrollAtTop(){
+  function scrollAtTop(target){
    const modal=document.querySelector(".modal:not(.hidden),#storyModal:not(.hidden),#postViewerModal:not(.hidden)");
    if(modal)return false;
-   const page=activeSection();
-   const root=page==="home"?document.getElementById("homePage"):page==="profile"?document.getElementById("profilePage"):page==="pages"?document.getElementById("pagesPage"):document.getElementById("otherContent");
-   const scrollable=root?.querySelector?.("*");
-   const candidates=[document.scrollingElement,root,...(root?[...root.querySelectorAll("*")]:[])].filter(Boolean);
-   return candidates.every(node=>node.scrollTop<=1) && window.scrollY<=1;
+   if(window.scrollY>1||(document.scrollingElement?.scrollTop||0)>1)return false;
+   let node=target?.nodeType===1?target:target?.parentElement;
+   while(node&&node!==document.body&&node!==document.documentElement){
+    const style=getComputedStyle(node),overflow=style.overflowY;
+    if((overflow==="auto"||overflow==="scroll")&&node.scrollHeight>node.clientHeight+2&&node.scrollTop>1)return false;
+    node=node.parentElement;
+   }
+   return true;
   }
   document.addEventListener("touchstart",event=>{
-   if(event.touches.length!==1||pullBusy||!scrollAtTop())return;
+   if(event.touches.length!==1||pullBusy||!scrollAtTop(event.target))return;
    const target=event.target;
    if(target?.closest?.("input,textarea,select,[contenteditable='true'],video,audio,.story-viewer,.modal"))return;
    pulling=true;pullStartY=event.touches[0].clientY;pullStartX=event.touches[0].clientX;
