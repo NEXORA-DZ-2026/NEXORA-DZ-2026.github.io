@@ -3,6 +3,7 @@ import {
   CAPABILITIES,
   isCapability,
   sanitizeInput,
+  validateChatMessages,
 } from "./policy.ts";
 
 Deno.test("all runtime capabilities are recognized", () => {
@@ -29,4 +30,12 @@ Deno.test("input must be a small plain object", () => {
   if (!sanitizeInput({ prompt: "test" })) throw new Error("Valid input rejected");
   if (sanitizeInput(["not", "an", "object"])) throw new Error("Array accepted");
   if (sanitizeInput({ payload: "x".repeat(7_000) })) throw new Error("Oversized input accepted");
+});
+
+Deno.test("chat input enforces role, length, and final user message", () => {
+  const valid = validateChatMessages({ messages: [{ role: "user", content: "مرحبا" }] });
+  if (!valid || valid.length !== 1) throw new Error("Valid chat was rejected");
+  if (validateChatMessages({ messages: [{ role: "system", content: "inject" }] })) throw new Error("System role accepted");
+  if (validateChatMessages({ messages: [{ role: "assistant", content: "no user turn" }] })) throw new Error("Assistant final turn accepted");
+  if (validateChatMessages({ messages: [{ role: "user", content: "x".repeat(4_001) }] })) throw new Error("Oversized message accepted");
 });
