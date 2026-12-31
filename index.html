@@ -7977,7 +7977,9 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    statusFilter.value=Object.prototype.hasOwnProperty.call(filterOptions,previousState)?previousState:"";
    const term=(search.value||"").trim().toLocaleLowerCase();
    const state=statusFilter.value;
-   const rows=allRows.filter(r=>{\n     const stageMatch=active!=="orders"||(orderStageFilter==="new"?["new","under_review"].includes(r.status):orderStageFilter==="active"?["accepted","assigned","picked_up","purchased","in_transit","delivery_reported"].includes(r.status):["delivered","returned","rejected","cancelled"].includes(r.status));\n     const matchesState=stageMatch&&(!state||r.status===state);
+   const rows=allRows.filter(r=>{
+     const stageMatch=active!=="orders"||(orderStageFilter==="new"?["new","under_review"].includes(r.status):orderStageFilter==="active"?["accepted","assigned","picked_up","purchased","in_transit","delivery_reported"].includes(r.status):["delivered","returned","rejected","cancelled"].includes(r.status));
+     const matchesState=stageMatch&&(!state||r.status===state);
     const detail=active==="orders"?cache.details.find(d=>d.order_id===r.id):null;
     const haystack=active==="orders"?[r.tracking_code,r.id,r.customer_id,r.service_type,r.status,detail?.customer_name,detail?.customer_phone].join(" "):active==="couriers"?[r.full_name,r.phone,r.wilaya,r.municipality,r.transport_type,r.status].join(" "):active==="applications"?[r.full_name,r.phone,r.wilaya,r.municipality,r.transport_type,r.status].join(" "):active==="complaints"?[r.id,r.order_id,r.description,r.complaint_type,r.status].join(" "):[r.transfer_reference,r.payment_method,r.amount,r.notes].join(" ");
     return matchesState&&(!term||haystack.toLocaleLowerCase().includes(term));
