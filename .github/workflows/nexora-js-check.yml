@@ -180,8 +180,8 @@ jobs:
               "jobs": 'if(p==="jobs"){await renderNexoraJobs',
               "taxi": 'if(p==="taxi"){renderTaxiHome',
               "delivery": 'await renderNexoraDelivery',
-              "marketplace": 'if(p==="marketplace"){await renderNexoraDelivery',
-              "advertising": 'if(p==="ads"){await renderNexoraAds',
+              "marketplace": 'if(p==="marketplace"){const staging=document.createElement("div");await renderNexoraDelivery(staging,"stores",true)',
+              "advertising": 'if(p==="ads"){const staging=document.createElement("div");await renderNexoraAds(staging)',
           }
           features = {
               "stories": "async function loadStories",
