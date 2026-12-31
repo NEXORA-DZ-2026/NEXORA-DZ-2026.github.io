@@ -6,10 +6,12 @@ on:
       - ai/nexora-ai-foundation
     paths:
       - "supabase/functions/nexora-ai-runtime/**"
+      - "scripts/check-nexora-ai-independence.ts"
       - ".github/workflows/nexora-ai-runtime-tests.yml"
   pull_request:
     paths:
       - "supabase/functions/nexora-ai-runtime/**"
+      - "scripts/check-nexora-ai-independence.ts"
       - ".github/workflows/nexora-ai-runtime-tests.yml"
 
 permissions:
@@ -27,3 +29,5 @@ jobs:
           deno-version: v2.x
       - name: Run runtime policy tests
         run: deno test supabase/functions/nexora-ai-runtime/policy_test.ts
+      - name: Guard private gateway against known external AI endpoints
+        run: deno run --allow-read=supabase/functions/nexora-ai-runtime scripts/check-nexora-ai-independence.ts
