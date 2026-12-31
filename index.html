@@ -2759,6 +2759,16 @@ async function renderNotifications(box){
   }catch(err){console.error("NEXORA push setup:",err);alert(err?.message||"تعذر تفعيل الإشعارات.");pushButton.disabled=false;pushButton.textContent="إعادة محاولة تفعيل الإشعارات";}
  };
  pushPanel.append(pushTitle,pushInfo,pushButton,testPushButton);box.append(pushPanel);
+ const notificationActions=document.createElement("div");notificationActions.style.cssText="display:flex;justify-content:flex-end;gap:8px;margin:8px 0 12px";
+ const deleteAll=document.createElement("button");deleteAll.type="button";deleteAll.className="secondary";deleteAll.textContent="حذف جميع الإشعارات";deleteAll.disabled=!data?.length;
+ deleteAll.onclick=async()=>{
+  if(!confirm("هل تريد حذف جميع إشعاراتك نهائياً؟ لا يمكن التراجع عن هذا الإجراء."))return;
+  deleteAll.disabled=true;deleteAll.textContent="جارٍ الحذف...";
+  const {error:deleteError}=await db.from("notifications").delete().eq("user_id",currentUser.id);
+  if(deleteError){alert("تعذر حذف الإشعارات: "+deleteError.message);deleteAll.disabled=false;deleteAll.textContent="حذف جميع الإشعارات";return}
+  data.splice(0,data.length);nexoraRefreshSectionBadges();await renderNotifications(box);
+ };
+ notificationActions.append(deleteAll);box.append(notificationActions);
  if(!data?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد إشعارات بعد.";box.append(empty);return}
  const actorIds=[...new Set(data.map(n=>n.actor_id).filter(Boolean))];
  let profilesById={};
@@ -2782,6 +2792,9 @@ async function renderNotifications(box){
   const date=document.createElement("div");date.className="muted";date.textContent=n.created_at?nexoraFormatDate(n.created_at,{dateStyle:"medium",timeStyle:"short"}):"";
   main.append(heading,message,date);row.append(avatar,main);
   if(!n.is_read){const dot=document.createElement("span");dot.className="notification-unread-dot";dot.setAttribute("aria-label","غير مقروء");row.append(dot)}
+  const deleteOne=document.createElement("button");deleteOne.type="button";deleteOne.className="secondary";deleteOne.textContent="حذف";deleteOne.setAttribute("aria-label","حذف هذا الإشعار");deleteOne.style.cssText="align-self:center;flex:0 0 auto;padding:8px 12px;color:#c62828";
+  deleteOne.onclick=async event=>{event.stopPropagation();if(!confirm("هل تريد حذف هذا الإشعار؟"))return;deleteOne.disabled=true;const {error:deleteError}=await db.from("notifications").delete().eq("id",n.id).eq("user_id",currentUser.id);if(deleteError){alert("تعذر حذف الإشعار: "+deleteError.message);deleteOne.disabled=false;return}row.remove();const index=data.findIndex(item=>item.id===n.id);if(index>=0)data.splice(index,1);nexoraRefreshSectionBadges();if(!data.length)await renderNotifications(box)};
+  row.append(deleteOne);
   const open=async()=>{
    if(!n.is_read){
     const {error:readError}=await db.from("notifications").update({is_read:true}).eq("id",n.id).eq("user_id",currentUser.id);
