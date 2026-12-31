@@ -33,3 +33,19 @@ test('music upload endpoint stores the file and inserts the corresponding librar
 test('music upload endpoint rolls back the uploaded object if the library row fails', () => {
   assert.match(source, /storage\.from\("music-library"\)\.remove\(\[objectPath\]\)/);
 });
+
+const indexPath = path.join(__dirname, '..', '..', 'index.html');
+const indexSource = fs.readFileSync(indexPath, 'utf8');
+
+test('owner music command UI opens the phone picker for Arabic upload commands', () => {
+  assert.match(indexSource, /أوامر المالك لمكتبة الموسيقى/);
+  assert.match(indexSource, /commandRun\.onclick/);
+  assert.match(indexSource, /phoneInput\.click\(\)/);
+});
+
+test('phone audio upload invokes the authenticated Edge Function and waits for verified success', () => {
+  assert.match(indexSource, /functions\.invoke\("nexora-owner-music-upload"/);
+  assert.match(indexSource, /data\.verified!==true/);
+  assert.match(indexSource, /rights_confirmed/);
+  assert.match(indexSource, /لدي الحق في إضافة هذا الملف/);
+});
