@@ -36,12 +36,9 @@ export async function evaluateChatEngine(
   engine: LocalChatEngine,
   cases: ChatEvaluationCase[],
 ): Promise<ChatEvaluationResult[]> {
-  const ready = await engine.isReady().catch(() => false);
-  if (!ready) throw new Error("Evaluation engine is not ready.");
   if (!Array.isArray(cases) || cases.length < 1 || cases.length > 100) {
     throw new Error("Evaluation cases must contain between 1 and 100 entries.");
   }
-  const results: ChatEvaluationResult[] = [];
   const seenIds = new Set<string>();
   const validLocales = new Set(["ar", "ar-dz", "fr", "en", "mixed"]);
   for (const testCase of cases) {
@@ -60,6 +57,12 @@ export async function evaluateChatEngine(
       throw new Error("Invalid evaluation case.");
     }
     seenIds.add(testCase.id);
+  }
+
+  const ready = await engine.isReady().catch(() => false);
+  if (!ready) throw new Error("Evaluation engine is not ready.");
+  const results: ChatEvaluationResult[] = [];
+  for (const testCase of cases) {
     const result = await engine.generate({
       messages: testCase.messages,
       temperature: 0,
