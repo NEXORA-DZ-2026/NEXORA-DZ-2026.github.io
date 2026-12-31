@@ -47,5 +47,5 @@ jobs:
           const sw = fs.readFileSync('sw.js', 'utf8');
           assert.match(sw, /var CACHE_NAME\s*=\s*[\"']nexora-v\d+[\"']/, 'Missing ES5 NEXORA service-worker cache version');
           console.log('NEXORA static validation passed');
-          node scripts/test-performance-release.cjs
           NODE
+          node scripts/test-performance-release.cjs
