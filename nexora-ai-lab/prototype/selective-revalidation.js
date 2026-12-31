@@ -51,6 +51,7 @@ function planSelectiveRevalidation(previousContract, nextContract, artifacts) {
     throw new Error('The next contract version must be greater.');
   }
 
+  indexById(artifacts, 'artifact');
   const changedConstraints = changedIds(previousContract.constraints, nextContract.constraints);
   const changedEvidence = changedIds(previousContract.requiredEvidence, nextContract.requiredEvidence);
   const changedActions = fingerprint(previousContract.allowedActions || []) !== fingerprint(nextContract.allowedActions || []);
