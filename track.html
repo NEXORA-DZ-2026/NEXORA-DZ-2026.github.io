@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#087f5b">
 <title>تتبع طرد | NEXORA</title>
+<script src="./nexora-config.js?v=1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f4;color:#17211d;font-family:Arial,Tahoma,sans-serif;padding:20px}.wrap{max-width:560px;margin:8vh auto}.brand{font-size:25px;font-weight:800;color:#087f5b;margin-bottom:18px}.card{background:#fff;border:1px solid #e3e9e5;border-radius:18px;padding:22px;box-shadow:0 8px 28px #1231}.muted{color:#65736b;font-size:14px;line-height:1.8}label{display:block;margin:16px 0 7px}input{width:100%;padding:13px;border:1px solid #ccd7d0;border-radius:10px;font-size:17px}button{margin-top:12px;width:100%;padding:13px;border:0;border-radius:10px;background:#087f5b;color:#fff;font-weight:700;font-size:16px;cursor:pointer}.result{margin-top:18px;padding:15px;border-radius:12px;background:#f1f7f3;line-height:2}.status{font-size:20px;font-weight:800;color:#087f5b}.error{color:#a52828}.hidden{display:none}.foot{margin-top:16px;text-align:center;font-size:13px;color:#748078}a{color:#087f5b}
@@ -35,8 +36,8 @@
  <div class="foot">جميع خدمات التوصيل والتواصل تتم باسم NEXORA.</div>
 </main>
 <script>
-const SUPABASE_URL="https://axobukkkzamsejlemzhn.supabase.co";
-const SUPABASE_KEY="sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS";
+const SUPABASE_URL=window.NEXORA_CONFIG.supabaseUrl;
+const SUPABASE_KEY=window.NEXORA_CONFIG.supabasePublishableKey;
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const labels={new:"تم تسجيل الطلب",under_review:"الطلب قيد مراجعة السعر",accepted:"تم قبول الطلب",assigned:"الطلب قيد التجهيز",picked_up:"تم استلام الطرد",in_transit:"الطرد في الطريق",delivery_reported:"تم التسليم",delivered:"تم التسليم",customer_refused:"تعذر التسليم",return_requested:"طلب إرجاع",return_in_progress:"الطرد في طريق العودة",returned:"تم إرجاع الطرد",rejected:"تم رفض الطلب",cancelled:"تم إلغاء الطلب"};
 const code=document.getElementById("code"),button=document.getElementById("track"),message=document.getElementById("message"),result=document.getElementById("result");
