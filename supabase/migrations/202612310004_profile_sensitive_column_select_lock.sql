@@ -7,6 +7,7 @@ grant select (
   display_name,
   username,
   avatar_url,
+  cover_url,
   bio,
   created_at,
   hide_friends,
