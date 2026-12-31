@@ -2772,13 +2772,28 @@ async function loadNexoraConversations(){
  if(ce){list.textContent="تعذر تحميل المحادثات: "+ce.message;return}
  const {data:messages}=await db.from("nexora_chat_messages_safe").select("id,conversation_id,is_own,sender_label,content,created_at").in("conversation_id",ids).order("created_at",{ascending:false}).limit(Math.min(ids.length*3,300));
  const latest=new Map();for(const m of messages||[])if(!latest.has(m.conversation_id))latest.set(m.conversation_id,m);
+ const directIds=(convs||[]).filter(conv=>!conv.is_group&&!conv.title).map(conv=>conv.id);
+ const otherMembers=directIds.length?await db.from("conversation_members").select("conversation_id,user_id").in("conversation_id",directIds).neq("user_id",currentUser.id):{data:[]};
+ const otherByConversation=new Map();for(const row of otherMembers.data||[])if(!otherByConversation.has(row.conversation_id))otherByConversation.set(row.conversation_id,row.user_id);
+ const otherIds=[...new Set(otherByConversation.values())];
+ const profilesResult=otherIds.length?await db.from("profiles").select("id,display_name,avatar_url").in("id",otherIds):{data:[]};
+ const profileById=new Map((profilesResult.data||[]).map(profile=>[profile.id,profile]));
+ const ownerChecks=await Promise.all(otherIds.map(async userId=>{
+  const {data}=await db.rpc("nexora_is_delivery_owner_profile",{p_user_id:userId});
+  return [userId,data===true];
+ }));
+ const ownerById=new Map(ownerChecks);
  list.innerHTML="";
  for(const conv of convs||[]){
-  let label=conv.title||(conv.is_group?"مجموعة":"محادثة فردية"),avatarUrl="",otherId=null;const customNickname=nexoraGetChatNickname(conv.id);
+  let label=conv.title||(conv.is_group?"مجموعة":"محادثة فردية"),avatarUrl="",otherId=null;
+  const customNickname=nexoraGetChatNickname(conv.id);
   if(!conv.is_group&&!conv.title){
-   const {data:other}=await db.from("conversation_members").select("user_id").eq("conversation_id",conv.id).neq("user_id",currentUser.id).limit(1);
-   otherId=other?.[0]?.user_id||null;
-   if(otherId){const {data:p}=await db.from("profiles").select("display_name,avatar_url").eq("id",otherId).maybeSingle();label=p?.display_name||label;avatarUrl=p?.avatar_url||"";const {data:isNexora}=await db.rpc("nexora_is_delivery_owner_profile",{p_user_id:otherId});if(isNexora)label="NEXORA"}
+   otherId=otherByConversation.get(conv.id)||null;
+   if(otherId){
+    const profile=profileById.get(otherId);
+    label=profile?.display_name||label;avatarUrl=profile?.avatar_url||"";
+    if(ownerById.get(otherId))label="NEXORA";
+   }
   }
   if(customNickname&&!conv.is_group)label=customNickname;
   const last=latest.get(conv.id);const row=document.createElement("button");row.type="button";row.className="nx-inbox-conversation";row.addEventListener("click",()=>openNexoraConversation(conv.id,label));
@@ -2792,7 +2807,6 @@ async function loadNexoraConversations(){
   info.append(name,preview);row.append(avatar,info,meta);list.append(row);
  }
 }
-const NEXORA_CHAT_DEFAULT_COLORS={bg:"#000000",own:"#2167f5",other:"#353535"};
 function nexoraChatColorKey(){return "nexora-chat-colors-"+String(activeConversationId||"")}
 function nexoraApplyChatColors(colors){const win=el("chatWindow");if(!win)return;const c={...NEXORA_CHAT_DEFAULT_COLORS,...(colors||{})};win.style.setProperty("--nx-chat-panel",c.bg);win.style.setProperty("--nx-chat-own",c.own);win.style.setProperty("--nx-chat-other",c.other);["nxChatBgColor","nxChatOwnColor","nxChatOtherColor"].forEach((id,i)=>{const input=el(id),key=["bg","own","other"][i];if(input&&input.value!==c[key])input.value=c[key]})}
 function nexoraLoadChatColors(){let c=NEXORA_CHAT_DEFAULT_COLORS;try{c={...c,...JSON.parse(localStorage.getItem(nexoraChatColorKey())||"{}")}}catch(e){}nexoraApplyChatColors(c)}
