@@ -85,4 +85,31 @@ const jobsHandler = html.slice(jobsStart, jobsEnd);
 assertProjection(jobsHandler, "Jobs applicant feed");
 assert.match(jobsHandler, /for\(const post of posts\)await renderPost\(post,list\)/, "Jobs applicant posts must retain standard post rendering");
 
+
+const pageCardStart = html.indexOf("function pageCardMarkup(p,n)");
+const pageCardEnd = html.indexOf("\nasync function loadPagesList", pageCardStart);
+assert.ok(pageCardStart >= 0 && pageCardEnd > pageCardStart, "Page card renderer boundaries must exist");
+const pageCard = html.slice(pageCardStart, pageCardEnd);
+for (const field of ["id", "name", "username", "category", "avatar_url", "description"]) {
+  assert.match(pageCard, new RegExp("\\bp\\." + field + "\\b"), "Page card must retain " + field);
+}
+
+const pagesListStart = html.indexOf("async function loadPagesList(term=\"\")");
+const pagesListEnd = html.indexOf("\nasync function openPublicPage", pagesListStart);
+assert.ok(pagesListStart >= 0 && pagesListEnd > pagesListStart, "Page list loader boundaries must exist");
+const pagesList = html.slice(pagesListStart, pagesListEnd);
+const pageListQueries = [...pagesList.matchAll(/db\.from\("nexora_pages"\)\.select\("([^"]+)"\)/g)];
+assert.equal(pageListQueries.length, 2, "Public and own page lists must each use a reviewed projection");
+for (const query of pageListQueries) assert.deepEqual(query[1].split(","), ["id","name","username","category","avatar_url","description","created_at"], "Page list projection must match card fields");
+assert.match(pagesList, /pageCardMarkup\(p,c\.error\?0:c\.count\|\|0\)/, "Page list must preserve follower count display");
+
+const pageDetailStart = html.indexOf("async function openPublicPage(id)");
+const pageDetailEnd = html.indexOf("\nfunction initPagesHome", pageDetailStart);
+assert.ok(pageDetailStart >= 0 && pageDetailEnd > pageDetailStart, "Page detail loader boundaries must exist");
+const pageDetail = html.slice(pageDetailStart, pageDetailEnd);
+assert.match(pageDetail, /db\.from\("nexora_pages"\)\.select\("id,owner_id,name,username,category,avatar_url,cover_url,description,is_public,linked_profile_id"\)/, "Page detail must use reviewed fields");
+for (const field of ["owner_id","name","username","category","avatar_url","cover_url","description","is_public","linked_profile_id"]) {
+  assert.match(pageDetail, new RegExp("\\bp\\." + field + "\\b"), "Page detail must retain " + field);
+}
+
 console.log("NEXORA feed query projection tests passed");
