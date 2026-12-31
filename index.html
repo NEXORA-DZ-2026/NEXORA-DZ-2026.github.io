@@ -7675,7 +7675,8 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   {id:"news",icon:"🌐",name:"موجز NEXORA",desc:"مصادر المحتوى وتحديث الأخبار",links:[]},
   {id:"settings",icon:"⚙️",name:"إعدادات المنصة",desc:"الإعدادات العامة المتاحة",links:[["فتح الإعدادات","settings"]]},
   {id:"finance",icon:"💳",name:"المالية والتقارير",desc:"الإيرادات والمصاريف والتسويات",links:[]},
-  {id:"security",icon:"🛡️",name:"الأمان وسجل الإدارة",desc:"الصلاحيات ومراجعة سجل العمليات",links:[]}
+  {id:"security",icon:"🛡️",name:"الأمان وسجل الإدارة",desc:"الصلاحيات ومراجعة سجل العمليات",links:[]},
+  {id:"competitions",icon:"🏆",name:"المسابقات والفرص",desc:"البحث عن المسابقات والجوائز وفرص المشاركة ومراجعة شروطها",links:[]}
  ];;
  function owner(){return typeof nexoraIsOwner==="function"&&nexoraIsOwner()}
  function el(id){return document.getElementById(id)}
@@ -7688,6 +7689,21 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   folders.forEach(f=>{const b=document.createElement("button");b.type="button";b.className="nx-owner-folder";const a=document.createElement("span");a.className="art";a.textContent=f.icon;const n=document.createElement("strong");n.textContent=f.name;const d=document.createElement("small");d.textContent=f.desc;b.append(a,n,d);b.onclick=()=>openFolder(f);grid.append(b);if(f.id==="incoming"){const badge=document.createElement("span");badge.style.cssText="display:inline-flex;align-self:flex-start;margin-top:4px;padding:4px 9px;border-radius:99px;background:#176fd1;color:#fff;font-size:11px;font-weight:800";badge.textContent="جارٍ تحديث عدد الطلبات";b.append(badge);db.from("nexora_delivery_orders").select("id",{count:"exact",head:true}).then(r=>{if(!badge.isConnected)return;badge.textContent=r.error?"تعذر تحميل العدد":"إجمالي الطلبات: "+Number(r.count||0).toLocaleString("ar-DZ")})}});
  }
 
+ function renderOwnerCompetitions(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🏆 المسابقات والفرص</h3><p class="nx-owner-note">ابحث عن مسابقات وجوائز وفرص متاحة. افتح النتائج وتحقق من الجهة المنظمة والشروط والموعد النهائي قبل أي مشاركة.</p><div class="nx-owner-inner"><label for="nxCompetitionQuery">ماذا تريد أن يبحث عنه NEXORA؟</label><input id="nxCompetitionQuery" class="field" maxlength="180" placeholder="مثال: مسابقات مجانية في الجزائر بجوائز مالية"><label for="nxCompetitionScope">نطاق البحث</label><select id="nxCompetitionScope" class="field"><option value="الجزائر">الجزائر</option><option value="العالم">العالم</option><option value="الجزائر والعالم">الجزائر والعالم</option></select><label for="nxCompetitionKind">نوع الفرصة</label><select id="nxCompetitionKind" class="field"><option value="كل المسابقات والجوائز">كل المسابقات والجوائز</option><option value="مسابقات مجانية">مسابقات مجانية</option><option value="مسابقات تقنية وابتكار">مسابقات تقنية وابتكار</option><option value="مسابقات مشاريع وريادة أعمال">مسابقات مشاريع وريادة أعمال</option><option value="مسابقات ثقافية وإبداعية">مسابقات ثقافية وإبداعية</option><option value="منح وفرص">منح وفرص</option></select><button type="button" class="primary" id="nxCompetitionSearch">🔎 ابحث عن مسابقات</button><p class="nx-owner-note" id="nxCompetitionHint">سيُفتح البحث في الويب. هذه النسخة لا تراقب المواقع تلقائياً ولا ترسل التسجيلات نيابةً عنك بعد.</p></div><div class="nx-owner-inner" style="margin-top:12px"><h4>🛡️ قبل التسجيل</h4><p class="nx-owner-note">تحقق من الموقع الرسمي، شروط الأهلية، تاريخ الإغلاق، الرسوم، والبيانات المطلوبة. لا تُرسل بيانات شخصية أو تدفع رسوماً إلا بعد مراجعتك وموافقتك.</p></div>';
+  const query=el("nxCompetitionQuery"),scope=el("nxCompetitionScope"),kind=el("nxCompetitionKind"),button=el("nxCompetitionSearch"),hint=el("nxCompetitionHint");
+  button.onclick=()=>{
+   if(!owner()){alert("هذا القسم مخصص لمالك التطبيق فقط.");return}
+   const term=(query.value||"").trim();
+   if(!term){query.focus();hint.textContent="اكتب نوع المسابقة أو المجال الذي تبحث عنه أولاً.";return}
+   const q=[term,kind.value,scope.value,"موعد التسجيل والشروط والموقع الرسمي"].join(" ");
+   const url="https://www.google.com/search?q="+encodeURIComponent(q);
+   const opened=window.open(url,"_blank","noopener,noreferrer");
+   if(!opened){hint.textContent="منع المتصفح فتح نافذة جديدة. اسمح بفتح الروابط ثم أعد المحاولة."}
+   else hint.textContent="تم فتح نتائج البحث. راجع المصادر الرسمية، ويمكنك إرسال رابط المسابقة إلى NEXORA AI لتحليل شروطها ومساعدتك في تجهيز التسجيل.";
+  };
+ }
  function renderOwnerTeam(panel){
   if(!owner())return;
   panel.innerHTML='<h3>🧑‍💼 فريق العمل</h3><p class="nx-owner-note">إدارة موحدة للفريق. اختر الموظفين أو المندوبين؛ تبقى صلاحيات كل فئة منفصلة.</p><div id="nxOwnerTeamChoices" class="nx-owner-grid"></div>';
@@ -8536,6 +8552,7 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   if(f.id==="members"){renderOwnerMembers(panel);return}
   if(f.id==="staff"){renderOwnerStaff(panel);return}
   if(f.id==="team"){renderOwnerTeam(panel);return}
+  if(f.id==="competitions"){renderOwnerCompetitions(panel);return}
   if(f.id==="finance"){renderOwnerFinance(panel);return}
   if(f.id==="security"){renderOwnerSecurity(panel);return}
   if(f.id==="delivery"){renderNexoraDelivery(panel,"admin");return}
