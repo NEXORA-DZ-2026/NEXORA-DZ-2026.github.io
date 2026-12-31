@@ -4911,6 +4911,16 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
   el("nxPurchaseContinue").onclick=()=>{
    if(!selectedProducts.size){el("nxPurchaseFolderStatus").textContent="اختر منتجاً واحداً على الأقل ثم احفظ اختياراتك.";return;}
    updateProductSummary();setPurchaseSelectionStage(false);
+   const catalog=el("nxPurchaseCatalogSection");if(catalog){catalog.classList.add("hidden");catalog.style.setProperty("display","none","important");}
+   const folderPage=el("nxPurchaseFolderPage");folderPage?.classList.add("hidden");
+   const folderGrid=el("nxPurchaseFolderGrid");folderGrid?.classList.add("hidden");
+   const senderHeading=el("nxSenderHeading");senderHeading?.classList.remove("hidden");
+   const senderGrid=senderHeading?.nextElementSibling;senderGrid?.classList.remove("hidden");senderGrid?.style.removeProperty("display");
+   purchaseFormFields.forEach(id=>{const field=el(id);field?.parentElement?.classList.remove("hidden");field?.parentElement?.style.removeProperty("display");});
+   el("nxSenderExtraFields")?.classList.remove("hidden");
+   el("nxPaymentCard")?.classList.remove("hidden");
+   const submit=el("nxDeliveryOrderForm")?.querySelector('button[type="submit"]');if(submit){submit.hidden=false;submit.removeAttribute("hidden");submit.textContent="إرسال طلب اقضيلي";submit.scrollIntoView({behavior:"smooth",block:"center"});}
+   const save=el("nxPurchaseContinue");if(save){save.hidden=true;save.setAttribute("hidden","");}
    el("nxPurchaseFolderStatus").textContent="تم حفظ المنتجات. أكمل بياناتك ثم اضغط إرسال طلب اقضيلي.";
   };
   const updatePayerPayment=()=>{const purchase=el("nxService").value==="purchase";const senderPays=!purchase&&el("nxDeliveryFeePayer").value==="sender";const cashOption=el("nxPaymentMethod").querySelector('option[value="cash_on_delivery"]');if(senderPays){el("nxPaymentMethod").value="baridimob";if(cashOption){cashOption.disabled=true;cashOption.hidden=true;}}else{if(cashOption){cashOption.disabled=false;cashOption.hidden=false;}}el("nxPaymentMethod").disabled=false;};
