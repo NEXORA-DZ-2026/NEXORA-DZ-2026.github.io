@@ -56,7 +56,7 @@ Deno.serve(async (req: Request) => {
   const mime = typeof body.image_mime_type === "string" ? body.image_mime_type : "image/png";
   const allowedMimes = ["image/png", "image/jpeg", "image/webp"];
   if (imageBase64 && !allowedMimes.includes(mime)) return Response.json({ error: "unsupported_image_type" }, { status: 415, headers: cors });
-  if (imageBase64.length > 12_000_000) return Response.json({ error: "image_too_large" }, { status: 413, headers: cors });
+  if (imageBase64.length > 6_000_000) return Response.json({ error: "image_too_large" }, { status: 413, headers: cors });
 
   let reserved = false;
   try {
@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
     }
     if (!upstream.ok) {
       if (reserved) await quotaCall("nexora_finish_ai_image", { p_user_id: user.id, p_success: false }).catch(() => null);
-      const status = upstream.status === 429 ? 429 : 502;
+      const status = 502;
       return Response.json({ error: "image_provider_error" }, { status, headers: cors });
     }
     const result = await upstream.json().catch(() => null);
