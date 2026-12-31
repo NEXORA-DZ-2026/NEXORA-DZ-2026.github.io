@@ -7702,6 +7702,28 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   const n=document.createElement("strong");n.textContent="المسابقات والفرص";
   const d=document.createElement("small");d.textContent="البحث عن المسابقات والجوائز وفرص المشاركة";
   b.append(a,n,d);b.onclick=()=>renderOwnerCompetitions(panel);grid.append(b);
+  const creative=document.createElement("button");creative.type="button";creative.className="nx-owner-folder";
+  const ca=document.createElement("span");ca.className="art";ca.textContent="🎼";
+  const cn=document.createElement("strong");cn.textContent="استوديو الإبداع الخاص بالمالك";
+  const cd=document.createElement("small");cd.textContent="تأليف أغاني أصلية وكتابة قصص وسيناريوهات حسب طلبك";
+  creative.append(ca,cn,cd);creative.onclick=()=>renderOwnerCreativeStudio(panel);grid.append(creative);
+ }
+ function renderOwnerCreativeStudio(panel){
+  if(!owner())return;
+  panel.innerHTML='<h3>🎼 استوديو الإبداع — خاص بالمالك</h3><p class="nx-owner-note">أنشئ أفكاراً وأعمالاً أصلية لـ NEXORA أو لاستخدامك الخاص. هذه الصفحة لا تظهر للحسابات العادية.</p><div class="nx-owner-inner"><div class="nx-owner-note">اختر نوع العمل</div><div class="nx-owner-grid"><button type="button" class="nx-owner-folder" id="nxCreativeSong"><span class="art">🎵</span><strong>تأليف أغنية</strong><small>كلمات جديدة، فكرة لحن، نوع موسيقي وصوت مقترح</small></button><button type="button" class="nx-owner-folder" id="nxCreativeStory"><span class="art">📖</span><strong>كتابة قصة</strong><small>قصة أصلية أو سيناريو أو حوار أو سلسلة حلقات</small></button></div><div id="nxCreativeForm" style="margin-top:14px"></div></div><p class="nx-owner-note" style="margin-top:10px">تنبيه: واجهة إعداد الطلب جاهزة، لكن إنشاء ملف صوتي مغنّى أو موسيقى نهائية أو إنتاج قصة مصوّرة لم يُربط بمحرك توليد بعد. لا يتم الادعاء بأن العمل فريد عالمياً أو أن لا أحد استخدم فكرة مشابهة؛ سننشئ محتوى جديداً ونفحص التشابه قدر الإمكان.</p>';
+  const form=el("nxCreativeForm");
+  function show(kind){
+   if(!owner())return;
+   const song=kind==="song";
+   form.innerHTML=song
+    ? '<h4>🎵 إعداد أغنيتك</h4><label>موضوع الأغنية أو قصتها</label><textarea id="nxCreativeIdea" class="field" maxlength="1200" placeholder="مثلاً: أغنية حب ووفاء باللهجة الجزائرية..."></textarea><label>اللهجة واللغة</label><select id="nxCreativeLang" class="field"><option>الدارجة الجزائرية</option><option>العربية الفصحى</option><option>الفرنسية</option><option>الإنجليزية</option><option>مزيج لغات</option></select><label>الطابع الموسيقي</label><select id="nxCreativeStyle" class="field"><option>راي عصري</option><option>شعبي جزائري</option><option>بوب</option><option>رومانسي هادئ</option><option>حزين</option><option>حماسي</option><option>اختيار حر حسب الوصف</option></select><label>نوع الصوت</label><select id="nxCreativeVoice" class="field"><option>صوت رجالي افتراضي</option><option>صوت نسائي افتراضي</option><option>بدون غناء — موسيقى فقط</option></select><label>تفاصيل إضافية</label><textarea id="nxCreativeMore" class="field" maxlength="800" placeholder="الإيقاع، الآلات، المدة، أسماء أو إهداء..."></textarea>'
+    : '<h4>📖 إعداد قصتك</h4><label>فكرة القصة</label><textarea id="nxCreativeIdea" class="field" maxlength="1600" placeholder="اكتب الفكرة أو اترك وصفاً قصيراً ليبتكر NEXORA القصة..."></textarea><label>نوع القصة</label><select id="nxCreativeStyle" class="field"><option>قصة اجتماعية</option><option>مغامرة</option><option>خيال علمي</option><option>غموض وتشويق</option><option>رومانسية</option><option>كوميديا</option><option>قصة أطفال</option><option>سيناريو فيلم</option><option>مسلسل وحلقات</option></select><label>اللغة</label><select id="nxCreativeLang" class="field"><option>العربية</option><option>الدارجة الجزائرية</option><option>الفرنسية</option><option>الإنجليزية</option></select><label>الطول أو عدد الحلقات</label><input id="nxCreativeMore" class="field" maxlength="120" placeholder="مثلاً: قصة قصيرة أو 6 حلقات">';
+   const submit=document.createElement("button");submit.type="button";submit.className="primary";submit.textContent="حفظ مواصفات العمل";
+   const status=document.createElement("p");status.className="nx-owner-note";status.setAttribute("aria-live","polite");
+   submit.onclick=()=>{if(!owner()){status.textContent="هذه الميزة مخصصة للمالك فقط.";return}const idea=el("nxCreativeIdea").value.trim();if(!idea){status.textContent="اكتب فكرة العمل أولاً.";return}const spec={type:kind,idea,language:el("nxCreativeLang").value,style:el("nxCreativeStyle").value,voice:song?el("nxCreativeVoice").value:null,details:el("nxCreativeMore").value.trim()};status.textContent="تم تجهيز مواصفات العمل داخل هذه الصفحة فقط. لم يتم إنشاء أغنية صوتية أو قصة نهائية بعد؛ يلزم ربط محرك التوليد واختباره.";console.info("NEXORA owner creative brief prepared",spec)};
+   form.append(submit,status);
+  }
+  el("nxCreativeSong").onclick=()=>show("song");el("nxCreativeStory").onclick=()=>show("story");
  }
  function renderOwnerCompetitions(panel){
   if(!owner())return;
