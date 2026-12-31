@@ -80,3 +80,8 @@ export function resolvePrivateChatEndpoint(rawUrl: string): URL | null {
     return null;
   }
 }
+
+/** Normal AI access requires a verified account; the trusted owner is exempt. */
+export function authorizeVerifiedAccess(isVerified: boolean, isOwner: boolean): boolean {
+  return isVerified || isOwner;
+}
