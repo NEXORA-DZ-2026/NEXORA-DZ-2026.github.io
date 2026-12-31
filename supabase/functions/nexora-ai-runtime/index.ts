@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { authorizeCapability, isCapability, readBoundedText, resolvePrivateChatEndpoint, sanitizeInput, validateChatMessages } from "./policy.ts";
+import { authorizeCapability, authorizeVerifiedAccess, isCapability, readBoundedText, resolvePrivateChatEndpoint, sanitizeInput, validateChatMessages } from "./policy.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -30,14 +30,14 @@ function json(body: Record<string, unknown>, status = 200) {
   return Response.json(body, { status, headers: cors });
 }
 
-async function getAuthenticatedUser(auth: string): Promise<{ id: string } | null> {
+async function getAuthenticatedUser(auth: string): Promise<{ id: string; verified: boolean } | null> {
   const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth },
     signal: AbortSignal.timeout(8_000),
   });
   if (!response.ok) return null;
   const user = await response.json().catch(() => null);
-  return typeof user?.id === "string" ? { id: user.id } : null;
+  return typeof user?.id === "string" ? { id: user.id, verified: user.app_metadata?.nexora_verified === true } : null;
 }
 
 async function isConfiguredOwner(userId: string): Promise<boolean> {
@@ -157,14 +157,21 @@ Deno.serve(async (req: Request) => {
   if (!input) return json({ error: "invalid_or_oversized_input" }, 400);
   if (!SUPABASE_SERVICE_ROLE_KEY) return json({ error: "server_configuration_unavailable" }, 503);
 
-  if (body.capability === "video.generate") {
-    let owner = false;
+  // Resolve owner status when needed. Unverified accounts are denied unless the
+  // trusted server-side owner record confirms that this is the platform owner.
+  let owner = false;
+  if (!user.verified || body.capability === "video.generate") {
     try {
       owner = await isConfiguredOwner(user.id);
     } catch {
       return json({ error: "owner_verification_unavailable" }, 503);
     }
-    if (!authorizeCapability(body.capability, owner)) return json({ error: "owner_only_capability" }, 403);
+  }
+  if (!authorizeVerifiedAccess(user.verified, owner)) {
+    return json({ error: "account_verification_required" }, 403);
+  }
+  if (!authorizeCapability(body.capability, owner)) {
+    return json({ error: "owner_only_capability" }, 403);
   }
 
   let model;
