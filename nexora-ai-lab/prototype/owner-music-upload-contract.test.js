@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const sourcePath = path.join(__dirname, '..', '..', '..', 'supabase', 'functions', 'nexora-owner-music-upload', 'index.ts');
+const sourcePath = path.join(__dirname, '..', '..', 'supabase', 'functions', 'nexora-owner-music-upload', 'index.ts');
 const source = fs.readFileSync(sourcePath, 'utf8');
 
 test('music upload endpoint authenticates the bearer session with Supabase Auth', () => {
