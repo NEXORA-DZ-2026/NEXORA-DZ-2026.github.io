@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { authorizeCapability, isCapability, readBoundedText, sanitizeInput, validateChatMessages } from "./policy.ts";
+import { authorizeCapability, isCapability, readBoundedText, resolvePrivateChatEndpoint, sanitizeInput, validateChatMessages } from "./policy.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -95,18 +95,8 @@ async function reserveChatQuota(userId: string) {
   return row as { allowed: boolean; minute_count: number; day_count: number };
 }
 
-function privateChatEndpoint(): URL | null {
-  try {
-    const base = new URL(PRIVATE_RUNTIME_URL);
-    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash) return null;
-    return new URL("/v1/chat/completions", base);
-  } catch {
-    return null;
-  }
-}
-
 async function runPrivateChat(model: { model_key: string; model_version: string }, messages: Array<{role: string; content: string}>) {
-  const endpoint = privateChatEndpoint();
+  const endpoint = resolvePrivateChatEndpoint(PRIVATE_RUNTIME_URL);
   if (!endpoint || !PRIVATE_RUNTIME_TOKEN) throw new Error("PRIVATE_RUNTIME_NOT_CONFIGURED");
   const response = await fetch(endpoint, {
     method: "POST",
@@ -190,7 +180,7 @@ Deno.serve(async (req: Request) => {
   }
   const messages = validateChatMessages(input);
   if (!messages) return json({ error: "invalid_chat_messages" }, 400);
-  if (!privateChatEndpoint() || !PRIVATE_RUNTIME_TOKEN) return json({ error: "private_nexora_runtime_not_configured" }, 503);
+  if (!resolvePrivateChatEndpoint(PRIVATE_RUNTIME_URL) || !PRIVATE_RUNTIME_TOKEN) return json({ error: "private_nexora_runtime_not_configured" }, 503);
 
   let quota;
   try {
