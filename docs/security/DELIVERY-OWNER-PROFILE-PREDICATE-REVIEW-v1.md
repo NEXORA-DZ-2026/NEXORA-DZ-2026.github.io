@@ -56,3 +56,8 @@ This helper may be referenced by application authorization checks, profile rende
 - Two-account positive/negative API behavior remains untested. Candidate must remain branch-only until isolated two-account tests and app compatibility checks pass.
 
 - Executed existing `supabase/tests/nexora_security_definer_negative_auth_smoke.sql` inside a transaction followed by rollback. The five synthetic non-owner calls (geo settings, courier assignment, courier approval, courier activation, and BaridiMob verification) all rejected without an exception escaping the test block. This is a claim-context SQL smoke test, not a full PostgREST two-account test.
+
+- Expanded `supabase/tests/nexora_owner_profile_predicate_verification.sql` into a behavioral test using existing identities and synthetic conversation rows: arbitrary UUID probe => false; direct one-to-one conversation with the owner => true; group-only target => false.
+- Executed the exact updated test against production inside its own transaction. It completed without exception and rolled back all synthetic rows and the candidate function replacement.
+- Post-test read-only check confirmed the candidate function did not persist, no synthetic test conversations remained, anon EXECUTE remained false, and authenticated EXECUTE remained true.
+- This is stronger than a structural-only check, but it remains a SQL claim-context test, not a full PostgREST/API test with separately authenticated browser sessions.
