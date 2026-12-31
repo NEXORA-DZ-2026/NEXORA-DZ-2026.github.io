@@ -7720,8 +7720,8 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   const platformOptions=["YouTube","TikTok","Instagram","Facebook","Spotify","X","LinkedIn","NEXORA","منصات أخرى"];
   let projects=[];
   const show=(mode)=>{tabs.innerHTML="";[
-   ["projects","📁 مشاريعي"],["new","✨ مشروع جديد"],["income","💰 الدخل والأرباح"]
-  ].forEach(([id,label])=>tabs.append(button(label,()=>mode==="projects"&&id==="projects"?loadProjects():id==="new"?newProject():id==="income"?incomePage():loadProjects(),"nx-owner-folder")))};
+   ["projects","📁 مشاريعي"],["new","✨ مشروع جديد"],["analytics","📊 متابعة الانتشار"],["income","💰 الدخل والأرباح"]
+  ].forEach(([id,label])=>tabs.append(button(label,()=>mode==="projects"&&id==="projects"?loadProjects():id==="new"?newProject():id==="income"?incomePage():id==="analytics"?analyticsPage():loadProjects(),"nx-owner-folder")))};
   const loadProjects=async()=>{
    if(!owner())return;
    workspace.textContent="جارٍ تحميل المشاريع...";
@@ -7796,6 +7796,63 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
      history.append(c);
     });
    },"nx-owner-folder"),history);
+  };
+  const analyticsPage=async()=>{
+   if(!owner())return;
+   workspace.innerHTML="";workspace.append(make("h4","","متابعة المحتوى وانتشاره عبر المنصات"));
+   workspace.append(make("p","nx-owner-note","أضف رابط المحتوى المنشور مرة واحدة، ثم اربطه بحسابك بعد توفر الربط الرسمي. حالياً يمكنك تسجيل الإحصاءات يدوياً؛ لا توجد مزامنة تلقائية مع المنصات بعد."));
+   const type=field("المنصة","select");platformOptions.forEach(v=>type.input.add(new Option(v,v.toLowerCase())));
+   const title=field("عنوان الفيديو أو المنشور","text","","اسم العمل");
+   const url=field("رابط المحتوى المنشور","url","","https://...");
+   const project=field("مشروع NEXORA المرتبط (اختياري)","select");
+   project.input.add(new Option("بدون ربط مشروع",""));
+   projects.forEach(p=>project.input.add(new Option(p.title,p.id)));
+   const msg=statusLine();
+   workspace.append(type.wrap,title.wrap,url.wrap,project.wrap,button("إضافة محتوى للمتابعة",async()=>{
+    if(!owner())return;
+    if(!title.input.value.trim()){msg.textContent="أدخل عنوان المحتوى.";return}
+    const {data,error}=await db.from("nexora_owner_published_content").insert({owner_id:currentUser.id,platform:type.input.value,title:title.input.value.trim(),content_url:url.input.value.trim(),project_id:project.input.value||null,tracking_status:"manual"}).select("*").single();
+    if(error){msg.textContent="تعذرت إضافة المحتوى: "+error.message;return}
+    msg.textContent="تمت إضافة المحتوى إلى قائمة المتابعة.";await listContent();
+   }),msg);
+   const list=make("div","");workspace.append(list);
+   const metricForm=(c)=>{
+    const wrap=make("div","nx-owner-inner");wrap.append(make("strong","","تسجيل آخر إحصاءات: "+c.title));
+    const names=[["views","المشاهدات"],["reach","الوصول"],["impressions","مرات الظهور"],["likes","الإعجابات"],["comments","التعليقات"],["shares","المشاركات"],["saves","الحفظ"],["watch_time_seconds","وقت المشاهدة بالثواني"],["followers_gained","متابعون جدد"],["estimated_revenue","الأرباح التقديرية"]];
+    const inputs={};names.forEach(([k,l])=>{const f=field(l,"number","");f.input.min="0";f.input.step="1";wrap.append(f.wrap);inputs[k]=f.input});
+    const currency=field("عملة الأرباح","select");["USD","DZD","EUR","GBP"].forEach(v=>currency.input.add(new Option(v,v)));wrap.append(currency.wrap);
+    const source=field("مصدر الأرقام","select");[["manual","إدخال يدوي"],["imported","مستوردة من تقرير"],["official_api","واجهة رسمية موثقة"]].forEach(([v,l])=>source.input.add(new Option(l,v)));wrap.append(source.wrap);
+    const level=field("تقييم مستوى الأداء","select");["غير مقيم","بداية","ينمو","جيد","قوي","ممتاز"].forEach(v=>level.input.add(new Option(v,v)));wrap.append(level.wrap);
+    const recommendation=field("ملاحظات وتحسينات مقترحة","textarea","");wrap.append(recommendation.wrap);
+    wrap.append(button("حفظ لقطة الإحصاءات",async()=>{
+     if(!owner())return;
+     const payload={owner_id:currentUser.id,content_id:c.id,metric_source:source.input.value,performance_level:level.input.value,recommendations:recommendation.input.value?[recommendation.input.value]:[],revenue_currency:currency.input.value};
+     names.forEach(([k])=>{if(inputs[k].value!=="")payload[k]=Number(inputs[k].value)});
+     const {error}=await db.from("nexora_owner_content_metrics").insert(payload);
+     if(error){msg.textContent="تعذر حفظ الإحصاءات: "+error.message;return}
+     msg.textContent="تم حفظ لقطة الإحصاءات.";await listContent();
+    }));
+    return wrap;
+   };
+   async function listContent(){
+    const {data,error}=await db.from("nexora_owner_published_content").select("*").eq("owner_id",currentUser.id).order("created_at",{ascending:false}).limit(100);
+    list.innerHTML="";if(error){list.textContent="تعذر تحميل قائمة المحتوى: "+error.message;return}
+    (data||[]).forEach(c=>{
+     const card=make("article","card");card.append(make("strong","",c.title),make("p","nx-owner-note",c.platform+" · "+c.tracking_status));
+     if(c.content_url){const a=make("a","","فتح المحتوى المنشور");a.href=c.content_url;a.target="_blank";a.rel="noopener noreferrer";card.append(a)}
+     card.append(button("إضافة إحصاءات جديدة",()=>card.append(metricForm(c)),"nx-owner-folder"));
+     const history=make("div","");card.append(history);
+     db.from("nexora_owner_content_metrics").select("*").eq("content_id",c.id).eq("owner_id",currentUser.id).order("captured_at",{ascending:false}).limit(20).then(({data:rows,error:e})=>{
+      if(e){history.textContent="تعذر تحميل سجل الأداء.";return}
+      (rows||[]).forEach(m=>history.append(make("p","nx-owner-note",new Date(m.captured_at).toLocaleString("ar-DZ")+" · مشاهدات: "+(m.views??"—")+" · إعجابات: "+(m.likes??"—")+" · تعليقات: "+(m.comments??"—")+" · مشاركات: "+(m.shares??"—")+" · أرباح: "+(m.estimated_revenue??"—")+" "+m.revenue_currency+" · التقييم: "+m.performance_level)));
+      if(!rows?.length)history.textContent="لم تسجل إحصاءات لهذا المحتوى بعد.";
+     });
+     list.append(card);
+    });
+    if(!data?.length)list.append(make("p","nx-owner-note","لم تضف أي محتوى للمتابعة بعد."));
+   }
+   await listContent();
+   workspace.append(make("p","nx-owner-note","المؤشرات التي يمكن توفيرها تختلف حسب المنصة ونوع الحساب وصلاحيات API. الأرقام الرسمية فقط تُوسم بأنها من واجهة رسمية؛ أما المدخلات اليدوية أو المستوردة فلا تُعرض كأنها مباشرة أو مؤكدة."));
   };
   const incomePage=async()=>{
    if(!owner())return;
