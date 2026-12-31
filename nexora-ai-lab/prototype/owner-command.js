@@ -49,6 +49,11 @@ function resolveModule(query) {
 
 function planOwnerQuery(query) {
   if (typeof query !== 'string' || !query.trim()) throw new TypeError('query_required');
+  const musicPlan = require('./music-library').planMusicLibraryCommand(query);
+  if (musicPlan.supported) return Object.freeze({
+    supported: true, module: 'music_library', operation: 'upload',
+    readOnly: false, ownerOnly: true, destination: 'music-library',
+  });
   const moduleKey = resolveModule(query);
   if (!moduleKey) return Object.freeze({ supported: false, reason: 'module_not_recognized', readOnly: true });
   const q = normalizeArabic(query);
@@ -75,13 +80,18 @@ function sanitizeRecord(record, allowedFields) {
   return out;
 }
 
-async function executeOwnerQuery({ actor, query, readModule, limit = 100 } = {}) {
+async function executeOwnerQuery({ actor, query, readModule, limit = 100, musicSource, addToLibrary } = {}) {
   if (!actor || actor.role !== 'owner' || actor.authenticated !== true) {
     return Object.freeze({ ok: false, error: 'owner_only', readOnly: true });
   }
-  if (typeof readModule !== 'function') throw new TypeError('readModule_adapter_required');
   const plan = planOwnerQuery(query);
   if (!plan.supported) return Object.freeze({ ok: false, error: plan.reason, readOnly: true });
+  if (plan.module === 'music_library') {
+    return require('./music-library').executeMusicLibraryCommand({
+      actor, query, source: musicSource, addToLibrary,
+    });
+  }
+  if (typeof readModule !== 'function') throw new TypeError('readModule_adapter_required');
   const safeLimit = Math.max(1, Math.min(Number.isInteger(limit) ? limit : 100, 500));
   // Adapter contract: read-only fetch of the selected module; no SQL or table name comes from the user.
   const response = await readModule({ module: plan.module, limit: safeLimit, readOnly: true });
