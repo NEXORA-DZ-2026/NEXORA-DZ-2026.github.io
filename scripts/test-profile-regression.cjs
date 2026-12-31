@@ -8,10 +8,11 @@ assert.ok(loadStart >= 0 && loadEnd > loadStart, "Profile loader must remain ide
 const load = html.slice(loadStart, loadEnd);
 assert.ok(load.includes('db.from("profiles").select("id,display_name,username,bio,avatar_url,country,chat_avatar_shape,profile_work_type,profile_gender,profile_birth_date,profile_marital_status,hide_friends,hide_followers,friend_requests_enabled,message_privacy,account_visibility,account_mode").eq("id",currentUser.id).maybeSingle()'),
   "Profile load must use the reviewed explicit column projection scoped to the authenticated user's own profile");
-for (const field of ["display_name", "username", "bio", "avatar_url", "country", "chat_avatar_shape", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility", "account_mode"]) {
+for (const field of ["display_name", "username", "bio", "avatar_url", "country", "chat_avatar_shape", "profile_work_type", "profile_gender", "profile_birth_date", "profile_marital_status", "hide_friends", "hide_followers", "friend_requests_enabled", "message_privacy", "account_visibility"]) {
   assert.ok(load.includes("currentProfile." + field) || load.includes("currentProfile?." + field), "Profile loader must hydrate " + field);
 }
 assert.match(load, /currentUser\.id/, "Profile loader must use current user identity");
+assert.ok(load.includes("nexoraSyncAccountMode()"), "Profile loader must apply account mode after hydrating currentProfile");
 
 const saveStart = html.indexOf('el("saveProfileBtn").onclick=');
 const saveEnd = html.indexOf('function loadProfileVisibilitySettings()', saveStart);
