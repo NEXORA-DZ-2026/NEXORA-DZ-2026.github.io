@@ -49,6 +49,8 @@ jobs:
           deno-version: v2.x
       - name: Run gateway policy tests
         run: deno test supabase/functions/nexora-ai-runtime/policy_test.ts
+      - name: Run legacy chat compatibility adapter tests
+        run: deno test supabase/functions/nexora-ai-runtime/compat_test.ts
       - name: Run private chat worker tests
         run: deno test services/nexora-chat-worker/worker_test.ts
       - name: Run NEXORA core API contract tests
