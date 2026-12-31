@@ -1,0 +1,29 @@
+name: NEXORA AI runtime policy tests
+
+on:
+  push:
+    branches:
+      - ai/nexora-ai-foundation
+    paths:
+      - "supabase/functions/nexora-ai-runtime/**"
+      - ".github/workflows/nexora-ai-runtime-tests.yml"
+  pull_request:
+    paths:
+      - "supabase/functions/nexora-ai-runtime/**"
+      - ".github/workflows/nexora-ai-runtime-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  policy-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Run runtime policy tests
+        run: deno test supabase/functions/nexora-ai-runtime/policy_test.ts
