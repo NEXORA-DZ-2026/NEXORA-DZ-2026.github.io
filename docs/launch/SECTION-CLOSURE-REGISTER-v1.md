@@ -69,3 +69,5 @@ A passing source test or CI run alone is not sufficient for closure. No section 
 
 - Latest validation after recording the visibility work: NEXORA validation Run 396 passed on the documentation/test head; profile regression Run 14 passed on the frontend/test head. The code-specific frontend validation Run 393 passed; AI runtime tests Run 115 and JavaScript syntax Run 743 passed on the immediately preceding frontend code commit.
 - Important live-state boundary: migrations 002 and 003 are applied, but migration 004 is not. Until the RPC-based frontend is deployed and migration 004 is applied, authenticated clients may still query the five sensitive columns directly from public profiles despite the public UI honoring the flags. Do not describe field privacy as fully enforced at the REST/column-permission layer yet.
+
+- Additional rollback-only owner-write test `supabase/tests/nexora_profile_visibility_update_rls_smoke.sql` passed: a non-owner update affected 0 rows; the profile owner update affected 1 row, even while simulating the proposed sensitive-column SELECT lock. All changes rolled back.
