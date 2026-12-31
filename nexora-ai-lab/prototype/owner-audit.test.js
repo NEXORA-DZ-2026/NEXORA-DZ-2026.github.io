@@ -12,8 +12,8 @@ test('Passed requires evidence and acceptance confirmation', () => {
   assert.equal(evaluateCheck(check, { executed: true, status: 'passed' }).status, 'needs_review');
   assert.equal(evaluateCheck(check, { executed: true, status: 'passed', evidence: { test: 'run-1' }, acceptanceMet: true }).status, 'passed');
 });
-test('reports failed observations and keeps audit read-only', () => {
-  const report = buildAuditReport({ inventory: [check], observations: { 'auth.login': { executed: true, status: 'failed', detail: 'Login rejected' } } });
+test('does not call an unevidenced failure confirmed', () => {\n  assert.equal(evaluateCheck(check, { executed: true, status: 'failed', detail: 'Maybe failed' }).status, 'needs_review');\n});\ntest('reports failed observations and keeps audit read-only', () => {
+  const report = buildAuditReport({ inventory: [check], observations: { 'auth.login': { executed: true, status: 'failed', evidence: { screenshotRef: 'synthetic://login-error' }, detail: 'Login rejected' } } });
   assert.equal(report.counts.failed, 1);
   assert.equal(report.productionWritesPerformed, false);
   assert.equal(report.automaticRepairsPerformed, false);
