@@ -68,4 +68,21 @@ assert.match(commentRenderer, /\.delete\(\)\.eq\("id",c\.id\)/, "Comment deletio
 assert.match(commentRenderer, /all\.filter\(x=>x\.parent_id===c\.id\)/, "Nested replies must remain rendered");
 assert.match(commentRenderer, /x\.parent_id===c\.id/, "Parent linkage must remain available for nested replies");
 
+
+const searchStart = html.indexOf("async function nexoraSearchRun(raw)");
+const searchEnd = html.indexOf("\nasync function ", searchStart + 20);
+assert.ok(searchStart >= 0 && searchEnd > searchStart, "Search handler boundaries must exist");
+const searchHandler = html.slice(searchStart, searchEnd);
+const searchPostQueries = [...searchHandler.matchAll(/db\.from\("posts"\)\.select\("([^"]+)"\)/g)];
+assert.equal(searchPostQueries.length, 2, "Search must retain separate text-post and video-post queries");
+for (const query of searchPostQueries) assert.deepEqual(query[1].split(","), expected, "Search result cards must receive the reviewed post fields");
+assert.equal((searchHandler.match(/renderPost\(post,holder\)/g) || []).length, 2, "Both search result types must retain standard post rendering");
+
+const jobsStart = html.indexOf("async function nxJobsOpenFeed(target,kind,onBack)");
+const jobsEnd = html.indexOf("\nasync function ", jobsStart + 20);
+assert.ok(jobsStart >= 0 && jobsEnd > jobsStart, "Jobs feed handler boundaries must exist");
+const jobsHandler = html.slice(jobsStart, jobsEnd);
+assertProjection(jobsHandler, "Jobs applicant feed");
+assert.match(jobsHandler, /for\(const post of posts\)await renderPost\(post,list\)/, "Jobs applicant posts must retain standard post rendering");
+
 console.log("NEXORA feed query projection tests passed");
