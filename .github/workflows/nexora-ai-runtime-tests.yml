@@ -9,13 +9,13 @@ on:
       - "services/nexora-chat-worker/**"
       - "scripts/check-nexora-ai-independence.ts"
       - "scripts/audit-external-origins.ts"
-      - "scripts/audit-external-origins.ts"
       - ".github/workflows/nexora-ai-runtime-tests.yml"
   pull_request:
     paths:
       - "supabase/functions/nexora-ai-runtime/**"
       - "services/nexora-chat-worker/**"
       - "scripts/check-nexora-ai-independence.ts"
+      - "scripts/audit-external-origins.ts"
       - ".github/workflows/nexora-ai-runtime-tests.yml"
 
 permissions:
