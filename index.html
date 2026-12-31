@@ -4023,13 +4023,10 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  box.innerHTML='<div class="nx-delivery"><div class="nx-delivery-head"><div class="nx-row"><div><h2>'+(standaloneStores?"🏪 متاجر NEXORA":"🚚 NEXORA Delivery")+'</h2><p>'+(standaloneStores?"تصفح المتاجر والمنتجات وسجّل متجرك من قسم المتاجر المستقل.":"خدمة إرسال الطرود والشراء والتوصيل.")+'</p></div>'+(standaloneStores?"":"")+'</div></div>'+(standaloneStores?"":'<div class="nx-delivery-tabs" id="nxDeliveryTabs">')+
   (isCourier?nxDeliveryTabButton("courier","حساب المندوب",tab==="courier"):"")+
   (isDeliveryStaff?nxDeliveryTabButton("staff","خانة الموظفين",tab==="staff"):"")+
-  (staff?.can_manage_merchants?nxDeliveryTabButton("marketplaceAdmin","طلبات المتاجر",tab==="marketplaceAdmin"):"")+
-  (isMerchant?nxDeliveryTabButton("merchant","حساب التاجر",tab==="merchant"):"")+
   (owner?nxDeliveryTabButton("services","توصيل الطرود",tab==="services"):"")+
   (owner?nxDeliveryTabButton("customer","طلباتي",tab==="customer"):"")+
   (owner?nxDeliveryTabButton("new","طلب جديد",tab==="new"):"")+
   (owner?nxDeliveryTabButton("join","طلبات المندوبين",tab==="join"):"")+
-  (owner?nxDeliveryTabButton("merchantApply","طلبات التجار",tab==="merchantApply"):"")+
   (owner?nxDeliveryTabButton("customerMembershipAdmin","عضويات الزبائن",tab==="customerMembershipAdmin"):"")+
   (standaloneStores?"":'</div>')+'<button type="button" class="nx-delivery-back" id="nxDeliveryBack" hidden>‹ العودة إلى الأقسام الرئيسية</button><div id="nxDeliveryBody"></div></div>';
  const body=el("nxDeliveryBody");
@@ -4530,9 +4527,14 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="customerMembership"){await renderCustomerMembership();nxWrapCurrentPanel("العضوية الدائمة","member");return}
   if(next==="customerMembershipAdmin"){await renderCustomerMembershipAdmin(body);nxWrapCurrentPanel("إدارة عضويات الزبائن","admin");return}
   if(next==="courierWork"){await renderCourierWorkHome();return}
-  if(next==="stores"){await renderMarketplaceStores();return}
-  if(next==="marketOrders"){await renderMarketplaceCustomerOrders();nxWrapCurrentPanel("مشترياتي من المتاجر","receive");return}
-  if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxWrapCurrentPanel("إدارة المتاجر والطلبات","merchant");return}
+  if(next==="stores"||next==="marketOrders"||next==="marketplaceAdmin"||next==="merchant"||next==="merchantApply"){
+   if(!standaloneStores){await changeTab("home");return}
+   if(next==="stores"){await renderMarketplaceStores();return}
+   if(next==="marketOrders"){await renderMarketplaceCustomerOrders();nxWrapCurrentPanel("مشترياتي من المتاجر","receive");return}
+   if(next==="marketplaceAdmin"){await renderMarketplaceOwnerPanel();nxWrapCurrentPanel("إدارة المتاجر والطلبات","merchant");return}
+   if(next==="merchant"){if(merchant?.status==="active"){await renderMerchantPanel();nxWrapCurrentPanel("حساب التاجر","merchant")}else{await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية المتجر","merchant")}return}
+   if(next==="merchantApply"){await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية تاجر","merchant");return}
+  }
   if(next==="services"){await renderDeliveryServices();return}
   if(next==="aqdili"){await renderAqdiliHome();return}
   if(next==="aqdiliNew"){requestedDeliveryService="purchase";await renderNewOrder("purchase");nxWrapCurrentPanel("اقضيلي","shop");return}
@@ -4540,8 +4542,6 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
   if(next==="new"){await renderNewOrder(requestedDeliveryService);nxWrapCurrentPanel("إنشاء طلب توصيل","send");return}
   if(next==="customer"){await renderCustomerOrders();nxWrapCurrentPanel("طلباتي وتتبعها","receive");return}
   if(next==="join"){await renderCourierApplication();nxWrapCurrentPanel("طلب عضوية مندوب","courier");return}
-  if(next==="merchant"){if(merchant?.status==="active"){await renderMerchantPanel();nxWrapCurrentPanel("حساب التاجر","merchant")}else{await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية المتجر","merchant")}return}
-  if(next==="merchantApply"){await renderMerchantApplication();nxWrapCurrentPanel("طلب عضوية تاجر","merchant");return}
   if(next==="courier"){await renderCourierPanel();nxWrapCurrentPanel("حساب المندوب","courier");return}
   if(next==="staff"){await renderStaffPanel();nxWrapCurrentPanel("الموظفون","staff");return}
   if(next==="admin"){await renderAdminPanel();nxWrapCurrentPanel("مالك التطبيق","staff");return}
