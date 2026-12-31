@@ -1,12 +1,14 @@
 name: NEXORA AI runtime policy tests
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - ai/nexora-ai-foundation
     paths:
       - "supabase/functions/nexora-ai-runtime/**"
       - "services/nexora-chat-worker/**"
+      - "docs/nexora-ai/**"
       - "services/nexora-core/contracts/**"
       - "scripts/check-nexora-ai-independence.ts"
       - "scripts/audit-external-origins.ts"
