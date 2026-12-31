@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { authorizeCapability, isCapability, sanitizeMetadata } from "./policy.ts";
+import { authorizeCapability, isCapability, sanitizeInput } from "./policy.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -17,6 +17,53 @@ function json(body: Record<string, unknown>, status = 200) {
   return Response.json(body, { status, headers: cors });
 }
 
+async function getAuthenticatedUser(auth: string): Promise<{ id: string } | null> {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) return null;
+  const user = await response.json().catch(() => null);
+  return typeof user?.id === "string" ? { id: user.id } : null;
+}
+
+async function isConfiguredOwner(userId: string): Promise<boolean> {
+  const url = new URL(`${SUPABASE_URL}/rest/v1/nexora_delivery_owner`);
+  url.searchParams.set("select", "owner_user_id");
+  url.searchParams.set("singleton_id", "eq.true");
+  url.searchParams.set("limit", "1");
+  const response = await fetch(url, {
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) throw new Error("OWNER_LOOKUP_FAILED");
+  const rows = await response.json().catch(() => null);
+  return Array.isArray(rows) && rows.length === 1 && rows[0]?.owner_user_id === userId;
+}
+
+async function findEnabledModel(capability: string) {
+  const url = new URL(`${SUPABASE_URL}/rest/v1/nexora_ai_model_registry`);
+  url.searchParams.set("select", "model_key,model_version,capabilities,source_kind,deployment_state");
+  url.searchParams.set("deployment_state", "eq.enabled");
+  url.searchParams.set("capabilities", `cs.{${capability}}`);
+  // External providers are intentionally excluded from this independent runtime.
+  url.searchParams.set("source_kind", "in.(nexora_trained,nexora_adapted,open_weight_hosted)");
+  url.searchParams.set("limit", "1");
+  const response = await fetch(url, {
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!response.ok) throw new Error("REGISTRY_LOOKUP_FAILED");
+  const rows = await response.json().catch(() => null);
+  return Array.isArray(rows) && rows.length ? rows[0] : null;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -24,30 +71,31 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (origin && origin !== ORIGIN) return json({ error: "origin_not_allowed" }, 403);
 
-  const length = Number(req.headers.get("content-length") ?? "0");
-  if (Number.isFinite(length) && length > 8_000) return json({ error: "request_too_large" }, 413);
+  const contentLength = Number(req.headers.get("content-length") ?? "0");
+  if (Number.isFinite(contentLength) && contentLength > 8_000) {
+    return json({ error: "request_too_large" }, 413);
+  }
 
   const auth = req.headers.get("authorization") ?? "";
   if (!auth.startsWith("Bearer ") || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
     return json({ error: "unauthorized" }, 401);
   }
 
-  let userResponse: Response;
+  let user: { id: string } | null;
   try {
-    userResponse = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { apikey: SUPABASE_ANON_KEY, Authorization: auth },
-      signal: AbortSignal.timeout(8_000),
-    });
+    user = await getAuthenticatedUser(auth);
   } catch {
     return json({ error: "auth_service_unavailable" }, 503);
   }
-  if (!userResponse.ok) return json({ error: "unauthorized" }, 401);
-  const user = await userResponse.json().catch(() => null);
-  if (!user?.id || typeof user.id !== "string") return json({ error: "unauthorized" }, 401);
+  if (!user) return json({ error: "unauthorized" }, 401);
 
   let body: Record<string, unknown>;
   try {
-    const parsed = await req.json();
+    const raw = await req.text();
+    if (new TextEncoder().encode(raw).byteLength > 8_000) {
+      return json({ error: "request_too_large" }, 413);
+    }
+    const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
       return json({ error: "invalid_json_body" }, 400);
     }
@@ -57,43 +105,34 @@ Deno.serve(async (req: Request) => {
   }
 
   if (!isCapability(body.capability)) return json({ error: "unsupported_capability" }, 400);
-  if (!authorizeCapability(user.id, body.capability)) {
-    return json({ error: "owner_only_capability" }, 403);
+  const input = sanitizeInput(body.input);
+  if (!input) return json({ error: "invalid_or_oversized_input" }, 400);
+
+  if (!SUPABASE_SERVICE_ROLE_KEY) return json({ error: "server_configuration_unavailable" }, 503);
+
+  if (body.capability === "video.generate") {
+    let owner: boolean;
+    try {
+      owner = await isConfiguredOwner(user.id);
+    } catch {
+      return json({ error: "owner_verification_unavailable" }, 503);
+    }
+    if (!authorizeCapability(body.capability, owner)) {
+      return json({ error: "owner_only_capability" }, 403);
+    }
   }
 
-  const metadata = sanitizeMetadata(body.metadata ?? {});
-  if (!metadata) return json({ error: "invalid_or_oversized_metadata" }, 400);
-
-  if (!SUPABASE_SERVICE_ROLE_KEY) return json({ error: "registry_service_unavailable" }, 503);
-
-  // Registry lookup is server-side only. Clients cannot choose a model or runtime URL.
-  const registryUrl = new URL(`${SUPABASE_URL}/rest/v1/nexora_ai_model_registry`);
-  registryUrl.searchParams.set("select", "model_key,model_version,capabilities,source_kind,deployment_state");
-  registryUrl.searchParams.set("deployment_state", "eq.enabled");
-  registryUrl.searchParams.set("capabilities", `cs.{${body.capability}}`);
-  registryUrl.searchParams.set("limit", "1");
-
-  let registryResponse: Response;
+  let model;
   try {
-    registryResponse = await fetch(registryUrl, {
-      headers: {
-        apikey: SUPABASE_SERVICE_ROLE_KEY,
-        Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
-      },
-      signal: AbortSignal.timeout(8_000),
-    });
+    model = await findEnabledModel(body.capability);
   } catch {
     return json({ error: "registry_unavailable" }, 503);
   }
-  if (!registryResponse.ok) return json({ error: "registry_unavailable" }, 503);
-  const models = await registryResponse.json().catch(() => null);
-  if (!Array.isArray(models) || models.length === 0) {
-    return json({ error: "no_enabled_model_for_capability" }, 503);
-  }
+  if (!model) return json({ error: "no_enabled_nexora_model_for_capability" }, 503);
 
-  // Deliberately fail closed: this scaffold does not create fake jobs or call an
-  // external provider. A private NEXORA inference adapter must be implemented,
-  // reviewed, and configured before this endpoint can enqueue work.
+  // No fake queueing and no external fallback. The private adapter protocol,
+  // worker, quotas, and idempotent job lifecycle must pass integration tests
+  // before this gateway can dispatch any generation request.
   if (!Deno.env.get("NEXORA_PRIVATE_RUNTIME_URL") || !Deno.env.get("NEXORA_PRIVATE_RUNTIME_TOKEN")) {
     return json({ error: "private_nexora_runtime_not_configured" }, 503);
   }
