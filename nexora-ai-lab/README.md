@@ -46,3 +46,10 @@ Selective revalidation is deliberately fail-closed: after a contract change, an 
 - Benchmark against a simple baseline and existing workflow-verification systems.
 - Test false completion, missing evidence, conflicting evidence, retries, and permission boundaries.
 - Only then decide whether to continue toward a patent search or public competition submission.
+
+## Owner tools — prototype phase
+
+- **Owner Audit Engine** (`prototype/owner-audit.js`): evidence-driven report aggregation. It never marks a check Passed without execution evidence and explicit acceptance confirmation. Unexecuted checks remain Not tested; blocked checks remain Blocked. Reports are read-only and do not perform repairs.
+- **Video Storyboard Planner** (`prototype/video-storyboard.js`): builds an editable, traceable Arabic-first scene plan from an approved feature inventory, from app launch and demo sign-in through verified sections and safe sign-out. Unverified features are omitted by default or explicitly labelled as planned.
+- These are local deterministic prototypes only. They do not yet drive a browser, inspect the live app, capture screens, synthesize narration, render video, or export files. Those require later implementation and controlled end-to-end tests.
+- Test them with `node --test nexora-ai-lab/prototype/*.test.js`.
