@@ -61,3 +61,8 @@ This helper may be referenced by application authorization checks, profile rende
 - Executed the exact updated test against production inside its own transaction. It completed without exception and rolled back all synthetic rows and the candidate function replacement.
 - Post-test read-only check confirmed the candidate function did not persist, no synthetic test conversations remained, anon EXECUTE remained false, and authenticated EXECUTE remained true.
 - This is stronger than a structural-only check, but it remains a SQL claim-context test, not a full PostgREST/API test with separately authenticated browser sessions.
+
+- Follow-up behavioral test now covers the previously missing group-only case correctly: a second non-owner identity shares a group with the owner but has no direct one-to-one conversation; the predicate must return false. The test also verifies an unrelated caller gets false and a direct one-to-one participant gets true.
+- Exact updated SQL test executed successfully against production inside BEGIN/ROLLBACK. Post-rollback verification: candidate definition absent from production, no synthetic conversation rows remain, and anon EXECUTE remains false.
+- GitHub Actions run `53023696588` for commit `5ffa2183d0d6b028c7d4c91492ad822bfbf6b7d8` completed successfully; frontend/static validation job passed. This workflow does not execute the SQL test; the SQL test was run separately through the Supabase SQL connection.
+- The candidate migration remains branch-only. No production migration was applied and no merge to main occurred.
