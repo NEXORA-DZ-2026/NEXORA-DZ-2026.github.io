@@ -11,7 +11,7 @@ const end = candidates.length ? Math.min(...candidates) : -1;
 assert.ok(start >= 0 && end > start, "Conversation list function boundaries must exist");
 const handler = html.slice(start, end);
 
-assert.ok(handler.includes('db.from("conversations").select("id,title,is_group,created_at").in("id",ids).order("created_at",{ascending:false})'), "Conversation list must use the reviewed projection and retain filtering/order");
+assert.ok(handler.includes('db.from("conversations").select("id,title,is_group").in("id",ids).order("created_at",{ascending:false})'), "Conversation list must use the reviewed projection and retain filtering/order");
 assert.ok(handler.includes('.order("created_at",{ascending:false})'), "Conversation list must retain newest-first ordering");
 for (const field of ["conv.id", "conv.title", "conv.is_group"]) {
   assert.ok(handler.includes(field), "Conversation list must retain consumed field: " + field);
