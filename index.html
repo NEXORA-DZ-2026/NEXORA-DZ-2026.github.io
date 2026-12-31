@@ -5407,7 +5407,7 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
      const purchaseReceipt=document.createElement("input");purchaseReceipt.className="field";purchaseReceipt.placeholder="رابط صورة وصل الشراء (اختياري)";purchaseBox.append(purchaseReceipt);
      const savePurchase=document.createElement("button");savePurchase.className="primary";savePurchase.textContent="حفظ المشتريات وإرسالها للمالك";
      savePurchase.onclick=async()=>{
-      const items=purchaseItems.value.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split("|").map(x=>x.trim());return {name:parts[0]||"",quantity:Number(parts[1]),unit_price:Number(parts[2])}});
+      const items=purchaseItems.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).map(line=>{const parts=line.split("|").map(x=>x.trim());return {name:parts[0]||"",quantity:Number(parts[1]),unit_price:Number(parts[2])}});
       if(!items.length||items.some(x=>!x.name||!Number.isFinite(x.quantity)||x.quantity<=0||!Number.isFinite(x.unit_price)||x.unit_price<0)){alert("راجع المشتريات. اكتب كل منتج بهذا الشكل: الاسم | الكمية | سعر الوحدة.");return}
       if(!confirm("هل أكملت الشراء فعلياً وتأكدت من الكميات والأسعار؟ سيتم إرسال القائمة للمالك وتحديث حالة الطلب إلى تم شراء المنتجات."))return;
       savePurchase.disabled=true;
