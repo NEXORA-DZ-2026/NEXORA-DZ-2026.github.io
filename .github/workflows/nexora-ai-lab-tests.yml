@@ -26,4 +26,4 @@ jobs:
         with:
           node-version: "22"
       - name: Run offline prototype tests
-        run: node --test nexora-ai-lab/prototype/goal-contract.test.js
+        run: node --test nexora-ai-lab/prototype/*.test.js
