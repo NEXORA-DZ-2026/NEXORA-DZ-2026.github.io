@@ -1,15 +1,37 @@
 'use strict';
 
 // Experimental selective revalidation planner.
-// It does not execute tasks or authorize actions. It computes which cached
-// evidence/work items are potentially stale after a goal-contract revision.
+// It computes which cached evidence/work items may be stale after a
+// goal-contract revision. It never executes tasks or authorizes actions.
 
-function canonical(value) {
-  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  if (value && typeof value === 'object') {
-    return '{' + Object.keys(value).sort().map(k => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+function canonical(value, seen = new Set()) {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return JSON.stringify(value);
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new TypeError('Fingerprint values must contain finite numbers.');
+    return JSON.stringify(value);
   }
-  return JSON.stringify(value);
+  if (Array.isArray(value)) {
+    if (seen.has(value)) throw new TypeError('Fingerprint values cannot contain cycles.');
+    seen.add(value);
+    const result = '[' + value.map(item => canonical(item, seen)).join(',') + ']';
+    seen.delete(value);
+    return result;
+  }
+  if (value && typeof value === 'object') {
+    if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) {
+      throw new TypeError('Fingerprint values must use plain objects.');
+    }
+    if (seen.has(value)) throw new TypeError('Fingerprint values cannot contain cycles.');
+    seen.add(value);
+    const keys = Object.keys(value).sort();
+    const result = '{' + keys.map(key => {
+      if (value[key] === undefined) throw new TypeError('Fingerprint values cannot contain undefined.');
+      return JSON.stringify(key) + ':' + canonical(value[key], seen);
+    }).join(',') + '}';
+    seen.delete(value);
+    return result;
+  }
+  throw new TypeError('Fingerprint values must be JSON-compatible.');
 }
 
 function fingerprint(value) {
@@ -41,36 +63,55 @@ function changedIds(beforeItems, afterItems) {
 }
 
 function planSelectiveRevalidation(previousContract, nextContract, artifacts) {
-  if (!previousContract || !nextContract || !artifacts) {
-    throw new TypeError('Both contract versions and artifacts are required.');
+  if (!previousContract || !nextContract || !Array.isArray(artifacts)) {
+    throw new TypeError('Both contract versions and an artifacts array are required.');
   }
   if (previousContract.id !== nextContract.id) {
     throw new Error('A revision must retain the same contract id.');
   }
-  if (!(nextContract.version > previousContract.version)) {
-    throw new Error('The next contract version must be greater.');
+  if (!Number.isInteger(previousContract.version) || !Number.isInteger(nextContract.version) ||
+      !(nextContract.version > previousContract.version)) {
+    throw new Error('The next contract version must be a greater integer.');
   }
 
   indexById(artifacts, 'artifact');
-  const changedConstraints = changedIds(previousContract.constraints, nextContract.constraints);
-  const changedEvidence = changedIds(previousContract.requiredEvidence, nextContract.requiredEvidence);
+  const changedConstraints = changedIds(previousContract.constraints || [], nextContract.constraints || []);
+  const changedEvidence = changedIds(previousContract.requiredEvidence || [], nextContract.requiredEvidence || []);
   const changedActions = fingerprint(previousContract.allowedActions || []) !== fingerprint(nextContract.allowedActions || []);
   const outcomeChanged = previousContract.outcome !== nextContract.outcome;
+  const contractChanged = changedConstraints.size > 0 || changedEvidence.size > 0 || changedActions || outcomeChanged;
 
   const invalidated = [];
   const retained = [];
   for (const artifact of artifacts) {
-    const dependencies = artifact.dependsOn || {};
-    const affected =
-      outcomeChanged ||
-      changedActions ||
-      (dependencies.constraints || []).some(id => changedConstraints.has(id)) ||
-      (dependencies.evidence || []).some(id => changedEvidence.has(id)) ||
-      (dependencies.actions || []).length > 0 && changedActions;
+    const dependencies = artifact.dependsOn;
+    // Fail closed: selective retention is allowed only when the artifact
+    // explicitly attests that its dependency declaration is complete.
+    let affected = outcomeChanged || changedActions ||
+      (contractChanged && (!dependencies || dependencies.complete !== true));
+
+    if (dependencies && typeof dependencies === 'object') {
+      for (const [kind, changed] of [['constraints', changedConstraints], ['evidence', changedEvidence]]) {
+        const declared = dependencies[kind] || [];
+        if (!Array.isArray(declared)) throw new TypeError(`Artifact ${artifact.id} has invalid ${kind} dependencies.`);
+        if (declared.some(id => typeof id !== 'string' || !id)) {
+          throw new TypeError(`Artifact ${artifact.id} has invalid ${kind} dependency identifiers.`);
+        }
+        if (declared.some(id => changed.has(id))) affected = true;
+        // A reference absent from both contract versions is unverifiable.
+        const known = new Set([
+          ...((kind === 'constraints' ? previousContract.constraints : previousContract.requiredEvidence) || []).map(x => x.id),
+          ...((kind === 'constraints' ? nextContract.constraints : nextContract.requiredEvidence) || []).map(x => x.id),
+        ]);
+        if (declared.some(id => !known.has(id))) affected = true;
+      }
+    } else if (dependencies != null) {
+      throw new TypeError(`Artifact ${artifact.id} has invalid dependency metadata.`);
+    }
 
     (affected ? invalidated : retained).push({
       id: artifact.id,
-      reason: affected ? 'contract_dependency_changed' : 'no_declared_dependency_changed',
+      reason: affected ? 'dependency_changed_or_unproven' : 'complete_dependencies_unaffected',
     });
   }
 
@@ -85,7 +126,7 @@ function planSelectiveRevalidation(previousContract, nextContract, artifacts) {
     invalidated,
     retained,
     requiresFullReview: outcomeChanged || changedActions,
-    warning: 'Dependency declarations must be complete and trustworthy. This planner cannot prove that an omitted dependency is irrelevant.',
+    warning: 'Selective retention requires complete, trustworthy dependency declarations. Missing or unverifiable declarations are invalidated conservatively.',
   });
 }
 
@@ -103,12 +144,21 @@ function appendProofEvent(previousEventHash, event) {
 }
 
 function verifyProofChain(events) {
+  if (!Array.isArray(events)) return { valid: false, failedAt: 0, reason: 'events_not_array' };
   let previous = null;
   for (let i = 0; i < events.length; i++) {
     const event = events[i];
-    const expected = appendProofEvent(previous, event);
+    if (!event || !Array.isArray(event.evidenceFingerprints)) {
+      return { valid: false, failedAt: i + 1, reason: 'invalid_event_shape' };
+    }
+    let expected;
+    try {
+      expected = appendProofEvent(previous, event);
+    } catch {
+      return { valid: false, failedAt: i + 1, reason: 'invalid_event_content' };
+    }
     if (event.sequence !== i + 1 || event.previousEventHash !== (previous || null) || event.eventHash !== expected.eventHash) {
-      return { valid: false, failedAt: i + 1 };
+      return { valid: false, failedAt: i + 1, reason: 'chain_mismatch' };
     }
     previous = event.eventHash;
   }
