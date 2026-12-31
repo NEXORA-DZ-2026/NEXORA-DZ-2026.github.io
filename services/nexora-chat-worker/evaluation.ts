@@ -38,11 +38,28 @@ export async function evaluateChatEngine(
 ): Promise<ChatEvaluationResult[]> {
   const ready = await engine.isReady().catch(() => false);
   if (!ready) throw new Error("Evaluation engine is not ready.");
+  if (!Array.isArray(cases) || cases.length < 1 || cases.length > 100) {
+    throw new Error("Evaluation cases must contain between 1 and 100 entries.");
+  }
   const results: ChatEvaluationResult[] = [];
+  const seenIds = new Set<string>();
+  const validLocales = new Set(["ar", "ar-dz", "fr", "en", "mixed"]);
   for (const testCase of cases) {
-    if (!testCase.id || testCase.messages.length === 0 || testCase.messages[testCase.messages.length - 1].role !== "user") {
+    if (!testCase || typeof testCase.id !== "string" || !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(testCase.id)
+      || seenIds.has(testCase.id) || !validLocales.has(testCase.locale)
+      || !Array.isArray(testCase.messages) || testCase.messages.length === 0
+      || testCase.messages.length > 32
+      || testCase.messages[testCase.messages.length - 1]?.role !== "user"
+      || testCase.messages.some(message => !message || !["system", "user", "assistant"].includes(message.role)
+        || typeof message.content !== "string" || message.content.length < 1 || message.content.length > 32_000)
+      || (testCase.maxOutputChars !== undefined && (!Number.isInteger(testCase.maxOutputChars)
+        || testCase.maxOutputChars < 1 || testCase.maxOutputChars > 128_000))
+      || (testCase.requiredTerms !== undefined && (!Array.isArray(testCase.requiredTerms)
+        || testCase.requiredTerms.length > 64
+        || testCase.requiredTerms.some(term => typeof term !== "string" || term.length < 1 || term.length > 128)))) {
       throw new Error("Invalid evaluation case.");
     }
+    seenIds.add(testCase.id);
     const result = await engine.generate({
       messages: testCase.messages,
       temperature: 0,
