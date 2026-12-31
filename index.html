@@ -4902,9 +4902,9 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
    el("nxPaymentCard")?.classList.toggle("hidden",selecting);
    el("nxPurchaseSelectionSummary")?.classList.toggle("hidden",selecting);
    el("nxPurchaseCatalogSection")?.classList.toggle("hidden",!selecting);
-   if(submit){submit.hidden=selecting;submit.textContent="إرسال الطلب";}
+   if(submit){submit.hidden=selecting;if(selecting)submit.setAttribute("hidden","");else submit.removeAttribute("hidden");submit.textContent="إرسال الطلب";}
    const continueButton=el("nxPurchaseContinue");if(continueButton)continueButton.hidden=selecting||selectedProducts.size===0;
-   if(!selecting){updateProductSummary();el("nxSenderHeading")?.scrollIntoView({behavior:"smooth",block:"center"});}
+   if(!selecting){updateProductSummary();if(submit){submit.hidden=false;submit.removeAttribute("hidden");submit.scrollIntoView({behavior:"smooth",block:"center"});}}
   };
   el("nxPurchaseEditChoices").onclick=()=>{setPurchaseSelectionStage(true);el("nxPurchaseCatalogSection")?.scrollIntoView({behavior:"smooth",block:"start"});};
   el("nxPurchaseContinue").onclick=()=>{
