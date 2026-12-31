@@ -33,6 +33,7 @@ export interface LocalChatEngine {
     messages: ChatMessage[];
     temperature: number;
     maxTokens: number;
+    signal: AbortSignal;
   }): Promise<ChatResult>;
 }
 
@@ -42,6 +43,8 @@ export type WorkerConfig = {
   maxBodyBytes?: number;
   maxMessages?: number;
   maxMessageChars?: number;
+  maxConcurrent?: number;
+  inferenceTimeoutMs?: number;
 };
 
 const json = (body: unknown, status = 200): Response =>
@@ -124,6 +127,9 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
     maxMessages: config.maxMessages ?? 32,
     maxMessageChars: config.maxMessageChars ?? 8000,
   };
+  const maxConcurrent = config.maxConcurrent ?? 1;
+  const inferenceTimeoutMs = config.inferenceTimeoutMs ?? 60_000;
+  let activeRequests = 0;
 
   return async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
@@ -163,11 +169,19 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
       return error("model_not_ready", "The local model is not ready.", requestId, 503, true);
     }
 
+    if (activeRequests >= maxConcurrent) {
+      return error("worker_busy", "Worker capacity is temporarily full.", requestId, 503, true);
+    }
+
+    activeRequests++;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), inferenceTimeoutMs);
     try {
       const result = await config.engine.generate({
         messages: input.messages,
         temperature: input.temperature ?? 0.7,
         maxTokens: input.max_tokens ?? 512,
+        signal: controller.signal,
       });
       if (typeof result.content !== "string") {
         return error("invalid_engine_response", "Local engine returned an invalid response.", requestId, 502);
@@ -186,7 +200,10 @@ export function createNexoraChatWorker(config: WorkerConfig): (request: Request)
         ...(usage ? { usage } : {}),
       });
     } catch {
-      return error("inference_failed", "Local inference failed.", requestId, 503, true);
+      return error(controller.signal.aborted ? "inference_timeout" : "inference_failed", controller.signal.aborted ? "Local inference exceeded its time limit." : "Local inference failed.", requestId, 503, true);
+    } finally {
+      clearTimeout(timeout);
+      activeRequests--;
     }
   };
 }
