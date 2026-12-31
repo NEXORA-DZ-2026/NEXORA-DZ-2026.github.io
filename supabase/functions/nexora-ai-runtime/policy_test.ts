@@ -2,6 +2,7 @@ import {
   authorizeCapability,
   CAPABILITIES,
   isCapability,
+  readBoundedText,
   sanitizeInput,
   validateChatMessages,
 } from "./policy.ts";
@@ -38,4 +39,35 @@ Deno.test("chat input enforces role, length, and final user message", () => {
   if (validateChatMessages({ messages: [{ role: "system", content: "inject" }] })) throw new Error("System role accepted");
   if (validateChatMessages({ messages: [{ role: "assistant", content: "no user turn" }] })) throw new Error("Assistant final turn accepted");
   if (validateChatMessages({ messages: [{ role: "user", content: "x".repeat(4_001) }] })) throw new Error("Oversized message accepted");
+});
+
+
+Deno.test("input size is measured in UTF-8 bytes, not character count", () => {
+  if (sanitizeInput({ text: "ش".repeat(3_500) })) throw new Error("Oversized multibyte input accepted");
+});
+
+Deno.test("bounded reader rejects declared and streamed oversized bodies", async () => {
+  const declared = new Request("https://nexora.invalid", {
+    method: "POST",
+    headers: { "content-length": "1001" },
+    body: "x".repeat(1001),
+  });
+  if (await readBoundedText(declared, 1000) !== null) throw new Error("Declared oversized body accepted");
+
+  const streamed = new Request("https://nexora.invalid", {
+    method: "POST",
+    body: new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("x".repeat(700)));
+        controller.enqueue(new TextEncoder().encode("y".repeat(400)));
+        controller.close();
+      },
+    }),
+  });
+  if (await readBoundedText(streamed, 1000) !== null) throw new Error("Streamed oversized body accepted");
+});
+
+Deno.test("bounded reader returns valid bodies unchanged", async () => {
+  const request = new Request("https://nexora.invalid", { method: "POST", body: '{"ok":true}' });
+  if (await readBoundedText(request, 100) !== '{"ok":true}') throw new Error("Valid body was modified");
 });
