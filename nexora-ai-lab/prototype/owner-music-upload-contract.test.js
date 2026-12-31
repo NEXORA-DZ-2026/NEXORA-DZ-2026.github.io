@@ -49,3 +49,5 @@ test('phone audio upload invokes the authenticated Edge Function and waits for v
   assert.match(indexSource, /rights_confirmed/);
   assert.match(indexSource, /لدي الحق في إضافة هذا الملف/);
 });
+
+// UI contract requires the server's explicit verified success flag.
