@@ -121,7 +121,7 @@ jobs:
           checks = {
               "customer location requested automatically": 'getLocation("customer");' in order_form,
               "Aqdili submission reveals required sender address fields after product selection": 'el("nxSenderExtraFields")?.classList.toggle("hidden",selecting)' in order_form,
-              "Aqdili submission reveals sender heading and submit button after selection": 'el("nxSenderHeading")?.classList.toggle("hidden",selecting)' in order_form and 'submit.textContent="إرسال طلب اقضيلي إلى الإدارة"' in order_form,
+              "Aqdili submission reveals sender heading and submit button after selection": 'el("nxSenderHeading")?.classList.toggle("hidden",selecting)' in order_form and 'submit.textContent="إرسال الطلب"' in order_form,
               "purchase place remains optional": 'يُحدَّد مكان الشراء لاحقاً بالتنسيق مع إدارة NEXORA' in order_form,
               "purchase tracking code is issued and shown immediately": '.select("id,tracking_code").single()' in order_form and 'showImmediateTracking=o.service_type==="purchase"||trackingAcknowledged' in customer_orders,
               "customer order insert does not fetch tracking code": '.select("id").single()' in order_form,
