@@ -23,3 +23,20 @@ export function sanitizeInput(value: unknown): Record<string, unknown> | null {
   if (json.length > 6_000) return null;
   return value as Record<string, unknown>;
 }
+
+export function validateChatMessages(input: Record<string, unknown>) {
+  const messages = input.messages;
+  if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) return null;
+  const clean = messages.map((message) => ({
+    role: message?.role,
+    content: typeof message?.content === "string" ? message.content.trim() : "",
+  }));
+  if (clean.some((message) =>
+    !["user", "assistant"].includes(message.role) ||
+    !message.content ||
+    message.content.length > 4_000
+  )) return null;
+  if (clean[clean.length - 1].role !== "user") return null;
+  if (clean.reduce((sum, message) => sum + message.content.length, 0) > 12_000) return null;
+  return clean;
+}
