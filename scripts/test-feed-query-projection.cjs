@@ -125,4 +125,15 @@ assert.match(pageDetail, /db\.from\("posts"\)\.select\("([^"]+)"\)\.eq\("user_id
 assert.deepEqual(pageDetail.match(/db\.from\("posts"\)\.select\("([^"]+)"\)\.eq\("user_id",p\.linked_profile_id\)/)[1].split(","), expected, "Linked page posts must retain reviewed post fields");
 assert.match(pageDetail, /for\(const post of linkedPosts\.data\)await renderPost\(post,postsBox\)/, "Linked page posts must retain standard rendering");
 
+
+const friendStart = html.indexOf('if(p==="friends"){');
+const friendEnd = html.indexOf('\nif(p==="notifications")', friendStart);
+assert.ok(friendStart >= 0 && friendEnd > friendStart, "Incoming friend request handler boundaries must exist");
+const friendHandler = html.slice(friendStart, friendEnd);
+assert.match(friendHandler, /db\.from\("friend_requests"\)\.select\("id,created_at"\)/, "Incoming requests must use the minimal reviewed projection");
+assert.match(friendHandler, /\.eq\("receiver_id",currentUser\.id\)\.eq\("status","pending"\)\.order\("created_at",\{ascending:false\}\)/, "Incoming request filtering and newest-first order must remain");
+assert.equal((friendHandler.match(/\.eq\("id",r\.id\)/g) || []).length, 2, "Accept and reject actions must both target the request id");
+assert.match(friendHandler, /update\(\{status:"accepted"\}\)/, "Accept action must remain wired");
+assert.match(friendHandler, /update\(\{status:"rejected"\}\)/, "Reject action must remain wired");
+
 console.log("NEXORA feed query projection tests passed");
