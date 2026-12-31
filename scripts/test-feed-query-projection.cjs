@@ -28,4 +28,21 @@ assert.match(renderer, /openPostPermissionEditor\(post,"visibility"\)/, "Visibil
 assert.match(renderer, /openPostPermissionEditor\(post,"download_permission"\)/, "Download permission editor must remain wired");
 assert.match(renderer, /openPostPermissionEditor\(post,"share_permission"\)/, "Share permission editor must remain wired");
 assert.match(renderer, /openPostEditModal\(post\)/, "Post edit flow must remain wired");
+
+const profileLoaderStart = html.indexOf("async function loadProfilePosts()");
+const profileLoaderEnd = html.indexOf("\\n", profileLoaderStart);
+assert.ok(profileLoaderStart >= 0 && profileLoaderEnd > profileLoaderStart, "Own-profile post loader must exist");
+const ownProfileLoader = html.slice(profileLoaderStart, profileLoaderEnd);
+assert.match(ownProfileLoader, /db\\.from\\("posts"\\)\\.select\\("([^"]+)"\\)/, "Own-profile posts must use an explicit projection");
+assert.equal(ownProfileLoader.match(/db\\.from\\("posts"\\)\\.select\\("([^"]+)"\\)/)[1], expected.join(","), "Own-profile projection must match reviewed post fields");
+assert.match(ownProfileLoader, /renderPost\\(post,box\\)/, "Own-profile cards must still use the standard renderer");
+
+const memberStart = html.indexOf("async function openMemberProfile(userId)");
+const memberEnd = html.indexOf("\\nasync function loadComments", memberStart);
+assert.ok(memberStart >= 0 && memberEnd > memberStart, "Member-profile loader boundaries must exist");
+const memberLoader = html.slice(memberStart, memberEnd);
+assert.match(memberLoader, /db\\.from\\("posts"\\)\\.select\\("([^"]+)"\\)/, "Member-profile posts must use an explicit projection");
+assert.equal(memberLoader.match(/db\\.from\\("posts"\\)\\.select\\("([^"]+)"\\)/)[1], expected.join(","), "Member-profile projection must match reviewed post fields");
+assert.match(memberLoader, /renderPost\\(item,list\\)/, "Member-profile cards must still use the standard renderer");
+
 console.log("NEXORA feed query projection tests passed");
