@@ -3164,6 +3164,22 @@ async function renderJamendoMusic(box,onSelect=null){
   const staffCover=document.createElement("button");staffCover.type="button";staffCover.className="nx-music-cover";staffCover.innerHTML="<strong>👥 صلاحيات الموظفين</strong><span>منح الصلاحية أو سحبها</span>";
   adminCovers.append(addCover);
   addSection.append(add,sourcePanel,details);
+  if(isOwner){
+   const commandPanel=document.createElement("section");commandPanel.className="nx-music-admin";
+   const commandTitle=document.createElement("strong");commandTitle.textContent="أوامر المالك لمكتبة الموسيقى";
+   const commandInput=document.createElement("input");commandInput.type="text";commandInput.className="field";commandInput.placeholder="مثال: حمّل أغنية إلى مكتبة الموسيقى";
+   const commandRun=document.createElement("button");commandRun.type="button";commandRun.className="primary";commandRun.textContent="تنفيذ الأمر";
+   const commandStatus=document.createElement("div");commandStatus.className="muted";commandStatus.setAttribute("role","status");
+   commandRun.onclick=()=>{
+    const q=commandInput.value.toLowerCase().normalize("NFKC").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي");
+    const asksUpload=/(حمل|تحميل|اضف|ارفع|نزل|ادخل)/.test(q)&&/(اغنيه|اغاني|موسيقي|مكتبه|music|song|library)/.test(q);
+    if(!asksUpload){commandStatus.textContent="لم أفهم الأمر. اكتب مثلاً: حمّل أغنية إلى مكتبة الموسيقى.";return}
+    commandStatus.textContent="اختر ملف الأغنية من هاتفك، وسأرفعه إلى المكتبة بعد التحقق من الصلاحية وحقوق الاستخدام.";
+    sourcePanel.classList.remove("hidden");details.classList.add("hidden");phoneInput.click();
+   };
+   commandPanel.append(commandTitle,commandInput,commandRun,commandStatus);
+   addSection.prepend(commandPanel);
+  }
   if(staffPanelNode){adminCovers.append(staffCover);staffSection.append(staffPanelNode);}
   function showAdminSection(section){addSection.classList.toggle("hidden",section!=="add");staffSection.classList.toggle("hidden",section!=="staff");adminCovers.classList.toggle("hidden",!!section);}
   addCover.onclick=()=>{showAdminSection("add");add.click()};
