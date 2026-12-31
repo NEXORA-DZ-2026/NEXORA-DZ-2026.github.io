@@ -29,7 +29,8 @@ BEGIN
     AND cmd = 'INSERT';
 
   IF v_insert_policy IS NULL
-     OR v_insert_policy NOT ILIKE '%auth.uid()%user_id%'
+     OR position('auth.uid()' in v_insert_policy) = 0
+     OR position('user_id' in v_insert_policy) = 0
      OR v_insert_policy NOT ILIKE '%is_available%' THEN
     RAISE EXCEPTION 'FAIL: marketplace reaction INSERT policy is not owner-scoped';
   END IF;
@@ -41,7 +42,9 @@ BEGIN
     AND policyname = 'Marketplace users remove own reactions'
     AND cmd = 'DELETE';
 
-  IF v_delete_policy IS NULL OR v_delete_policy NOT ILIKE '%auth.uid()%user_id%' THEN
+  IF v_delete_policy IS NULL
+     OR position('auth.uid()' in v_delete_policy) = 0
+     OR position('user_id' in v_delete_policy) = 0 THEN
     RAISE EXCEPTION 'FAIL: marketplace reaction DELETE policy is not owner-scoped';
   END IF;
 
