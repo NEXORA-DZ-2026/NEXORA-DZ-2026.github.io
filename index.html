@@ -4008,14 +4008,14 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
  const {data:ownerResult,error:ownerCheckError}=await db.rpc("nexora_is_delivery_owner");
  if(ownerCheckError){box.textContent="تعذر التحقق من صلاحية حساب الإدارة: "+ownerCheckError.message;return}
  const owner=ownerResult===true;
- const [{data:courier},{data:staff},{data:merchant}]=await Promise.all([
+ const [{data:courier},{data:staff},merchantResult]=await Promise.all([
   db.from("nexora_delivery_couriers").select("*").eq("user_id",currentUser.id).maybeSingle(),
   db.from("nexora_delivery_staff").select("*").eq("user_id",currentUser.id).eq("is_active",true).maybeSingle(),
-  db.from("nexora_delivery_merchants").select("*").eq("user_id",currentUser.id).maybeSingle()
+  standaloneStores?db.from("nexora_delivery_merchants").select("*").eq("user_id",currentUser.id).maybeSingle():Promise.resolve({data:null})
  ]);
+ const merchant=merchantResult?.data||null;
  const isCourier=!!courier;
- const isMerchant=merchant?.status==="active";
- const isDeliveryStaff=!!staff&&["can_view_orders","can_manage_orders","can_view_customer_data","can_manage_couriers","can_assign_couriers","can_manage_prices","can_view_reports","can_manage_settings","can_manage_staff","can_manage_complaints","can_reply_to_customers","can_view_courier_history","can_confirm_cash","can_manage_merchants","can_view_courier_locations","can_receive_payment_notifications","can_manage_jobs"].some(k=>staff[k]===true);
+ const isDeliveryStaff=!!staff&&["can_view_orders","can_manage_orders","can_view_customer_data","can_manage_couriers","can_assign_couriers","can_manage_prices","can_view_reports","can_manage_settings","can_manage_staff","can_manage_complaints","can_reply_to_customers","can_view_courier_history","can_confirm_cash","can_view_courier_locations","can_receive_payment_notifications","can_manage_jobs"].some(k=>staff[k]===true);
  const canManage=owner||!!staff?.can_manage_orders;
  const canSeeOrders=owner||!!staff?.can_view_orders||!!staff?.can_manage_orders;
  let tab=initialTab||"home";
