@@ -51,6 +51,6 @@ Each test case is scored by two independent reviewers where practical. Record th
 - Recovery: worker can restart offline from pinned local artifacts.
 - Governance: model registry stays disabled until all gates are signed off.
 
-## Current decision
+## Dataset provenance warning\n\nThe DarjaCore dataset card currently displays an MIT license and about 3.21 million rows. The viewer includes forum-style posts and conversational replies. A dataset-level license label is not sufficient evidence that all embedded third-party content was lawfully collected and licensed for commercial AI training. Until the dataset maintainer can document source permissions, rights, privacy filtering and takedown handling, exclude this corpus from NEXORA training and do not redistribute it. The DarjaCore fine-tuned checkpoint remains research-only pending the same review of its upstream data provenance.\n\n## Current decision
 
 **Do not choose or deploy a model yet.** Candidate A is the provisional general-chat baseline for future controlled comparison; Candidate B is the dialect-specific research candidate. The next step is license/provenance review and a reproducible benchmark specification. No weights have been downloaded and no external inference endpoint has been called.
