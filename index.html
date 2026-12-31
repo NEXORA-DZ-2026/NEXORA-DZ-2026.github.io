@@ -3727,9 +3727,38 @@ async function nexoraSearchRun(raw){
  if(/^[0-9a-f-]{36}$/i.test(term))sharedProfileId=term;
  else{try{const pastedUrl=new URL(term);if(pastedUrl.hostname===window.location.hostname)sharedProfileId=pastedUrl.searchParams.get("profile");}catch(_){}}
  if(sharedProfileId&&/^[0-9a-f-]{36}$/i.test(sharedProfileId)){
-  status.textContent="تم التعرف على رابط الحساب؛ جارٍ فتح الملف الشخصي...";
-  try{await openMemberProfile(sharedProfileId);if(request===nexoraSearchRequest)status.textContent="تم فتح الحساب المرتبط بالرابط."}
-  catch(e){if(request===nexoraSearchRequest)status.textContent="تعذر فتح الحساب: "+(e?.message||"الحساب غير متاح")}
+  status.textContent="جارٍ تحميل الحساب ومنشوراته...";
+  try{
+   const [{data:person,error:personError},{data:profilePosts,error:postsError}]=await Promise.all([
+    db.from("profiles").select("id,display_name,username,avatar_url,friend_requests_enabled").eq("id",sharedProfileId).maybeSingle(),
+    db.from("posts").select("*").eq("user_id",sharedProfileId).order("created_at",{ascending:false}).limit(30)
+   ]);
+   if(personError)throw personError;if(postsError)throw postsError;
+   if(request!==nexoraSearchRequest)return;
+   if(!person)throw new Error("الحساب غير موجود أو لا يمكن الوصول إليه.");
+   const peopleSection=document.createElement("section");peopleSection.className="card";
+   const peopleTitle=document.createElement("div");peopleTitle.className="section-title";peopleTitle.textContent="الحساب الذي بحثت عنه";peopleSection.append(peopleTitle);
+   const personRow=document.createElement("div");personRow.className="setting-row";personRow.style.cssText="width:100%;gap:10px";
+   const open=document.createElement("button");open.type="button";open.style.cssText="display:flex;align-items:center;gap:10px;flex:1;min-width:0;background:transparent;color:var(--text);text-align:right;padding:0";
+   const avatar=document.createElement("span");avatar.className="avatar";
+   if(person.avatar_url){const img=document.createElement("img");img.src=person.avatar_url;img.alt="";avatar.append(img)}else avatar.textContent=(person.display_name||person.username||"N").slice(0,1);
+   const label=document.createElement("span");label.textContent=(person.display_name||"عضو")+(person.username?" @"+person.username:"");open.append(avatar,label);open.onclick=()=>openMemberProfile(person.id);personRow.append(open);
+   if(person.id!==currentUser.id&&person.friend_requests_enabled!==false){
+    const add=document.createElement("button");add.type="button";add.className="primary";add.textContent="＋ إضافة صديق";
+    const {data:existing,error:requestError}=await db.from("friend_requests").select("id,sender_id,receiver_id,status").or("and(sender_id.eq."+currentUser.id+",receiver_id.eq."+person.id+"),and(sender_id.eq."+person.id+",receiver_id.eq."+currentUser.id+")").maybeSingle();
+    if(requestError)throw requestError;
+    if(existing?.status==="accepted"){add.textContent="✓ صديق";add.disabled=true}
+    else if(existing?.status==="pending"){add.textContent=existing.sender_id===currentUser.id?"تم إرسال الطلب":"طلب صداقة وارد";add.disabled=true}
+    else add.onclick=async()=>{add.disabled=true;const {error}=await db.from("friend_requests").insert({sender_id:currentUser.id,receiver_id:person.id,status:"pending"});if(error){add.disabled=false;add.textContent="تعذرت الإضافة";console.warn("NEXORA friend request:",error.message)}else add.textContent="تم إرسال الطلب"};
+    personRow.append(add);
+   }
+   peopleSection.append(personRow);results.append(peopleSection);
+   const postsSection=document.createElement("section");postsSection.className="card";
+   const postsTitle=document.createElement("div");postsTitle.className="section-title";postsTitle.textContent="منشورات "+(person.display_name||"هذا الحساب");postsSection.append(postsTitle);
+   if(!profilePosts?.length){const empty=document.createElement("div");empty.className="muted";empty.textContent="لا توجد منشورات متاحة لهذا الحساب.";postsSection.append(empty)}
+   else for(const post of profilePosts){const holder=document.createElement("div");holder.style.cssText="padding:10px 0;border-bottom:1px solid var(--line)";await renderPost(post,holder);postsSection.append(holder);if(request!==nexoraSearchRequest)return}
+   results.append(postsSection);status.textContent="ظهرت نتيجة الحساب ومنشوراته.";
+  }catch(e){if(request===nexoraSearchRequest)status.textContent="تعذر العثور على الحساب أو منشوراته: "+(e?.message||"تحقق من الرابط والصلاحيات")}
   return;
  }
  status.textContent="جارٍ البحث...";
