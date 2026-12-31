@@ -2935,7 +2935,7 @@ async function renderNotifications(box){
     return;
    }
    if(!n.target_post_id){alert("هذا الإشعار قديم أو لا يحتوي على رابط للمنشور.");return}
-   const {data:post,error:postError}=await db.from("posts").select("*").eq("id",n.target_post_id).maybeSingle();
+   const {data:post,error:postError}=await db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").eq("id",n.target_post_id).maybeSingle();
    if(postError||!post){alert("المنشور غير متاح أو لم يعد بإمكانك رؤيته.");return}
    if(n.target_comment_id)openCommentsScreen(post,null,n.target_comment_id);
    else openPostDetail(post);
