@@ -4300,6 +4300,11 @@ async function renderNexoraDelivery(box,initialTab=null,standaloneStores=false){
    card.innerHTML='<div class="nx-membership-card-head"><span>✦ NEXORA DELIVERY</span><b>عضوية دائمة فعالة</b></div><h3>مرحباً بك في العضوية الدائمة</h3><p class="nx-muted">بيانات المرسل محفوظة وستُستخدم تلقائياً عند إرسال الطرود.</p><div class="nx-membership-code"></div><div class="nx-membership-data"></div>';
    card.querySelector(".nx-membership-code").textContent="رقم العضوية: "+(record.membership_code||"—");
    card.querySelector(".nx-membership-data").textContent=[record.full_name,record.phone,[record.wilaya,record.municipality].filter(Boolean).join(" — "),record.address].join(" • ");
+   const actions=document.createElement("div");actions.className="nx-actions nx-membership-actions";
+   const send=document.createElement("button");send.type="button";send.className="primary";send.textContent="إرسال طرد جديد";send.addEventListener("click",()=>{requestedDeliveryService="pickup_delivery";changeTab("new")});
+   const orders=document.createElement("button");orders.type="button";orders.className="secondary";orders.textContent="متابعة طرودي";orders.addEventListener("click",()=>changeTab("customer"));
+   actions.append(send,orders);card.append(actions);
+   const note=document.createElement("p");note.className="nx-muted";note.textContent="بيانات المرسل محفوظة تلقائياً. عند كل إرسال، أدخل بيانات المستلم وتفاصيل الطرد فقط، ثم تابع جميع شحناتك من «طرودي».";card.append(note);
    host.append(card);return;
   }
   if(record?.status==="pending"){
