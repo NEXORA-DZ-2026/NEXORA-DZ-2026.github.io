@@ -1,0 +1,43 @@
+# NEXORA Section Closure Register v1
+
+Branch: `ai/nexora-ai-foundation`
+Purpose: complete functional sections in a fixed order and avoid reopening closed sections except for a verified regression.
+
+## Closure rule
+A section is CLOSED only after:
+1. Its complete user flows and owner/staff flows (where applicable) are reviewed against requirements.
+2. Data fields, queries, writes, RLS/RPC authorization, and privacy boundaries are checked.
+3. Automated regression tests pass on the latest branch commit.
+4. End-to-end behavior is tested with appropriate separate accounts and real backend paths.
+5. Known limitations and evidence are recorded.
+6. Final Android/device/network checks are completed at the final release gate where relevant.
+
+A passing source test or CI run alone is not sufficient for closure. No section is considered closed merely because code was changed.
+
+## Fixed section order and current status
+
+| # | Section | Status |
+|---:|---|---|
+| 1 | Profile and account identity | IN PROGRESS |
+| 2 | Friends and friend requests | NOT STARTED |
+| 3 | Messages and groups | NOT STARTED |
+| 4 | Notifications and unread badges | NOT STARTED |
+| 5 | Music library | NOT STARTED |
+| 6 | Videos and Reels | NOT STARTED |
+| 7 | Stories and live sessions | NOT STARTED |
+| 8 | Pages | NOT STARTED |
+| 9 | Promotion and advertising | NOT STARTED |
+| 10 | Jobs and recruitment | NOT STARTED |
+| 11 | Stores and marketplace | NOT STARTED |
+| 12 | Delivery and Aqdili | NOT STARTED |
+| 13 | NEXORA AI assistant and generation | NOT STARTED |
+| 14 | Settings, privacy, security and account lifecycle | NOT STARTED |
+| 15 | Platform-wide launch, recovery, performance and Android release | NOT STARTED |
+
+## Progress
+- Fully closed sections: 0 / 15.
+- Remaining sections: 15 / 15.
+- Current section: 1 — Profile and account identity.
+- Previously passing CI checks remain evidence for the exact tests they cover; they do not close whole sections.
+- Work stays on the development branch. No merge to main or production deployment is authorized by this register.
+- Real Android/network end-to-end tests are deferred to the final platform-wide release section, as agreed. Any section that needs backend behavioral proof before closure remains open until that proof is obtained.
