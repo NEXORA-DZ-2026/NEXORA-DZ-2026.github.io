@@ -5060,7 +5060,8 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     db.from("nexora_delivery_purchase_invoices").select("*").in("order_id",orderIds),
     db.from("nexora_delivery_complaints").select("id,order_id,complaint_type,description,status,created_at,admin_decision").in("order_id",orderIds).order("created_at",{ascending:false})
   ]);
-  body.innerHTML='<div class="nx-delivery-card"><strong>طلباتي</strong><p class="nx-muted">كل طلب في بطاقة واحدة، وتتحدث حالته والفاتورة تلقائياً هنا.</p></div>';
+  body.innerHTML='<div class="nx-delivery-card"><strong>طلباتي</strong><p class="nx-muted">كل طلب مرتب حسب حالته، وفاتورته وتفاصيله ومحادثته في بطاقة واحدة.</p></div>';
+  const orderGroups=[{key:"active",title:"الطلبات الجارية",items:[]},{key:"done",title:"الطلبات المكتملة",items:[]},{key:"closed",title:"الطلبات الملغاة أو المرفوضة",items:[]}];
   for(const o of orders){
     const d=(details||[]).find(x=>x.order_id===o.id)||{};
     const evs=(events||[]).filter(x=>x.order_id===o.id);
@@ -5069,11 +5070,11 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const showImmediateTracking=o.service_type==="purchase"||trackingAcknowledged;
     const showTracking=showImmediateTracking;
     const code=o.tracking_code||nxDeliveryCode(o.id);
-    const card=document.createElement("div");card.className="nx-delivery-card nx-order-card";card.style.cssText="padding:14px;margin:12px 0;border:1px solid var(--border);border-radius:18px;box-shadow:0 8px 24px rgba(20,40,80,.06);";
+    const card=document.createElement("div");card.className="nx-delivery-card nx-order-card";card.style.cssText="padding:11px;margin:8px 0;border:1px solid var(--border);border-radius:16px;box-shadow:0 5px 16px rgba(20,40,80,.045);";
     const expand=document.createElement("details");expand.className="nx-order-expand";
     const summary=document.createElement("summary");summary.style.display="flex";summary.style.alignItems="center";summary.style.justifyContent="space-between";summary.style.gap="8px";summary.style.cursor="pointer";summary.style.listStyle="none";
     const main=document.createElement("span");main.style.minWidth="0";
-    main.innerHTML='<strong>'+nxDeliveryEsc(o.service_type==="purchase"?"اقضيلي":o.service_type==="transport"?"نقل غرض":"إرسال طرد")+' · #'+nxDeliveryEsc(String(o.id).slice(0,8).toUpperCase())+'</strong><br><small class="nx-muted">'+(showTracking?"كود التتبع: "+nxDeliveryEsc(code):"كود التتبع يظهر بعد تأكيد الإدارة")+'</small>';
+    main.innerHTML='<strong>'+nxDeliveryEsc(o.service_type==="purchase"?"اقضيلي":o.service_type==="transport"?"نقل غرض":"إرسال طرد")+' · #'+nxDeliveryEsc(String(o.id).slice(0,8).toUpperCase())+'</strong><br><small class="nx-muted">'+nexoraFormatDate(o.created_at,{dateStyle:"medium"})+' · '+(showTracking?"التتبع: "+nxDeliveryEsc(code):"بانتظار تأكيد كود التتبع")+'</small>';
     const state=document.createElement("span");state.className="nx-status";state.textContent=nxDeliveryStatusLabel(o.status);state.style.flexShrink="0";
     summary.append(main,state);
     const panel=document.createElement("div");panel.style.cssText="padding-top:12px;margin-top:12px;border-top:1px solid var(--border, #ddd);display:grid;gap:10px;";
@@ -5137,8 +5138,11 @@ if(order.status==="under_review"&&order.service_fee!=null){const quoteActions=do
     const complaintBox=section("05 · الشكاوى والمتابعة",orderComplaints.length?orderComplaints.length+" شكوى مسجلة":"لا توجد شكاوى مسجلة لهذا الطلب");
     orderComplaints.forEach(c=>{const row=document.createElement("div");row.style.cssText="padding:7px 0;border-top:1px solid var(--border)";const title=document.createElement("strong");title.textContent=c.complaint_type+" · "+(c.status==="resolved"?"تم الحل":c.status==="rejected"?"مغلقة":c.status==="under_review"?"قيد المعالجة":"قيد المراجعة");const desc=document.createElement("p");desc.textContent=c.description;desc.style.margin="4px 0";row.append(title,desc);if(c.admin_decision){const decision=document.createElement("small");decision.className="nx-muted";decision.textContent="رد الإدارة: "+c.admin_decision;row.append(decision)}complaintBox.append(row)});
     if(d.photo_url){const {data:photo}=await db.storage.from("nexora-delivery-files").createSignedUrl(d.photo_url,3600);if(photo?.signedUrl){const img=document.createElement("img");img.src=photo.signedUrl;img.alt="صورة الشحنة";img.style.maxWidth="100%";img.style.maxHeight="200px";img.style.objectFit="contain";panel.append(img)}}
-    expand.append(summary,panel);card.append(expand);body.append(card);
+    const compactTotal=document.createElement("div");compactTotal.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border)";const totalLabel=document.createElement("small");totalLabel.className="nx-muted";totalLabel.textContent=invoice?"الإجمالي النهائي":"رسوم الخدمة الحالية";const totalValue=document.createElement("strong");const visibleTotal=invoice?.total??(o.service_fee==null?null:Number(o.service_fee)-Number(o.discount_amount||0));totalValue.textContent=visibleTotal==null?"يحدد لاحقاً":nexoraFormatNumber(visibleTotal)+" دج";compactTotal.append(totalLabel,totalValue);summary.append(compactTotal);
+    expand.append(summary,panel);card.append(expand);
+    const groupKey=o.status==="delivered"?"done":["cancelled","rejected","returned","return_completed"].includes(o.status)?"closed":"active";orderGroups.find(g=>g.key===groupKey).items.push(card);
   }
+  for(const group of orderGroups){if(!group.items.length)continue;const section=document.createElement("section");section.style.cssText="margin:14px 0 18px";const heading=document.createElement("div");heading.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px";const title=document.createElement("strong");title.textContent=group.title;const count=document.createElement("small");count.className="nx-muted";count.textContent=group.items.length+" طلب";heading.append(title,count);section.append(heading,...group.items);body.append(section)}
 }
  async function openCourierApplicationChat(){
   const {data:conversationId,error}=await db.rpc("nexora_delivery_open_application_chat");
