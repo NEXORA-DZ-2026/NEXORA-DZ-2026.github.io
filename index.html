@@ -7720,8 +7720,8 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
   const platformOptions=["YouTube","TikTok","Instagram","Facebook","Spotify","X","LinkedIn","NEXORA","منصات أخرى"];
   let projects=[];
   const show=(mode)=>{tabs.innerHTML="";[
-   ["projects","📁 مشاريعي"],["new","✨ مشروع جديد"],["analytics","📊 متابعة الانتشار"],["income","💰 الدخل والأرباح"]
-  ].forEach(([id,label])=>tabs.append(button(label,()=>mode==="projects"&&id==="projects"?loadProjects():id==="new"?newProject():id==="income"?incomePage():id==="analytics"?analyticsPage():loadProjects(),"nx-owner-folder")))};
+   ["projects","📁 مشاريعي"],["new","✨ مشروع جديد"],["growth","🌍 تنمية حساباتي"],["analytics","📊 متابعة الانتشار"],["income","💰 الدخل والأرباح"]
+  ].forEach(([id,label])=>tabs.append(button(label,()=>mode==="projects"&&id==="projects"?loadProjects():id==="new"?newProject():id==="income"?incomePage():id==="growth"?accountGrowthPage():id==="analytics"?analyticsPage():loadProjects(),"nx-owner-folder")))};
   const loadProjects=async()=>{
    if(!owner())return;
    workspace.textContent="جارٍ تحميل المشاريع...";
@@ -7796,6 +7796,74 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
      history.append(c);
     });
    },"nx-owner-folder"),history);
+  };
+  const accountGrowthPage=async()=>{
+   if(!owner()||currentUser?.id!==NEXORA_OWNER_ID)return;
+   workspace.innerHTML="";
+   workspace.append(make("h4","","🌍 تنمية حساباتي الشخصية عالمياً"));
+   workspace.append(make("p","nx-owner-note","سجّل حساباتك التي تملكها، ثم أنشئ خطة نمو لكل منصة. هذه مساحة تخطيط ومتابعة داخل NEXORA؛ الربط الرسمي والنشر التلقائي ومزامنة الإحصاءات لا تزال غير مفعّلة."));
+   const form=make("section","nx-owner-inner");
+   form.append(make("strong","","إضافة حساب شخصي"));
+   const platform=field("المنصة","select");[["tiktok","TikTok"],["instagram","Instagram"],["facebook","Facebook"],["youtube","YouTube"],["spotify","Spotify"],["x","X"],["linkedin","LinkedIn"],["other","أخرى"]].forEach(([v,l])=>platform.input.add(new Option(l,v)));
+   const label=field("اسم الحساب أو اسم المستخدم","text","","مثلاً: @yourname");
+   const external=field("معرّف الحساب الرسمي (اختياري)","text","","لا تضع كلمة المرور أو رمز الدخول هنا");
+   const msg=statusLine();
+   form.append(platform.wrap,label.wrap,external.wrap,button("حفظ الحساب",async()=>{
+    if(!owner()||currentUser?.id!==NEXORA_OWNER_ID)return;
+    const accountLabel=label.input.value.trim();
+    if(!accountLabel){msg.textContent="أدخل اسم الحساب أو اسم المستخدم.";return}
+    const payload={owner_id:currentUser.id,platform:platform.input.value,account_label:accountLabel,external_account_id:external.input.value.trim()};
+    const {data,error}=await db.from("nexora_owner_social_accounts").insert(payload).select("id,platform,account_label,connection_status,last_sync_status,created_at").single();
+    if(error){msg.textContent="تعذر حفظ الحساب: "+error.message;return}
+    msg.textContent="تم حفظ بيانات الحساب في مساحة المالك. لم يتم ربطه بالمنصة بعد.";
+    label.input.value="";external.input.value="";
+    await listAccounts();
+   }),msg);
+   workspace.append(form);
+   const plans=make("section","nx-owner-inner");plans.append(make("strong","","إنشاء خطة نمو لحساب"));
+   const account=field("اختر الحساب","select");
+   const goal=field("الهدف الرئيسي","select");[["followers","زيادة المتابعين الحقيقيين"],["reach","زيادة الوصول والمشاهدات"],["engagement","رفع التفاعل"],["leads","جذب عملاء وفرص تعاون"],["revenue","بناء دخل من المحتوى"]].forEach(([v,l])=>goal.input.add(new Option(l,v)));
+   const countries=field("الدول المستهدفة","text","","مثلاً: الجزائر، فرنسا، كندا");
+   const languages=field("لغات المحتوى","text","","العربية، الفرنسية، الإنجليزية");
+   const audience=field("الجمهور المستهدف","textarea","","صف الجمهور الذي تريد الوصول إليه");
+   const cadence=field("وتيرة النشر المقترحة","select");[["3","3 مرات أسبوعياً"],["5","5 مرات أسبوعياً"],["7","مرة يومياً"],["14","مرتان يومياً"]].forEach(([v,l])=>cadence.input.add(new Option(l,v)));
+   const planMsg=statusLine();
+   plans.append(account.wrap,goal.wrap,countries.wrap,languages.wrap,audience.wrap,cadence.wrap,button("حفظ خطة النمو في مشاريعي",async()=>{
+    if(!owner()||currentUser?.id!==NEXORA_OWNER_ID)return;
+    const selected=account.input.value;
+    const a=(window.__nxOwnerSocialAccounts||[]).find(x=>x.id===selected);
+    if(!a){planMsg.textContent="أضف حساباً واختره أولاً.";return}
+    const countryText=countries.input.value.trim()||"يُحدد لاحقاً";
+    const languageText=languages.input.value.trim()||"العربية";
+    const title="خطة نمو "+a.platform.toUpperCase()+" — "+a.account_label;
+    const brief={kind:"personal_account_growth",account_id:a.id,platform:a.platform,account_label:a.account_label,goal:goal.input.value,target_countries:countryText,languages:languageText,target_audience:audience.input.value.trim(),publishing_frequency_per_week:Number(cadence.input.value),strategy_status:"planning_only",note:"خطة تخطيط؛ لا يوجد نشر أو ترويج مدفوع تلقائي قبل ربط API رسمي وموافقة المالك."};
+    const {data,error}=await db.from("nexora_owner_creative_projects").insert({owner_id:currentUser.id,title,project_type:"campaign",brief,platform_targets:[a.platform],monetization_plan:{method:"audience_growth",goal:goal.input.value},status:"idea"}).select("id,title").single();
+    if(error){planMsg.textContent="تعذر حفظ خطة النمو: "+error.message;return}
+    planMsg.textContent="تم حفظ خطة النمو ضمن مشاريعي. افتحها لتطوير أفكار المحتوى وخطوات التنفيذ.";
+    await loadProjects();
+   }),planMsg);
+   workspace.append(plans);
+   const list=make("div","");workspace.append(make("h4","","حساباتي المسجلة"),list);
+   async function listAccounts(){
+    if(!owner())return;
+    list.textContent="جارٍ تحميل الحسابات...";
+    const {data,error}=await db.from("nexora_owner_social_accounts").select("id,platform,account_label,connection_status,last_sync_status,last_synced_at,created_at").eq("owner_id",currentUser.id).order("created_at",{ascending:false}).limit(50);
+    if(error){list.textContent="تعذر تحميل الحسابات: "+error.message;return}
+    window.__nxOwnerSocialAccounts=data||[];
+    account.input.innerHTML="";
+    account.input.add(new Option("اختر حساباً",""));
+    (data||[]).forEach(a=>account.input.add(new Option(a.platform.toUpperCase()+" · "+a.account_label,a.id)));
+    list.innerHTML="";
+    if(!data?.length){list.append(make("p","nx-owner-note","لم تسجل حسابات بعد."));return}
+    data.forEach(a=>{
+     const c=make("article","card");
+     const state=a.connection_status==="connected"?"مرتبط رسمياً":a.connection_status==="pending"?"بانتظار الربط":"غير مربوط رسمياً";
+     c.append(make("strong","","@ "+a.account_label),make("p","nx-owner-note",a.platform.toUpperCase()+" · "+state+" · مزامنة: "+(a.last_sync_status||"never")));
+     if(a.last_synced_at)c.append(make("p","nx-owner-note","آخر مزامنة: "+new Date(a.last_synced_at).toLocaleString("ar-DZ")));
+     list.append(c);
+    });
+   }
+   await listAccounts();
   };
   const analyticsPage=async()=>{
    if(!owner())return;
