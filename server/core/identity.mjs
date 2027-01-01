@@ -15,19 +15,35 @@ export function validateVerifiedClaims(claims) {
     return null;
   }
 
-  if (!isNonEmptyString(claims.sub) || !isNonEmptyString(claims.tenant_id)) {
+  // Supabase can carry trusted application authorization data in the
+  // signed app_metadata claim. Never read user_metadata for authorization:
+  // users can edit it themselves. Explicit top-level claims remain supported
+  // for issuers that add tenant_id/roles through a trusted token hook.
+  const appMetadata = claims.app_metadata &&
+    typeof claims.app_metadata === "object" &&
+    !Array.isArray(claims.app_metadata)
+    ? claims.app_metadata
+    : null;
+  const tenantId = Object.hasOwn(claims, "tenant_id")
+    ? claims.tenant_id
+    : appMetadata?.tenant_id;
+  const roles = Object.hasOwn(claims, "roles")
+    ? claims.roles
+    : appMetadata?.roles;
+
+  if (!isNonEmptyString(claims.sub) || !isNonEmptyString(tenantId)) {
     return null;
   }
 
-  if (!Array.isArray(claims.roles) ||
-      !claims.roles.every((role) => isNonEmptyString(role))) {
+  if (!Array.isArray(roles) ||
+      !roles.every((role) => isNonEmptyString(role))) {
     return null;
   }
 
   return Object.freeze({
     subject: claims.sub,
-    tenantId: claims.tenant_id,
-    roles: Object.freeze([...new Set(claims.roles)]),
+    tenantId,
+    roles: Object.freeze([...new Set(roles)]),
   });
 }
 
