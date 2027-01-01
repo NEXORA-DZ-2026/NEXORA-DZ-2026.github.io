@@ -96,7 +96,7 @@ test("cancellation is owner-scoped and only applies before a worker claims the j
   assert.equal(call.values[1], ownerId);
 });
 
-test("rejects invalid worker limits and lease durations", () => {
+test("rejects invalid worker limits and lease durations", async () => {
   assert.throws(() => createPostgresVideoRenditionQueue(fakePool(), { leaseSeconds: 0 }), /leaseSeconds/);
   await assert.rejects(() => createPostgresVideoRenditionQueue(fakePool()).claim({ limit: 9 }), /claim limit/);
 });
