@@ -22,6 +22,75 @@ function digest(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+function stableJson(value) {
+  if (Array.isArray(value)) return value.map(stableJson);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.keys(value).sort().map((key) => [key, stableJson(value[key])]));
+  }
+  return value;
+}
+
+async function verifyStorageSnapshot(client, buckets, expected, {
+  pageSize, maxObjects, maxFolders, maxDepth,
+}) {
+  const currentBuckets = await client.listBuckets();
+  if (!Array.isArray(currentBuckets)) throw new TypeError("Bucket verification must return an array");
+  const names = currentBuckets.map((item) => safeSegment(item?.name, "bucket name")).sort();
+  const expectedNames = buckets.map((item) => item.name).sort();
+  if (JSON.stringify(names) !== JSON.stringify(expectedNames)) {
+    throw new Error("Storage buckets changed during export");
+  }
+
+  const current = new Map();
+  for (const bucket of currentBuckets) {
+    const pending = [{ prefix: "", depth: 0 }];
+    const visited = new Set();
+    while (pending.length) {
+      const { prefix, depth } = pending.shift();
+      if (visited.has(prefix)) throw new Error("Repeated folder during Storage verification");
+      visited.add(prefix);
+      let offset = 0;
+      for (;;) {
+        const page = await client.listObjects(bucket.name, prefix, offset, pageSize);
+        if (!Array.isArray(page)) throw new TypeError("Storage verification page must be an array");
+        for (const item of page) {
+          const entry = normalizeObject(bucket.name, prefix, item);
+          if (entry.isFolder) {
+            if (depth >= maxDepth || visited.size + pending.length >= maxFolders) {
+              throw new RangeError("Storage verification exceeded folder traversal limits");
+            }
+            pending.push({ prefix: entry.objectPath, depth: depth + 1 });
+          } else {
+            const key = `${bucket.name}/${entry.objectPath}`;
+            if (current.has(key)) throw new Error("Duplicate object during Storage verification");
+            if (current.size >= maxObjects) throw new RangeError("Storage verification exceeded maxObjects");
+            current.set(key, item);
+          }
+        }
+        offset += page.length;
+        if (page.length < pageSize) break;
+      }
+    }
+  }
+  if (current.size !== expected.size) throw new Error("Storage object set changed during export");
+  for (const [key, original] of expected) {
+    const latest = current.get(key);
+    if (!latest || latest.id !== original.id ||
+        latest.updated_at !== original.updated_at ||
+        JSON.stringify(stableJson(latest.metadata ?? null)) !==
+          JSON.stringify(stableJson(original.metadata ?? null))) {
+      throw new Error("Storage object metadata changed during export");
+    }
+    const separator = key.indexOf("/");
+    const bucket = key.slice(0, separator);
+    const objectPath = key.slice(separator + 1);
+    const bytes = await client.downloadObject(bucket, objectPath);
+    if (!(bytes instanceof Uint8Array) || digest(bytes) !== original.sha256) {
+      throw new Error("Storage object bytes changed during export verification");
+    }
+  }
+}
+
 
 /**
  * Supabase Storage REST adapter for server-side backup jobs.
@@ -162,6 +231,7 @@ export async function exportStorageSnapshot({
   };
   const seenBuckets = new Set();
   const seenObjects = new Set();
+  const expectedObjects = new Map();
 
   for (const rawBucket of buckets) {
     const bucketName = safeSegment(rawBucket?.name, "bucket name");
@@ -227,7 +297,7 @@ export async function exportStorageSnapshot({
             throw new RangeError("Storage export exceeded maxTotalBytes");
           }
           const fileHash = digest(bytes);
-          manifest.objects.push({
+          const objectRecord = {
             bucket: bucketName,
             path: entry.objectPath,
             size: bytes.byteLength,
@@ -238,6 +308,13 @@ export async function exportStorageSnapshot({
             lastAccessedAt: rawItem.last_accessed_at ?? null,
             metadata: rawItem.metadata && typeof rawItem.metadata === "object"
               ? rawItem.metadata : null,
+          };
+          manifest.objects.push(objectRecord);
+          expectedObjects.set(key, {
+            id: rawItem.id ?? null,
+            updated_at: rawItem.updated_at ?? null,
+            metadata: rawItem.metadata ?? null,
+            sha256: fileHash,
           });
           manifest.objectCount += 1;
           manifest.totalBytes += bytes.byteLength;
@@ -247,6 +324,10 @@ export async function exportStorageSnapshot({
       }
     }
   }
+
+  await verifyStorageSnapshot(client, buckets, expectedObjects, {
+    pageSize, maxObjects, maxFolders, maxDepth,
+  });
 
   manifest.objects.sort((a, b) =>
     a.bucket.localeCompare(b.bucket) || a.path.localeCompare(b.path));
