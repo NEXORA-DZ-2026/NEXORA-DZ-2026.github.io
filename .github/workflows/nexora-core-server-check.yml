@@ -40,3 +40,36 @@ jobs:
 
       - name: Run isolated server tests
         run: node --test server/test/*.test.mjs
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nexora_test
+          POSTGRES_USER: nexora_test
+          POSTGRES_PASSWORD: nexora_test_only_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora_test -d nexora_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXORA_TEST_DATABASE_URL: postgres://nexora_test:nexora_test_only_ci@127.0.0.1:5432/nexora_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install PostgreSQL client driver for isolated test
+        run: npm install --prefix server --no-save --package-lock=false pg@8
+
+      - name: Run real PostgreSQL persistence and concurrency test
+        run: node --test server/test/postgres-session-store.integration.test.mjs
