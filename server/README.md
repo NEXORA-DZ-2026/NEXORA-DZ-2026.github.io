@@ -226,3 +226,28 @@ Focused tests:
 ```sh
 node --test server/test/video-rendition-batch.test.mjs
 ```
+
+
+## Durable video rendition job queue (development-only)
+
+`server/migrations/004_video_rendition_jobs.sql` defines a private PostgreSQL
+queue table in the unexposed `nexora_core` schema. The migration is a file only;
+it has not been applied to Supabase or production. The backend adapter
+`server/core/postgres-video-rendition-queue.mjs` provides idempotent enqueue,
+bounded `FOR UPDATE SKIP LOCKED` claims, random lease tokens, lease-guarded
+completion/failure, capped exponential retry, exhausted-lease dead lettering,
+and owner-scoped cancellation before claim. Source paths must be prefixed by
+the owner UUID and source bucket/targets are allowlisted. The adapter does not
+download source media, invoke FFmpeg, call Storage, expose HTTP endpoints, or
+provision worker credentials.
+
+Unit contract tests:
+
+```sh
+node --test server/test/postgres-video-rendition-queue.test.mjs
+```
+
+A separate CI integration test applies this migration only to the ephemeral
+local PostgreSQL database named `nexora_test`, then exercises real enqueue,
+claim, idempotency, stale-lease rejection, completion, cancellation and cleanup.
+No production database credentials are used.
