@@ -50,7 +50,7 @@ Tests use only Node's built-in test runner and an ephemeral loopback port.
 
 ## Session storage limitation
 
-The current session manager stores only token digests but keeps session state in process memory. It is a test/development adapter: sessions disappear on restart, are not shared across multiple server instances, and are not safe for production deployment. Production requires a durable shared store with atomic refresh rotation, transaction-safe reuse detection, expiry cleanup, revocation propagation, and operational backup/monitoring. Never log or persist raw access/refresh tokens.
+The active session manager still uses in-memory state and is not production-safe. A separate PostgreSQL persistence adapter and schema draft now exist under `server/core/postgres-session-store.mjs` and `server/migrations/001_session_store.sql`. The adapter uses parameterized queries, stores token digests rather than raw credentials, wraps writes in transactions, and locks refresh-token/session rows during rotation so concurrent refresh attempts serialize. It is not yet wired into the HTTP server, has not been run against a real PostgreSQL instance, and the migration has not been applied to any database. Production activation still requires a dedicated least-privilege DB role, real PostgreSQL integration/concurrency tests, expiry cleanup, backup/restore drills, monitoring, and security review. Never log or persist raw access/refresh tokens.
 
 ## Security boundary
 
