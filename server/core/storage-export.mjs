@@ -1,0 +1,170 @@
+import { createHash } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { pipeline } from "node:stream/promises";
+import { Readable } from "node:stream";
+
+function safeSegment(value, label) {
+  if (typeof value !== "string" || !value || value === "." || value === ".." ||
+      value.includes("/") || value.includes("\\") || value.includes("\0")) {
+    throw new TypeError(`Unsafe ${label}`);
+  }
+  return value;
+}
+
+function normalizeObject(bucket, prefix, item) {
+  if (!item || typeof item !== "object") throw new TypeError("Invalid Storage list entry");
+  const name = safeSegment(item.name, "Storage object name");
+  const isFolder = item.id == null;
+  const objectPath = prefix ? `${prefix}/${name}` : name;
+  return { bucket, name, objectPath, isFolder, item };
+}
+
+function digest(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+/**
+ * Export Storage through an injected, read-only adapter.
+ * Adapter contract:
+ *   listBuckets() -> [{name, public, file_size_limit, allowed_mime_types}]
+ *   listObjects(bucket, prefix, offset, limit) -> [{name, id, ...metadata}]
+ *   downloadObject(bucket, objectPath) -> Uint8Array | Buffer
+ *
+ * This module never logs credentials or URLs. The caller must supply a fresh
+ * destination directory and encrypt the completed directory before upload.
+ */
+export async function exportStorageSnapshot({
+  client,
+  destination,
+  pageSize = 100,
+  maxObjects = 100000,
+  maxObjectBytes = 250 * 1024 * 1024,
+}) {
+  if (!client || typeof client.listBuckets !== "function" ||
+      typeof client.listObjects !== "function" ||
+      typeof client.downloadObject !== "function") {
+    throw new TypeError("A read-only Storage adapter is required");
+  }
+  if (typeof destination !== "string" || !destination) {
+    throw new TypeError("A destination directory is required");
+  }
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 1000) {
+    throw new RangeError("pageSize must be between 1 and 1000");
+  }
+  if (!Number.isInteger(maxObjects) || maxObjects < 1 ||
+      !Number.isSafeInteger(maxObjectBytes) || maxObjectBytes < 1) {
+    throw new RangeError("Invalid export safety limits");
+  }
+
+  const root = path.resolve(destination);
+  await mkdir(root, { recursive: true });
+  const buckets = await client.listBuckets();
+  if (!Array.isArray(buckets)) throw new TypeError("Bucket listing must be an array");
+
+  const manifest = {
+    format: "nexora-storage-export-v1",
+    createdAt: new Date().toISOString(),
+    bucketCount: buckets.length,
+    objectCount: 0,
+    totalBytes: 0,
+    buckets: [],
+    objects: [],
+  };
+  const seenBuckets = new Set();
+  const seenObjects = new Set();
+
+  for (const rawBucket of buckets) {
+    const bucketName = safeSegment(rawBucket?.name, "bucket name");
+    if (seenBuckets.has(bucketName)) throw new Error("Duplicate bucket in Storage listing");
+    seenBuckets.add(bucketName);
+    const bucketDir = path.join(root, bucketName);
+    await mkdir(bucketDir, { recursive: true });
+    manifest.buckets.push({
+      name: bucketName,
+      public: rawBucket.public === true,
+      fileSizeLimit: rawBucket.file_size_limit ?? null,
+      allowedMimeTypes: Array.isArray(rawBucket.allowed_mime_types)
+        ? [...rawBucket.allowed_mime_types] : null,
+    });
+
+    const pending = [""];
+    const visitedPrefixes = new Set();
+    while (pending.length) {
+      const prefix = pending.shift();
+      if (visitedPrefixes.has(prefix)) throw new Error("Repeated Storage folder path");
+      visitedPrefixes.add(prefix);
+      let offset = 0;
+      for (;;) {
+        const page = await client.listObjects(bucketName, prefix, offset, pageSize);
+        if (!Array.isArray(page)) throw new TypeError("Storage object page must be an array");
+        for (const rawItem of page) {
+          const entry = normalizeObject(bucketName, prefix, rawItem);
+          if (entry.isFolder) {
+            pending.push(entry.objectPath);
+            continue;
+          }
+          const key = `${bucketName}/${entry.objectPath}`;
+          if (seenObjects.has(key)) throw new Error("Duplicate Storage object path");
+          seenObjects.add(key);
+          if (manifest.objectCount >= maxObjects) {
+            throw new RangeError("Storage export exceeded maxObjects");
+          }
+
+          const bytes = await client.downloadObject(bucketName, entry.objectPath);
+          if (!(bytes instanceof Uint8Array)) {
+            throw new TypeError("Storage download must return bytes");
+          }
+          if (bytes.byteLength > maxObjectBytes) {
+            throw new RangeError("Storage object exceeded maxObjectBytes");
+          }
+          const relativePath = path.join(bucketName, ...entry.objectPath.split("/"));
+          const outputPath = path.join(root, relativePath);
+          await mkdir(path.dirname(outputPath), { recursive: true });
+          const temporaryPath = `${outputPath}.nexora-part`;
+          try {
+            await writeFile(temporaryPath, bytes, { flag: "wx", mode: 0o600 });
+            await rename(temporaryPath, outputPath);
+          } catch (error) {
+            await rm(temporaryPath, { force: true });
+            throw error;
+          }
+
+          const fileHash = digest(bytes);
+          manifest.objects.push({
+            bucket: bucketName,
+            path: entry.objectPath,
+            size: bytes.byteLength,
+            sha256: fileHash,
+            id: typeof rawItem.id === "string" ? rawItem.id : null,
+            createdAt: rawItem.created_at ?? null,
+            updatedAt: rawItem.updated_at ?? null,
+            lastAccessedAt: rawItem.last_accessed_at ?? null,
+            metadata: rawItem.metadata && typeof rawItem.metadata === "object"
+              ? rawItem.metadata : null,
+          });
+          manifest.objectCount += 1;
+          manifest.totalBytes += bytes.byteLength;
+        }
+        offset += page.length;
+        if (page.length < pageSize) break;
+      }
+    }
+  }
+
+  manifest.objects.sort((a, b) =>
+    a.bucket.localeCompare(b.bucket) || a.path.localeCompare(b.path));
+  const manifestPath = path.join(root, "nexora-storage-manifest.json");
+  const manifestTemp = `${manifestPath}.part`;
+  await writeFile(manifestTemp, JSON.stringify(manifest, null, 2), {
+    flag: "wx", mode: 0o600,
+  });
+  await rename(manifestTemp, manifestPath);
+  return Object.freeze({
+    bucketCount: manifest.bucketCount,
+    objectCount: manifest.objectCount,
+    totalBytes: manifest.totalBytes,
+    manifestPath,
+  });
+}
