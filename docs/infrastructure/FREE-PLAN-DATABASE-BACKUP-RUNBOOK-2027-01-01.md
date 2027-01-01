@@ -297,3 +297,18 @@ The workflow is manual-only and requires the exact confirmation input `EXPORT_ST
 No secrets were configured and this workflow has not been triggered. The Storage exporter has not been run against the live project. Before any real run, the user must configure secrets independently in GitHub, preserve the private age identity offline, and approve the run. The service-role key must never be pasted into chat, committed to source, or exposed to the browser.
 
 The current workflow is a scaffold pending CI syntax validation and an isolated end-to-end run using a disposable Supabase test project. A live export remains blocked until that isolated workflow test and a decryption/restore drill are complete.
+
+
+### Final CI validation for the gated Storage workflow scaffold
+
+Core Server Checks run 111 on commit `5c82904e632acdaf88289614d5e719e14894bcc4` completed successfully:
+- Actionlint v1.7.7 validated `.github/workflows/nexora-encrypted-storage-export.yml` syntax and expressions.
+- Node syntax checks passed for the Storage export engine and runner.
+- Core test suite: 72 tests, 71 passed, 0 failed, 1 skipped.
+- PostgreSQL 16 integration passed.
+- Supabase CLI v3 compatibility passed.
+- age encryption/checksum/decryption round-trip passed.
+- NEXORA validation run 922 passed.
+- Cloudflare Pages build check run 121 remained pending at the time of final poll.
+
+The workflow is syntax-validated but has not been manually dispatched. No repository secrets were configured, no real project credentials were used, and no live Storage export or restore was performed.
