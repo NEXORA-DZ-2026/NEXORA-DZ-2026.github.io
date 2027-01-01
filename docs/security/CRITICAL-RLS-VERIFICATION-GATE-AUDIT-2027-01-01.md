@@ -50,3 +50,13 @@ The story-specific SELECT policy additionally calls `nexora_can_view_story`, but
 - Controlled reproduction: not yet run.
 - Production fix: not applied.
 - PR #60: documentation only; remains draft and unmerged.
+
+## Controlled synthetic reproduction — 2027-01-01
+
+- Added `server/security/test-rls-gate-policies.sql` and a dedicated PostgreSQL 17 CI job.
+- The fixture uses two synthetic account UUIDs and a disposable table only; it does not connect to the live Supabase project.
+- The test reproduced the permissive-policy composition: account A, with the synthetic `app_metadata.nexora_verified=true` claim, could see both rows and update account B's row when the broad `FOR ALL` gate was present.
+- The test then replaced that broad gate with operation-specific predicates that also require `owner_id = auth.uid()`. Account A could see only its own row, could not update account B's row, and could still update its own row.
+- GitHub Actions run `53077444894` completed successfully on commit `8c78ec99a6dd036bc3429c0b43e25c046e708e66`; the new `postgres-rls-policy-regression` job passed, as did the existing Core Server, PostgreSQL session integration, Auth restore rehearsal, backup CLI, encryption, NEXORA validation, and Cloudflare build checks.
+- This confirms the PostgreSQL policy-composition risk and validates the narrow predicate pattern in a synthetic fixture. It does **not** prove every live table is exploitable or that this fixture is a complete Supabase environment. Production table grants, policies, triggers, helper functions, RPC paths, and JWT issuance still require table-by-table review.
+- No production policy, grant, row, Auth setting, Storage object, DNS record, or deployment was changed. No fix has been applied to live Supabase.
