@@ -421,3 +421,10 @@ CI for commit `78cf21c60a71baf6d2f46819ce4c96259ee49bac`:
 - Cloudflare Pages build check: success.
 
 These checks validate code, fixtures, encryption mechanics, and an isolated PostgreSQL integration test only. They do not constitute a live NEXORA Storage export or a restore into another Supabase project.
+
+
+### Isolated Storage archive restore rehearsal
+
+A CI-only restore rehearsal now creates a synthetic Storage export containing one fixture bucket, metadata snapshot, manifest and object file. It packages the fixture as a tar.gz archive, extracts it into a separate empty temporary directory using non-owner/non-permission-preserving extraction, then reruns the full metadata, manifest, path and SHA-256 verifier against the restored directory. It also checks the restored object bytes.
+
+This is an isolated archive/file restore test only. It does not recreate Supabase buckets, policies, ownership, timestamps, Auth records, Edge Functions, or managed Storage metadata in a live Supabase project. No NEXORA production data is involved.
