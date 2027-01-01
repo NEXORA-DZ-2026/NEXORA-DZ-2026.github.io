@@ -108,7 +108,7 @@ test("session refresh writes a metadata-only denied audit event", async () => {
     const response = await fetch(`${baseUrl}/v1/session/refresh`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ refreshToken: "x".repeat(40) }),
+      body: JSON.stringify({ refreshToken: "x".repeat(43) }),
     });
     assert.equal(response.status, 401);
     assert.equal(events.length, 1);
