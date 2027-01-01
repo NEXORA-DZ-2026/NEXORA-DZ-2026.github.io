@@ -290,12 +290,13 @@ export function startNexoraServer({
   port = Number(process.env.NEXORA_PORT || 8080),
   verifyAccessToken = null,
   sessionManager,
+  rateLimiter,
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new TypeError("NEXORA_PORT must be an integer from 0 to 65535");
   }
 
-  const server = createNexoraServer({ verifyAccessToken, sessionManager });
+  const server = createNexoraServer({ verifyAccessToken, sessionManager, rateLimiter });
   server.listen(port, host);
   return server;
 }
