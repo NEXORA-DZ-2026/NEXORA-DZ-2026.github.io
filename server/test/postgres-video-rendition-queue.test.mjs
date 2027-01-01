@@ -18,6 +18,7 @@ function fakePool() {
         query: async (sql, values) => {
           calls.push({ sql, values });
           if (sql === "BEGIN" || sql === "COMMIT" || sql === "ROLLBACK") return { rows: [] };
+          if (sql.includes("WITH exhausted")) return { rows: [] };
           if (sql.includes("INSERT INTO nexora_core.video_rendition_jobs")) {
             return { rows: [{ id: jobId, owner_id: ownerId, client_request_id: requestId, state: "pending", targets: JSON.parse(values[7]), attempts: 0 }] };
           }
@@ -97,5 +98,5 @@ test("cancellation is owner-scoped and only applies before a worker claims the j
 
 test("rejects invalid worker limits and lease durations", () => {
   assert.throws(() => createPostgresVideoRenditionQueue(fakePool(), { leaseSeconds: 0 }), /leaseSeconds/);
-  assert.throws(() => createPostgresVideoRenditionQueue(fakePool()).claim({ limit: 9 }), /claim limit/);
+  await assert.rejects(() => createPostgresVideoRenditionQueue(fakePool()).claim({ limit: 9 }), /claim limit/);
 });
