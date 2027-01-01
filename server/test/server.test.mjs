@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createNexoraServer } from "../core/server.mjs";
+
+async function withServer(run) {
+  const server = createNexoraServer();
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+
+  const address = server.address();
+  const baseUrl = `http://127.0.0.1:${address.port}`;
+
+  try {
+    await run(baseUrl);
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve());
+    });
+  }
+}
+
+test("health endpoint reports liveness without exposing runtime details", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/healthz`);
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.service, "nexora-core");
+    assert.equal(body.status, "alive");
+    assert.ok(body.requestId);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(response.headers.get("x-frame-options"), "DENY");
+    assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+    assert.equal(response.headers.get("server"), null);
+  });
+});
+
+test("readiness fails closed until dependencies are implemented and checked", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/readyz`);
+    const body = await response.json();
+
+    assert.equal(response.status, 503);
+    assert.equal(body.status, "not_ready");
+  });
+});
+
+test("unsupported paths return a structured 404", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/private-data`);
+    const body = await response.json();
+
+    assert.equal(response.status, 404);
+    assert.equal(body.error, "not_found");
+    assert.ok(body.requestId);
+  });
+});
+
+test("health endpoint rejects unsupported methods", async () => {
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/healthz`, { method: "POST" });
+    const body = await response.json();
+
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get("allow"), "GET, HEAD");
+    assert.equal(body.error, "method_not_allowed");
+  });
+});
+
+test("each response receives a distinct request identifier", async () => {
+  await withServer(async (baseUrl) => {
+    const first = await fetch(`${baseUrl}/healthz`);
+    const second = await fetch(`${baseUrl}/healthz`);
+
+    assert.ok(first.headers.get("x-request-id"));
+    assert.ok(second.headers.get("x-request-id"));
+    assert.notEqual(
+      first.headers.get("x-request-id"),
+      second.headers.get("x-request-id"),
+    );
+  });
+});
