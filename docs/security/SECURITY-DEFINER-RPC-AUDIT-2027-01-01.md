@@ -449,3 +449,45 @@ This follow-up inspected the complete live definitions and effective authenticat
 ### Scope
 
 - This review combined live Storage policy metadata with source inspection of the current PR branch's `index.html`. It did not upload, read, alter, or delete any Storage object, and made no production policy or bucket changes.
+
+
+
+## 18. Repository-wide media lifecycle follow-up — read-only (2027-01-01)
+
+### Corrections to the first-pass story review
+
+- The current branch's story composer explicitly limits each story to **one** selected image or video. Its file-picker handler truncates a multi-file selection to the first file, and the preview also renders only the first file. Therefore, the earlier concern that the current UI publishes mixed image/video arrays and derives `media_type` only from the first item is **not demonstrated for the current UI path**. The database insert still stores arrays, so direct API/older-client callers would need a separate compatibility check before assuming the invariant is universal.
+- Ordinary posts are different: the current composer accepts multiple image files, stores their paths in `media_urls`, and stores the first path in `media_url`. Its current file-selection helper filters to images. The upload helper also accepts video MIME types, but the current post composer does not pass videos through that helper via its normal selection path.
+
+### Confirmed cleanup gaps in current frontend source
+
+- `deletePost(id)` deletes the caller-owned `posts` row and refreshes the feed; it does not read `media_url`/`media_urls` first and does not remove corresponding objects from `nexora-stories`. Since the post upload helper stores objects under `{auth.uid()}/posts/...` in that bucket, deleting a post through this path leaves its uploaded media objects behind unless another independent cleanup process exists. No such process was found in the checked repository source. This is a source-confirmed orphan/retention risk; no live object count was queried.
+- `deleteStory(s)` deletes the story row first, then requests removal of its media paths and optional audio path. It does not inspect the Storage remove result. If object removal fails after the row deletion, the object path is no longer recoverable from that story row and can remain orphaned. This is a failure-handling gap; no removal was attempted.
+- The music-library delete handler deletes the `music_library` row and refreshes the UI; it does not remove an associated uploaded object. The upload helper stores local uploads under `library/{user_id}/...` in the public `music-library` bucket and returns a public URL. For rows backed by those uploaded files, deletion can leave public objects behind. Rows whose source is external may not have a Storage object, so cleanup must distinguish source types and ownership.
+- The delivery-order upload path has a compensating cleanup attempt when order submission fails before detail creation; the marketplace product upload path also attempts to remove the newly uploaded image if the product RPC fails. These are positive compensating paths, but their cleanup results should be checked and retried rather than silently assumed successful.
+- Ad campaign submission attempts to remove uploaded creative/proof files when the campaign insert fails. This is also a positive compensating path; no runtime failure injection was performed.
+
+### Message attachment source coverage
+
+- The repository tree for this branch contains one main browser application file (`index.html`), five Supabase Edge Function entry points, and the isolated server modules. The checked browser application has no reference to `nexora-message-media` or `message_attachments`; the checked Edge Functions and server modules also contain no matching upload implementation.
+- This narrows the earlier uncertainty: no message-attachment upload implementation was found in the current repository branch. It does **not** prove that the feature is absent from already deployed/cached clients, third-party integrations, or an external service. The live bucket policies and attachment metadata table remain present. Do not remove them until deployed-client compatibility and the intended product feature are established.
+
+### Additional path observations
+
+- Post media and story media share the private `nexora-stories` bucket but use distinct first-level subfolders `posts` and `stories`, both beneath the authenticated user's UUID. The current source paths are consistent with the previously observed user-folder ownership rule.
+- Public profile/avatar/cover uploads use `public-media/{auth.uid()}/{folder}/...`, consistent with the first-folder ownership rule. The fixed owner mascot path `nexora-ai/mascot.png` remains the previously documented exception and likely policy mismatch.
+- The current `music-library` upload path is `library/{auth.uid()}/...`, which is not the same first-folder convention used by the user-owned public-media policy. Its live policies must be reviewed independently; do not infer that the public-media rule applies to this separate bucket.
+
+### Recommended remediation order (not applied)
+
+1. Introduce a durable, idempotent media-cleanup workflow that captures object paths before deleting parent rows, queues failed removals, retries safely, and periodically reconciles orphan candidates. Do not rely on a browser-only cleanup after a database delete.
+2. Define and test explicit lifecycle ownership for posts, stories, music tracks, marketplace images, delivery attachments, ad creatives/proofs, and message attachments.
+3. Check and surface every Storage remove result; preserve retryable object references until cleanup is confirmed.
+4. Add isolated tests for successful delete, Storage failure after row deletion, duplicate retry, and unauthorized cross-user deletion. Use synthetic local/test Storage only.
+5. Reconcile the story UI's one-file rule with database constraints and older-client behavior before making schema or policy changes.
+6. Complete a deployment/cached-client inventory for the message-attachment feature before changing its bucket, table, or RPCs.
+
+### Verification boundary
+
+- This section is based on source inspection of the PR branch and read-only catalog/policy metadata already recorded above. No Storage objects were listed, downloaded, uploaded, or deleted. No RPC was executed. No production bucket, policy, database object, or user data changed.
+- No deployed browser session or separate-account device test was available in this review. The findings are source/catalog-confirmed or explicitly qualified above, not runtime proof.
