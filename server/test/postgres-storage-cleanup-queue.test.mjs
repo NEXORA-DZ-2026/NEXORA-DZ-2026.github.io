@@ -51,6 +51,8 @@ test("claims with bounded concurrency and lease-based SQL", async () => {
   assert.deepEqual(await queue.claim({limit:3}),[]);
   assert.match(pool.calls[0].sql,/FOR UPDATE SKIP LOCKED/);
   assert.match(pool.calls[0].sql,/lease_until/);
+  assert.match(pool.calls[0].sql,/lease_expired_max_attempts/);
+  assert.match(pool.calls[0].sql,/attempts >= max_attempts/);
   assert.equal(pool.calls[0].values[1],3);
   assert.equal(pool.calls[0].values[2],45);
 });
