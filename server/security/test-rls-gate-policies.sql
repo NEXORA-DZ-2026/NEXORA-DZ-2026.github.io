@@ -165,7 +165,7 @@ CREATE OR REPLACE FUNCTION public.nexora_story_visibility_allowed(
 ) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path TO ''
-AS $
+AS $$
  SELECT auth.uid() IS NOT NULL AND (
    auth.uid() = p_owner_id
    OR p_visibility = 'public'
@@ -179,13 +179,13 @@ AS $
      )
    )
  )
-$;
+$$;
 GRANT SELECT ON public.nexora_story_visibility_fixture,
                 public.nexora_story_friend_fixture TO authenticated;
 GRANT EXECUTE ON FUNCTION public.nexora_story_visibility_allowed(uuid,text) TO authenticated;
 
 SET ROLE authenticated;
-DO $
+DO $$
 DECLARE
   v_user_a uuid := '10000000-0000-4000-8000-000000000001';
   v_user_b uuid := '20000000-0000-4000-8000-000000000002';
@@ -213,7 +213,7 @@ BEGIN
     RAISE EXCEPTION 'Unrelated user must not see private story';
   END IF;
 END
-$;
+$$;
 RESET ROLE;
 
 DROP FUNCTION public.nexora_story_visibility_allowed(uuid,text);
