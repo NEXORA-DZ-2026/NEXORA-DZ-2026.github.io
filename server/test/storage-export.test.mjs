@@ -234,3 +234,52 @@ test("refuses to write into a non-empty destination", async () => {
     await rm(destination, { recursive: true, force: true });
   }
 });
+
+
+test("fails closed if an object changes between export and verification", async () => {
+  const destination = await mkdtemp(path.join(os.tmpdir(), "nexora-storage-mutated-"));
+  const base = fakeClient();
+  let downloads = 0;
+  const client = {
+    listBuckets: (...args) => base.listBuckets(...args),
+    listObjects: (...args) => base.listObjects(...args),
+    async downloadObject(bucket, objectPath) {
+      downloads += 1;
+      if (downloads === 2) return Buffer.from("changed bytes");
+      return base.downloadObject(bucket, objectPath);
+    },
+  };
+  try {
+    await assert.rejects(
+      () => exportStorageSnapshot({ client, destination }),
+      /bytes changed during export verification/,
+    );
+    assert.equal((await readdir(destination)).includes("nexora-storage-manifest.json"), false);
+  } finally {
+    await rm(destination, { recursive: true, force: true });
+  }
+});
+
+test("fails closed if the Storage object inventory changes during export", async () => {
+  const destination = await mkdtemp(path.join(os.tmpdir(), "nexora-storage-inventory-"));
+  const base = fakeClient();
+  let bucketListings = 0;
+  const client = {
+    async listBuckets() {
+      bucketListings += 1;
+      const buckets = await base.listBuckets();
+      return bucketListings === 1 ? buckets : [...buckets, { name: "late-added-bucket" }];
+    },
+    listObjects: (...args) => base.listObjects(...args),
+    downloadObject: (...args) => base.downloadObject(...args),
+  };
+  try {
+    await assert.rejects(
+      () => exportStorageSnapshot({ client, destination }),
+      /buckets changed during export/,
+    );
+    assert.equal((await readdir(destination)).includes("nexora-storage-manifest.json"), false);
+  } finally {
+    await rm(destination, { recursive: true, force: true });
+  }
+});
