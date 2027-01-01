@@ -187,3 +187,17 @@ quality, platform compliance, creator-media behavior, or Android playback. The w
 durable queue, storage, authorization, quotas, or a deployed compute host. This
 remains a development-only implementation slice; the feature stays open.
 \n
+
+### Multi-platform batch execution slice
+
+- [x] Add bounded sequential orchestration for independent platform renditions from one immutable master.
+- [x] Continue later target renders when one target fails and return per-target outcomes.
+- [x] Reject duplicate destinations and verify the source master hash before and after each render.
+- [ ] Run the new batch unit tests and real-media batch integration test in CI.
+- [ ] Connect the batch runner to authenticated generation-job creation, durable leases, private storage, and owner/user quotas.
+- [ ] Add subject-aware tracking, shot-aware reframing, safe-area/caption/audio adaptation, and creator-editable timelines.
+- [ ] Validate actual playback and editing on Android, iPhone, tablet, and desktop browsers.
+
+The batch runner is not a production worker and does not claim AI tracking or
+platform publishing. The source master remains immutable; each output is a
+separate rendition asset.
