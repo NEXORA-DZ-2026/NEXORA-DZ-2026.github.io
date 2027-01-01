@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Fail-closed validator for evidence-backed campaign metric snapshots."""
 from datetime import datetime
+import math
 
 PLATFORMS = {"tiktok", "instagram", "facebook", "youtube"}
 SOURCES = {"official_api", "nexora_first_party", "owner_manual"}
@@ -22,13 +23,17 @@ def validate_snapshot(payload):
         if key not in payload:
             errors.append(f"missing {key}")
 
+    if not isinstance(payload.get("campaign_id"), str) or not payload.get("campaign_id", "").strip():
+        errors.append("campaign_id must be a non-empty string")
     if payload.get("platform") not in PLATFORMS:
         errors.append("unsupported platform")
     if payload.get("source") not in SOURCES:
         errors.append("unsupported metric source")
 
     try:
-        datetime.fromisoformat(payload.get("captured_at", "").replace("Z", "+00:00"))
+        captured_at = datetime.fromisoformat(payload.get("captured_at", "").replace("Z", "+00:00"))
+        if captured_at.tzinfo is None or captured_at.utcoffset() is None:
+            errors.append("captured_at must include an explicit timezone")
     except (AttributeError, ValueError):
         errors.append("captured_at must be an ISO-8601 timestamp")
 
@@ -40,8 +45,14 @@ def validate_snapshot(payload):
         errors.append("integration must be verified before platform metrics are accepted")
     if integration.get("connection_status") != "connected":
         errors.append("platform account must be connected")
-    if not isinstance(integration.get("granted_scopes"), list):
-        errors.append("granted_scopes must be a list")
+    scopes = integration.get("granted_scopes")
+    if not isinstance(scopes, list) or any(not isinstance(scope, str) or not scope.strip() for scope in scopes):
+        errors.append("granted_scopes must be a list of non-empty strings")
+    if payload.get("source") == "official_api":
+        if not integration.get("external_account_id"):
+            errors.append("official_api snapshots require verified account identity")
+        if not isinstance(scopes, list) or not scopes:
+            errors.append("official_api snapshots require at least one granted scope")
 
     metrics = payload.get("metrics")
     if not isinstance(metrics, dict):
@@ -60,16 +71,21 @@ def validate_snapshot(payload):
             continue
         if status == "available":
             value = entry.get("value")
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
-                errors.append(f"{name} available value must be a non-negative number")
-            if payload.get("source") == "official_api" and not entry.get("source_metric"):
-                errors.append(f"{name} from official_api requires source_metric")
+            valid_number = (
+                not isinstance(value, bool)
+                and isinstance(value, (int, float))
+                and math.isfinite(value)
+                and value >= 0
+            )
+            if not valid_number:
+                errors.append(f"{name} available value must be a finite non-negative number")
+            if payload.get("source") == "official_api":
+                source_metric = entry.get("source_metric")
+                if not isinstance(source_metric, str) or not source_metric.strip():
+                    errors.append(f"{name} from official_api requires source_metric")
         elif "value" in entry:
             errors.append(f"{name} must omit value when status is {status}")
 
-    if payload.get("source") == "official_api":
-        if integration.get("verified") is not True or not integration.get("external_account_id"):
-            errors.append("official_api snapshots require verified account identity")
     if payload.get("source") == "nexora_first_party" and not payload.get("event_definition_version"):
         errors.append("first-party metrics require event_definition_version")
 
