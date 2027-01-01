@@ -106,3 +106,63 @@ NEXORA AI Studio must support localization of user-owned or authorized songs, vi
 ## Current truth
 
 This document is an architecture baseline, not an implementation claim. No image/video model has been downloaded, registered, trained, deployed, or tested. No GPU server has been provisioned. Production remains unchanged.
+
+## Cross-platform video adaptation and multi-format publishing
+
+A single creative project must be adaptable into platform-specific deliverables without destroying or replacing the original master. This is a first-class capability of the NEXORA video/music-video studio, not a simple resize button and not a dependency on a third-party editing service.
+
+### Creator workflow
+
+1. Create or import an authorized source video and preserve it as an immutable master asset.
+2. Choose one or more target outputs (for example TikTok, YouTube long-form, YouTube Shorts, Facebook Feed, Facebook Reels, and Instagram Reels/Stories).
+3. Generate a separate editable rendition for each target from the same source timeline.
+4. Preview each rendition, inspect automated reframing and safe areas, and manually adjust crop, focal point, scene boundaries, captions, overlays, audio, and duration.
+5. Export each rendition independently while retaining links to the source project, source media, edit decisions, model/runtime versions, and export settings.
+
+### Rendition profiles
+
+Profiles are versioned configuration, not hard-coded assumptions. Each profile records supported aspect ratios, resolution and frame-rate choices, duration constraints where applicable, container/codec/audio settings, caption treatment, and interface-safe regions. Platform specifications change; profiles must be reviewed and updated from official platform documentation before release.
+
+Initial profile targets:
+- TikTok: vertical 9:16 as the default short-form rendition.
+- YouTube: landscape 16:9 for standard videos; vertical 9:16 for Shorts.
+- Facebook: feed and Reels renditions with suitable landscape, square 1:1, or vertical framing according to the selected placement.
+- Instagram: Reels/Stories vertical and feed-compatible variants.
+
+Never state that one profile is universally optimal for every placement. The creator chooses the destination and can override defaults.
+
+### Adaptation engine requirements
+
+- **Non-destructive reframing:** preserve the source master; create new crop/transform decisions per rendition.
+- **Subject-aware tracking:** detect and track relevant people, products, action, and focal objects across shots; keep important subjects inside the target frame. Fall back to a review flag when confidence is low.
+- **Shot-aware composition:** choose per-shot framing, avoid cutting faces, hands, products, or essential text, and allow different focal points for different shots.
+- **Timeline adaptation:** optionally shorten, reorder, or select shots for a target duration, but never silently remove essential narrative content. Show every AI-proposed edit and allow creator approval/undo.
+- **Safe-area layout:** reposition captions, titles, logos, and call-to-action elements away from platform interface overlays; keep text readable and within title/action safe zones.
+- **Audio continuity:** preserve dialogue intelligibility, music, effects, loudness intent, and sync when a rendition is trimmed or reframed. Do not stretch audio unnaturally.
+- **Caption localization:** support per-platform subtitle placement, line length, font sizing, language variants, and optional burned-in captions or separate subtitle files.
+- **Quality-aware export:** validate dimensions, aspect ratio, frame rate, codec/container, audio stream, duration, file integrity, and playback before marking an export successful.
+- **Versioning and provenance:** store source/master ID, rendition profile version, edit-decision list, crop tracks, caption/audio versions, export settings, and checksums. Each rendition remains editable and reproducible.
+- **Batch and retry safety:** one failed destination export must not corrupt successful renditions or the source project; retries are idempotent and report per-output status.
+- **Rights and platform policy:** only adapt content the creator owns or is authorized to use; provide a review step for music, footage, logos, and platform-specific publishing restrictions.
+
+### Acceptance tests before closing this feature
+
+- Produce one real source video and create separate TikTok, YouTube landscape, YouTube Shorts, and Facebook renditions from that same project.
+- Verify each output's actual dimensions, aspect ratio, duration, codec/container, audio/video sync, playback integrity, and safe-area layout.
+- Test portrait and landscape sources, multiple subjects, moving subjects, fast cuts, text overlays, low-confidence tracking, and shots where automatic crop would lose essential content.
+- Confirm the master is byte-identical before and after adaptation and every rendition has an independent editable timeline/version.
+- Confirm creator edits, undo, re-export, retry after failure, and one-destination failure isolation.
+- Perform practical playback and visual review on Android and supported desktop/mobile browsers; platform upload validation remains a separate step and must not be claimed unless actually performed.
+- Record test media, expected/actual results, failures, and unresolved cases. The feature remains open until all mandatory acceptance criteria pass.
+
+### Delivery checklist
+
+- [ ] Define and version platform rendition profiles from current official platform specifications.
+- [ ] Implement non-destructive project/rendition data contracts and edit-decision lists.
+- [ ] Implement subject-aware tracking and shot-aware automatic reframing with confidence-based review.
+- [ ] Implement timeline adaptation, safe-area layout, caption and audio adaptation.
+- [ ] Implement independent render/export workers, validation, retries, and per-rendition status.
+- [ ] Add automated unit, integration, media-integrity, and regression tests.
+- [ ] Run real-media acceptance tests and Android/device playback review.
+- [ ] Obtain creator acceptance before marking the feature complete.
+
