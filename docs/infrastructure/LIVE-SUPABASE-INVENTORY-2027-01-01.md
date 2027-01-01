@@ -152,26 +152,40 @@ The live `storage.objects` policy catalog was inspected. Observed controls inclu
 **Follow-up items:** the `nexora-message-media` bucket currently has no bucket-level size limit or MIME allowlist, and `nexora-stories` has no bucket-level MIME allowlist. Verify that all upload paths enforce byte-size, actual file-type/content validation, and safe processing server-side. Also test that object paths cannot be forged to bypass the corresponding row/participant checks. This catalog review is not a runtime upload-abuse test.
 
 
-## 10. Critical migration-source reconciliation finding
+## 10. Critical migration-source reconciliation finding — corrected by migration-name comparison
 
-A read-only comparison was made between Supabase's applied migration history and the SQL files present in `supabase/migrations/` on this PR branch:
+A read-only comparison was made between the live Supabase migration history and the SQL files in `supabase/migrations/` on this branch. The comparison was refined to compare both migration version identifiers and migration names; version-only matching had overstated the number of repository migrations absent from the live history.
 
-- Live Supabase migration history: **192** applied migration records.
-- Repository migration directory: **7** SQL migration files.
-- Version matches between the two sets: **2**.
-- Live migration versions with no matching SQL file in the repository: **190**.
-- Repository migration files whose versions are not present in live applied history: **5**.
+- Live Supabase migration history: **192** records.
+- Repository migration directory: **7** SQL files.
+- Exact version matches: **2**.
+- Repository migration names that also appear in live history: **6 of 7**.
+- Four of those six matching names were applied under different version identifiers than the repository filenames.
+- One repository migration name has no matching name in the live history: `nexora_social_promotion_requests`.
+- **186 live migration names have no matching SQL source file in this repository directory.**
 
-The five repository files not present in the live applied history are:
+The four matching names with different version identifiers are:
 
-- `20261231153000_nexora_social_promotion_requests.sql`
-- `20261231180000_nexora_ai_image_daily_quota.sql`
-- `20261231181000_harden_nexora_ai_image_quota.sql`
-- `20261231182000_use_algeria_local_day_for_image_quota.sql`
-- `20261231183000_nexora_harden_ai_chat_quota_server_only.sql`
+| Repository file version | Live applied version | Migration name |
+|---|---|---|
+| 20261231180000 | 20261231154821 | nexora_ai_image_daily_quota |
+| 20261231181000 | 20261231154942 | harden_nexora_ai_image_quota |
+| 20261231182000 | 20261231155033 | use_algeria_local_day_for_image_quota |
+| 20261231183000 | 20261231160100 | nexora_harden_ai_chat_quota_server_only |
 
-**Severity: critical for portability and recovery planning.** The repository, as currently inventoried, is not a complete reproducible record of the live database migration history. A fresh environment cannot be assumed to reconstruct the current schema from these seven files.
+The two exact version/name matches are `optimize_owner_creator_rls_and_fk_indexes` and `add_secure_per_user_ai_chat_quota`.
 
-This comparison only compares migration version identifiers and file presence; it does not prove that the two matching files have identical contents to the SQL originally applied, nor does it reconstruct schema drift. The 190 missing SQL sources must be recovered from trustworthy backups, migration artifacts, or reviewed schema/function exports before any rebuild, restore, provider migration, or destructive database work.
+### Source-recovery checks performed
 
-**Do not** apply the five unmatched repository migrations automatically, mark missing versions as applied, reset migration history, or edit live migration records to force alignment. First recover and checksum the original SQL, compare each object definition and dependency, then create a reviewed baseline/reconciliation plan with a verified isolated restore.
+- The current `main` branch has the same seven migration files as this PR branch.
+- GitHub path history for `supabase/migrations` currently exposes one merge commit containing the seven-file migration directory; no earlier migration SQL sources were found in that path history.
+- The legacy `alaeddinelassoui6-lgtm/ALA-EXPRES` repository is a small static HTML/PWA repository and has no `supabase/migrations` directory.
+- No SQL was reconstructed or applied from migration names alone.
+
+**Severity: critical for reproducible recovery and portability.** The repository is not currently a complete source-of-truth for the live database's migration history. The 186 live migration names without source files include application-specific schema and policy changes; a fresh environment cannot be assumed to reconstruct the current database from the repository.
+
+The one unmatched repository migration, `nexora_social_promotion_requests`, must also be checked against the live schema before deciding whether it is obsolete, unapplied, superseded, or recorded under another name. Do not apply it merely because it exists in Git.
+
+**Do not** apply unmatched migrations automatically, mark missing versions as applied, reset migration history, or edit live migration records to force alignment. The next safe step is to preserve a read-only live schema/catalog snapshot (tables, columns, constraints, indexes, views, functions, triggers, policies, grants and storage policies), then recover original SQL from trusted backups, Supabase migration artifacts, or the developer's original environment. Reconcile each object and dependency against the live database, and verify the resulting baseline in an isolated restore before any rebuild, provider migration, or destructive operation.
+
+This comparison is based on migration version/name metadata and repository path history. It does not prove that matching SQL file contents are byte-identical to the original applied SQL, nor does it replace a full object-by-object schema drift audit.
