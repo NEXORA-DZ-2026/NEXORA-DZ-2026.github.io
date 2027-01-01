@@ -50,6 +50,7 @@ jobs:
           node --check server/core/server.mjs
           node --check server/core/video-renditions.mjs
           node --check server/core/video-renderer.mjs
+          node --check server/core/video-rendition-worker.mjs
           node --check server/core/video-rendition-batch.mjs
           node --check server/core/postgres-video-rendition-queue.mjs
           node --check server/core/identity.mjs
