@@ -15,7 +15,7 @@ Owning the serving stack is not the same as owning the model weights or having t
 - The product studio page explicitly describes generation as not enabled.
 - `public.nexora_ai_model_registry` exists with fields for capabilities, source kind, license reference, artifact digest, runtime adapter version, hardware profile, limits, evaluation report, deployment state, and external-network approval.
 - A read-only query returned zero rows from the model registry. Therefore no model is currently registered as deployed there.
-- `public.nexora_ai_generation_jobs` exists, but its presence alone does not prove that a worker consumes jobs or produces media.
+- `public.nexora_ai_generation_jobs` has RLS enabled, a constrained capability/status vocabulary, a per-user client-request uniqueness constraint, and only an authenticated SELECT policy for the owning user was returned by the policy catalog query. No matching public/private generation-job or model-management RPC was found by name. No worker consumer was verified.
 - No production schema, secrets, deployment, model registry rows, or user data were changed during this inspection.
 
 ## Target architecture
@@ -53,7 +53,7 @@ Owning the serving stack is not the same as owning the model weights or having t
 - [x] Confirm existing AI Edge Functions and distinguish chat, video-feed import, and generation.
 - [x] Inspect model registry schema and confirm it currently has no registered model rows.
 - [x] Record the architecture and production gates.
-- [ ] Inspect the exact generation-job constraints, RLS, triggers, and RPC call sites before using the existing table.
+- [x] Inspect generation-job constraints and RLS: owner-scoped SELECT policy; no matching generation/model RPC found by name. Triggers and frontend call sites still need review.
 - [ ] Define the worker protocol and add isolated contract tests.
 
 ### Phase B — self-hosted image MVP
