@@ -95,6 +95,20 @@ jobs:
             exit 1
           fi
           tar -czf "$work/nexora-storage.tar.gz" -C "$work" storage
+          gzip -t "$work/nexora-storage.tar.gz"
+          tar -tzf "$work/nexora-storage.tar.gz" > "$work/archive-files.txt"
+          if [[ ! -s "$work/archive-files.txt" ]]; then
+            echo "::error::Storage archive is empty."
+            exit 1
+          fi
+          while IFS= read -r entry; do
+            if [[ "$entry" != storage/* || "$entry" == /* || "/$entry/" == *"/../"* || "/$entry/" == *"/./"* ]]; then
+              echo "::error::Storage archive contains an unexpected or unsafe path."
+              exit 1
+            fi
+          done < "$work/archive-files.txt"
+          grep -Fxq "storage/nexora-storage-manifest.json" "$work/archive-files.txt"
+          grep -Fxq "storage/nexora-storage-metadata.json" "$work/archive-files.txt"
           age --encrypt --recipient "$AGE_RECIPIENT" \
             --output "$GITHUB_WORKSPACE/nexora-storage.tar.gz.age" \
             "$work/nexora-storage.tar.gz"
