@@ -320,3 +320,12 @@ A read-only aggregate query against the live order, Aqdili owner-card, and deliv
 - `nexora_delivery_events`: no `delivery_reported` event rows returned.
 
 This means the legacy `delivery_reported` branch is not represented in the current rows returned by this snapshot. It does not prove the branch is unreachable in all future states or that no related records exist in other tables. No order/card/event data was inserted, updated, or deleted.
+
+
+## 12. Frontend tracking RPC routing verification — read-only (2027-01-01)
+
+The current `main/index.html` tracking UI was inspected at the call site. It classifies both `NXP-` and `NXM-` codes with exactly 24 hexadecimal characters as merchant codes and dispatches them to `nexora_public_track_merchant_parcel`; other codes are sent to `nexora_public_track_purchase`. The live merchant-creation function generates `NXP-` plus 24 hexadecimal characters, and the dedicated merchant tracker accepts that format.
+
+**Impact refinement:** the previously documented 16-hex versus 24-hex mismatch remains a real inconsistency in the public purchase-tracking RPC contract, but the inspected current frontend does **not** route merchant `NXP-` codes through that RPC. Therefore, no current-main frontend breakage was demonstrated. The mismatch remains relevant to legacy clients, external integrations, or any future caller that bypasses the dedicated merchant-code dispatch. Preserve the dedicated route and add regression coverage before changing the live RPC contract.
+
+Evidence: read-only inspection of live function definitions for `nexora_merchant_create_parcel` and `nexora_public_track_purchase`, plus the current `main/index.html` tracking handler. No RPC was invoked and no production object or data was modified.
