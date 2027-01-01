@@ -5,6 +5,7 @@ import {
   authorizeTenant,
 } from "./identity.mjs";
 import { createSessionManager } from "./sessions.mjs";
+import { createRateLimiter } from "./rate-limit.mjs";
 
 const JSON_HEADERS = Object.freeze({
   "content-type": "application/json; charset=utf-8",
@@ -79,13 +80,30 @@ function principalToClaims(principal) {
 export function createNexoraServer({
   verifyAccessToken = null,
   sessionManager = createSessionManager(),
+  rateLimiter = createRateLimiter(),
 } = {}) {
+  if (!rateLimiter || typeof rateLimiter.check !== "function") {
+    throw new TypeError("A compatible rate limiter is required");
+  }
+
   return createServer(async (request, response) => {
     const requestId = randomUUID();
     const method = request.method ?? "GET";
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
 
     try {
+      if (["/v1/session/exchange", "/v1/session/refresh", "/v1/session/revoke"].includes(pathname)) {
+        // Use the transport peer address only; never trust caller-supplied forwarding headers.
+        const peer = request.socket?.remoteAddress ?? "unknown";
+        const limit = rateLimiter.check(`${pathname}:${peer}`);
+        if (!limit.allowed) {
+          sendJson(response, 429, requestId, {
+            error: "rate_limited",
+            requestId,
+          }, { "retry-after": String(limit.retryAfterSeconds) });
+          return;
+        }
+      }
       if (pathname === "/healthz") {
         if (method !== "GET" && method !== "HEAD") {
           methodNotAllowed(response, requestId);
