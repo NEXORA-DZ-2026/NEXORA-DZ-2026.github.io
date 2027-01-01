@@ -9,6 +9,17 @@ This directory defines the first isolated, provider-neutral contract for owner-a
 - No Runway, Canva, or other third-party video-generation API in the production path.
 - Owner-only authorization, explicit capture scope, redaction of secrets/PII, and auditable job lifecycle.
 
+## Owner-only creative video and music scope
+
+The production feature is reserved for the NEXORA platform owner. Ordinary members must not see or invoke these controls or APIs. The owner may instruct the NEXORA AI robot in natural language to:
+- create an original video from a brief or storyboard;
+- create an original music video / video clip, matching visuals to an original or properly licensed song;
+- write original lyrics, compose/generate an original song and soundtrack, and produce voiceover where the selected internal models support it;
+- edit, assemble, caption, subtitle, and adapt owner-provided media when the owner has the necessary rights;
+- produce one master project and export platform-specific versions for TikTok, Instagram Reels, Facebook Reels, and YouTube Shorts.
+
+The robot should execute the requested workflow end-to-end when the required internal capabilities and resources are available, report any missing capability honestly, and never claim a render/export succeeded before the artifact is verified. "Any request" remains subject to safety, privacy, legal rights, resource limits, and owner authorization. Do not copy copyrighted songs or imitate a living artist's voice; use original or properly licensed audio. This creative generation path is distinct from the NEXORA app-tour recorder, which must capture the real existing UI rather than invent screens.
+
 ## Components to implement
 1. **Job API** — accepts a validated project request and an owner authorization context; never accepts passwords, OTPs, cookies, or raw session tokens in job payloads.
 2. **Orchestrator** — creates a bounded job, records state transitions, enforces per-stage timeouts and cancellation.
