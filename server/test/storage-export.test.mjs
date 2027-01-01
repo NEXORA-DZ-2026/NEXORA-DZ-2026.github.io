@@ -252,7 +252,7 @@ test("fails closed if an object changes between export and verification", async 
   try {
     await assert.rejects(
       () => exportStorageSnapshot({ client, destination }),
-      /bytes changed during export verification/,
+      /bytes changed or exceeded limits during verification/,
     );
     assert.equal((await readdir(destination)).includes("nexora-storage-manifest.json"), false);
   } finally {
@@ -303,6 +303,30 @@ test("fails closed if bucket privacy or limits change during export", async () =
     await assert.rejects(
       () => exportStorageSnapshot({ client, destination }),
       /bucket configuration changed during export/,
+    );
+  } finally {
+    await rm(destination, { recursive: true, force: true });
+  }
+});
+
+
+test("enforces byte limits again during the Storage verification pass", async () => {
+  const destination = await mkdtemp(path.join(os.tmpdir(), "nexora-storage-verify-limit-"));
+  const base = fakeClient();
+  let downloads = 0;
+  const client = {
+    listBuckets: (...args) => base.listBuckets(...args),
+    listObjects: (...args) => base.listObjects(...args),
+    async downloadObject(bucket, objectPath) {
+      downloads += 1;
+      if (downloads === 2) return Buffer.alloc(20);
+      return base.downloadObject(bucket, objectPath);
+    },
+  };
+  try {
+    await assert.rejects(
+      () => exportStorageSnapshot({ client, destination, maxObjectBytes: 16 }),
+      /bytes changed or exceeded limits during verification/,
     );
   } finally {
     await rm(destination, { recursive: true, force: true });
