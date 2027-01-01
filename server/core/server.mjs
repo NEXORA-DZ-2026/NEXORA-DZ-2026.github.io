@@ -270,12 +270,14 @@ async function authenticateRequestOrSession(request, sessionManager, verifyAcces
 export function startNexoraServer({
   host = process.env.NEXORA_HOST || "127.0.0.1",
   port = Number(process.env.NEXORA_PORT || 8080),
+  verifyAccessToken = null,
+  sessionManager,
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new TypeError("NEXORA_PORT must be an integer from 0 to 65535");
   }
 
-  const server = createNexoraServer();
+  const server = createNexoraServer({ verifyAccessToken, sessionManager });
   server.listen(port, host);
   return server;
 }
