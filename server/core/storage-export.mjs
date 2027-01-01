@@ -116,6 +116,7 @@ export async function exportStorageSnapshot({
   pageSize = 100,
   maxObjects = 100000,
   maxObjectBytes = 250 * 1024 * 1024,
+  maxTotalBytes = 5 * 1024 * 1024 * 1024,
 }) {
   if (!client || typeof client.listBuckets !== "function" ||
       typeof client.listObjects !== "function" ||
@@ -129,7 +130,8 @@ export async function exportStorageSnapshot({
     throw new RangeError("pageSize must be between 1 and 1000");
   }
   if (!Number.isInteger(maxObjects) || maxObjects < 1 ||
-      !Number.isSafeInteger(maxObjectBytes) || maxObjectBytes < 1) {
+      !Number.isSafeInteger(maxObjectBytes) || maxObjectBytes < 1 ||
+      !Number.isSafeInteger(maxTotalBytes) || maxTotalBytes < 1) {
     throw new RangeError("Invalid export safety limits");
   }
 
@@ -206,6 +208,10 @@ export async function exportStorageSnapshot({
             throw error;
           }
 
+          if (manifest.totalBytes + bytes.byteLength > maxTotalBytes) {
+            await rm(outputPath, { force: true });
+            throw new RangeError("Storage export exceeded maxTotalBytes");
+          }
           const fileHash = digest(bytes);
           manifest.objects.push({
             bucket: bucketName,
