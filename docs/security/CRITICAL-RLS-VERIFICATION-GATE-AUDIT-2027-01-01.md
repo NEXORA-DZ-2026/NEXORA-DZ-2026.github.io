@@ -73,3 +73,16 @@ A subsequent direct aggregate query against the current live `pg_policies` catal
 **Correction to the initial finding:** the earlier statement that 65 live `nx_gate_*` policies were permissive and could OR-bypass row-specific policies was incorrect. The live catalog now directly shows restrictive gates. Therefore, the synthetic CI fixture demonstrates the danger of a *hypothetical permissive* gate and validates a row-scoped predicate pattern; it does not reproduce the current live policy mode. The earlier severity/impact wording must not be read as proof of a live cross-account RLS bypass.
 
 The remaining work is to verify the restrictive gates' exact interaction with each table's permissive policies, review the exceptional default-true gate, and inspect effective grants (including inherited role grants), views, and SECURITY DEFINER/RPC paths. No live data access test or write attempt was made. No production change was made.
+
+## Effective table ACL follow-up — 2027-01-01
+
+A separate read-only inspection of `pg_class.relacl` and effective privilege checks found explicit table ACL entries, not merely an RLS-policy artifact:
+
+- `anon` has `TRUNCATE` on 50 public tables and `SELECT` on 2.
+- `authenticated` has `TRUNCATE` on 58 public tables, `SELECT` on 81, `INSERT` on 54, `UPDATE` on 35, and `DELETE` on 39.
+- Sampled ACL strings include `anon=Dxtm` on `messages`, `posts`, and `profiles`; `authenticated=ardDxtm` on `messages` and `posts`. These ACL letters include TRUNCATE, TRIGGER, REFERENCES and (on current PostgreSQL) MAINTAIN in addition to row DML.
+- The `anon` and `authenticated` roles are NOLOGIN and do not have BYPASSRLS. Their membership flags were inspected; neither is a member of the other.
+
+**Risk interpretation:** PostgreSQL TRUNCATE does not apply row-level security, so these are unnecessarily broad database privileges and must be reviewed. However, this catalog inspection alone does not demonstrate that a browser client can execute TRUNCATE through the Supabase Data API; PostgREST's ordinary table endpoints do not provide a raw TRUNCATE operation. No truncate, delete-all, or other write was attempted. Treat this as a high-priority least-privilege ACL finding, with practical reachability dependent on exposed SQL/RPC/connection paths.
+
+Recommended next step: map the origin of these ACLs (including `pg_default_acl` and grants) and inspect all exposed SECURITY DEFINER functions / RPCs for any path that could invoke privileged DDL or truncate operations. Do not issue blanket REVOKE statements until function dependencies and intended service-role workflows are mapped. No production ACL was changed.
