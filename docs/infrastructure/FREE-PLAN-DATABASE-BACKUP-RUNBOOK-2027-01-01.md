@@ -265,3 +265,10 @@ Final status check for run 101 on head `cc9e7d7ceeb6a18d4921d01285497002f426450f
 - Cloudflare Pages build run 111 was still pending with no jobs reported at this final poll; do not count it as passed.
 
 This confirms the export engine's synthetic test coverage and the independent CI checks. It still does not confirm a live-project export or restore, and no production secrets were configured or used.
+
+
+### Additional Storage export hardening
+
+The exporter now refuses to write into a non-directory, symlink, or non-empty destination. This prevents accidental overwrite of existing files and makes each run use a clean staging directory. A dedicated test verifies that an existing marker file remains unchanged when a non-empty destination is rejected.
+
+Consistency limitation: Storage listing and object downloads are not a point-in-time snapshot. If users upload, replace, or delete objects during an export, the manifest may represent a mixed point in time. A production backup run must either coordinate a write freeze/maintenance window or perform a verification pass (re-enumerate and compare object paths/metadata/checksums) and retry any changed objects. The current exporter does not yet implement that second-pass consistency protocol.
