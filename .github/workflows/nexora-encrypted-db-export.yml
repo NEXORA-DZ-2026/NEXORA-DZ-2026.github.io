@@ -40,7 +40,7 @@ jobs:
       - name: Install pinned Supabase CLI v3
         uses: supabase/setup-cli@v3
         with:
-          version: v3.stable
+          version: 3.8.0
 
       - name: Install encryption tool
         shell: bash
