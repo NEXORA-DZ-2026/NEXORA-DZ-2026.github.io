@@ -6,7 +6,6 @@ on:
       - "server/**"
       - ".github/workflows/nexora-core-server-check.yml"
       - ".github/workflows/nexora-encrypted-db-export.yml"
-      - ".github/workflows/nexora-backup-cli-compat.yml"
   push:
     branches:
       - main
@@ -14,7 +13,6 @@ on:
       - "server/**"
       - ".github/workflows/nexora-core-server-check.yml"
       - ".github/workflows/nexora-encrypted-db-export.yml"
-      - ".github/workflows/nexora-backup-cli-compat.yml"
   workflow_dispatch:
 
 permissions:
@@ -83,10 +81,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Install Supabase CLI v3 maintenance line
+      - name: Install Supabase CLI v3 stable line
         uses: supabase/setup-cli@v3
         with:
-          version: 3.8.0
+          version: ^3
 
       - name: Verify database dump flags without connecting to NEXORA
         shell: bash
