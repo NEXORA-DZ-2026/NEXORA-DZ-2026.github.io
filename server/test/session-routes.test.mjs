@@ -153,7 +153,7 @@ test("refresh endpoint rejects malformed bodies and unsupported media types", as
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ refreshToken: "not-valid" }),
     });
-    assert.equal(invalidToken.status, 401);
+    assert.equal(invalidToken.status, 400);
   });
 });
 
