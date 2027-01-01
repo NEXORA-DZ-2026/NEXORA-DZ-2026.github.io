@@ -138,9 +138,11 @@ test("REST adapter authenticates requests, paginates by offset and downloads pri
       for await (const chunk of req) body += chunk;
       const args = JSON.parse(body);
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify(args.offset === 0
+      res.end(JSON.stringify(args.prefix === "" && args.offset === 0
         ? [{ name: "dir", id: null }]
-        : []));
+        : args.prefix === "dir" && args.offset === 0
+          ? [{ name: "file one.bin", id: "obj-1", metadata: { size: 3 } }]
+          : []));
       return;
     }
     if (req.url === "/storage/v1/object/list/private") {
