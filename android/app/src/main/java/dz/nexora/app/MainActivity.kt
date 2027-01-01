@@ -153,7 +153,10 @@ class MainActivity : Activity() {
             }
 
             override fun onPermissionRequestCanceled(request: PermissionRequest) {
-                if (webPermissionRequest == request) webPermissionRequest = null
+                if (webPermissionRequest == request) {
+                    webPermissionRequest = null
+                    pendingWebResources = emptyArray()
+                }
             }
         }
 
