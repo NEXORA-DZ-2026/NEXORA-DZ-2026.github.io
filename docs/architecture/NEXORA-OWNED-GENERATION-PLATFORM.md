@@ -236,3 +236,15 @@ credentials, buckets, or deployments were changed.
 
 The worker is an isolated development processor. It has not accessed NEXORA
 Storage, processed user media, or been deployed.
+
+
+### Static publishing boundary hardening
+
+- [x] Change the GitHub Pages workflow to upload only the isolated `dist/` web artifact instead of the entire repository.
+- [x] Add `server/` to the static build's forbidden source directories.
+- [x] Extend the Pages build check to assert that the deployment workflow uses the isolated builder and `dist` artifact.
+- [ ] Verify this hardened Pages build check on the current PR head.
+- [ ] Do not merge or deploy the PR without explicit user approval.
+
+This is a branch-only workflow change. It does not alter the current production
+Pages workflow until the PR is merged.
