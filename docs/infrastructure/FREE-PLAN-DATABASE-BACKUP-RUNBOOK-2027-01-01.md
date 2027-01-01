@@ -60,3 +60,26 @@ A secure remote-runner workflow may be designed next, but it must:
 7. separately handle Storage object bytes and managed-schema customizations.
 
 Do not enable or run such a workflow until its security design and secret setup are reviewed. No credentials are requested or stored in this repository by this runbook.
+
+
+## Manual encrypted export workflow scaffold
+
+A manually triggered workflow has been added at:
+`.github/workflows/nexora-encrypted-db-export.yml`
+
+It is a scaffold on the unmerged architecture branch only. It has not been executed and is not available as a production backup until the branch is reviewed and merged to the default branch.
+
+Required GitHub repository configuration before any run:
+- Secret `SUPABASE_DB_URL`: the database connection string, entered only in GitHub Actions secrets; never put it in code, chat, or logs.
+- Repository variable `NEXORA_BACKUP_AGE_RECIPIENT`: the public age recipient string (starts with `age1`). The matching private age identity must remain offline and outside GitHub.
+- User must independently retain the private age identity and test decryption locally before relying on the export.
+
+Workflow safeguards:
+- Manual `workflow_dispatch` only; requires the exact confirmation text `BACKUP`.
+- Exports only public/private logical roles, schema, and table data.
+- Encrypts the archive with the public age recipient before artifact upload.
+- Uploads only ciphertext and its SHA-256 checksum; artifact retention is seven days.
+- Deletes plaintext working files from the ephemeral runner after encryption.
+- No database writes or migrations are issued by the workflow.
+
+Important: This workflow is not yet approved for use. Before merging/running, review Supabase CLI command compatibility, public repository Actions settings, artifact access, secret scope, age decryption procedure, and the completeness gaps listed above. Do not merge or run without explicit user approval. A seven-day GitHub artifact is temporary transport, not a durable off-site retention strategy; download the encrypted artifact and store a second copy in a separate secure location.
