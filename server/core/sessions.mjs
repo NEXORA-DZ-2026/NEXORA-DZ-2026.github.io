@@ -143,6 +143,10 @@ export function createSessionManager({
     }
 
     record.state = "consumed";
+    // Rotate the access credential too: only the newest access token remains valid.
+    for (const accessRecord of accessTokens.values()) {
+      if (accessRecord.sessionId === session.id) accessRecord.revoked = true;
+    }
     const access = issueAccess(session);
     const refresh = issueRefresh(session);
     return { ok: true, session: publicSession(session, access, refresh) };
