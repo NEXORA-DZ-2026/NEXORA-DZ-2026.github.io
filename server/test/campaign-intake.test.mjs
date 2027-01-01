@@ -50,9 +50,10 @@ test("requires destination rights, selected detected platform, and valid campaig
   assert.throws(() => createCampaignRequest(validInput({ platforms: ["instagram", "instagram"] })), /duplicate_campaign_platform/);
   assert.throws(() => createCampaignRequest(validInput({ platforms: ["instagram", "unlisted"] })), /unsupported_campaign_platform/);
   assert.throws(() => createCampaignRequest(validInput({ objective: "fake_followers" })), /unsupported_campaign_objective/);
-  assert.throws(() => createCampaignRequest(validInput({ durationDays: 0 })), /invalid_campaign_duration/);
+  assert.throws(() => createCampaignRequest(validInput({ durationDays: 2 })), /invalid_campaign_duration/);
   assert.throws(() => createCampaignRequest(validInput({ budgetMinorUnits: -1 })), /invalid_campaign_budget/);
   assert.throws(() => createCampaignRequest(validInput({ currency: "XYZ" })), /unsupported_campaign_currency/);
+  assert.throws(() => createCampaignRequest(validInput({ currency: "CAD" })), /unsupported_campaign_currency/);
 });
 
 test("approval requires every customer decision and still cannot authorize spending or launch", () => {

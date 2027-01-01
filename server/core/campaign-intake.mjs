@@ -6,7 +6,7 @@ const PLATFORM_HOSTS = Object.freeze({
   threads: ["threads.net"], telegram: ["t.me", "telegram.me"],
 });
 const OBJECTIVES = new Set(["profile_visits", "video_views", "reach", "website_visits", "app_installs", "leads", "messages", "sales"]);
-const CURRENCIES = new Set(["DZD", "EUR", "USD", "GBP", "CAD", "AUD"]);
+const CURRENCIES = new Set(["DZD", "EUR", "USD", "GBP"]);
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 function assert(condition, code) { if (!condition) throw new TypeError(code); }
 function isPrivateIpv4(host) {
@@ -59,7 +59,7 @@ export function createCampaignRequest(input) {
   assert(platforms.length === input.platforms.length, "duplicate_campaign_platform");
   for (const platform of platforms) assert(CAMPAIGN_SUPPORTED_PLATFORMS.includes(platform), "unsupported_campaign_platform");
   assert(OBJECTIVES.has(input.objective), "unsupported_campaign_objective");
-  assert(Number.isInteger(input.durationDays) && input.durationDays >= 1 && input.durationDays <= 90, "invalid_campaign_duration");
+  assert(Number.isInteger(input.durationDays) && input.durationDays >= 3 && input.durationDays <= 90, "invalid_campaign_duration");
   assert(Number.isSafeInteger(input.budgetMinorUnits) && input.budgetMinorUnits >= 0 && input.budgetMinorUnits <= 100_000_000_000, "invalid_campaign_budget");
   assert(CURRENCIES.has(input.currency), "unsupported_campaign_currency");
   assert(input.rightsConfirmed === true, "destination_rights_confirmation_required");
