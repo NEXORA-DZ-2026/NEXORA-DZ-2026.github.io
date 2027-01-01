@@ -274,7 +274,7 @@ export function createNexoraServer({
         return;
       }
 
-      if (pathname === "/v1/owned-ads/campaigns") {
+      if (pathname === "/v1/owned-ads/campaigns" && method === "POST") {
         if (method !== "POST") {
           methodNotAllowed(response, requestId, "POST");
           return;
