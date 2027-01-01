@@ -102,3 +102,35 @@ test("role authorization requires an explicit role", () => {
   assert.equal(authorizeRole(principal, "owner"), false);
   assert.equal(authorizeRole(principal, ""), false);
 });
+
+
+test("Supabase trusted app_metadata claims are accepted", () => {
+  const principal = validateVerifiedClaims({
+    sub: "user-2",
+    app_metadata: { tenant_id: "tenant-b", roles: ["member", "moderator"] },
+    user_metadata: { tenant_id: "tenant-evil", roles: ["owner"] },
+  });
+  assert.deepEqual(principal, {
+    subject: "user-2",
+    tenantId: "tenant-b",
+    roles: ["member", "moderator"],
+  });
+});
+
+test("user_metadata alone can never grant tenant or role access", () => {
+  const principal = validateVerifiedClaims({
+    sub: "user-3",
+    user_metadata: { tenant_id: "tenant-b", roles: ["owner"] },
+  });
+  assert.equal(principal, null);
+});
+
+test("malformed app_metadata is rejected without trusting user_metadata", () => {
+  for (const app_metadata of [null, [], "invalid"]) {
+    assert.equal(validateVerifiedClaims({
+      sub: "user-4",
+      app_metadata,
+      user_metadata: { tenant_id: "tenant-b", roles: ["owner"] },
+    }), null);
+  }
+});
