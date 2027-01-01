@@ -78,7 +78,7 @@ NEXORA_TEST_DATABASE_URL='postgres://USER:PASSWORD@127.0.0.1:5432/nexora_test' \
   node --test server/test/postgres-session-store.integration.test.mjs
 ```
 
-The test applies the session schema to that dedicated database, creates a
+The test refuses non-loopback database hosts and requires the database name to be exactly `nexora_test`. It applies the session schema to that dedicated database, creates a
 synthetic session, verifies that a fresh manager instance can authenticate it
 (simulated process restart), and races two refresh requests using the same
 refresh token. It expects exactly one rotation result and verifies that replay
