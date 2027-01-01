@@ -81,8 +81,8 @@ async function verifyStorageSnapshot(client, buckets, expected, {
   if (current.size !== expected.size) throw new Error("Storage object set changed during export");
   for (const [key, original] of expected) {
     const latest = current.get(key);
-    if (!latest || latest.id !== original.id ||
-        latest.updated_at !== original.updated_at ||
+    if (!latest || (latest.id ?? null) !== original.id ||
+        (latest.updated_at ?? null) !== original.updated_at ||
         JSON.stringify(stableJson(latest.metadata ?? null)) !==
           JSON.stringify(stableJson(original.metadata ?? null))) {
       throw new Error("Storage object metadata changed during export");
