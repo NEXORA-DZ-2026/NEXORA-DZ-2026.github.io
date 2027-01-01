@@ -22,9 +22,12 @@ function sameTime(a, b) {
 }
 
 function safeRelativeObjectPath(bucket, objectPath) {
+  if (typeof bucket !== "string" || typeof objectPath !== "string") {
+    throw new TypeError("Invalid Storage archive path");
+  }
   const parts = [bucket, ...objectPath.split("/")];
   if (parts.some((part) => !part || part === "." || part === ".." ||
-      part.includes("\\\\") || part.includes("\0"))) {
+      part.includes("/") || part.includes(String.fromCharCode(92)) || part.includes("\0"))) {
     throw new TypeError("Unsafe Storage archive path");
   }
   return parts;
