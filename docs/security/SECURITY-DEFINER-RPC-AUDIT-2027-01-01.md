@@ -144,3 +144,30 @@ Additional definitions, table indexes, and triggers were inspected after the fir
 - The public BaridiMob payment submission function locks the target order and validates order state, payment method, payer, and service type. It stores the submitted reference, but no unique index or cross-order duplicate-reference lookup was found in the inspected function/index catalog. Treat as a confirmed missing duplicate-reference guard, not proof that a duplicate has already occurred.
 - Correction: the previously flagged legacy `nexora_create_group` is distinct from `create_nexora_conversation`. The latter does enforce accepted friendship for group participants. Do not remove or tighten either entry point until frontend call sites and intended group workflows are mapped.
 - No live RPC was executed and no production records or schema objects were changed.
+
+
+## 11. Marketplace, merchant, and advertising authorization review — read-only
+
+### Merchant and marketplace operations
+
+- `nexora_merchant_apply` has two overloads. Both bind the merchant application to `auth.uid()`; an existing active/pending merchant cannot be silently replaced, while a rejected application may be resubmitted. The overload with optional shop address defaults it to a placeholder; confirm that the UI does not present this as a verified physical address.
+- `nexora_marketplace_update_store` and `nexora_marketplace_update_store_branding` update only the active merchant row whose `user_id=auth.uid()`. Store profile edits are therefore scoped to the caller's own merchant account in the inspected bodies.
+- `nexora_marketplace_submit_order` requires authentication, validates quantity and required delivery details, locks the selected available product, verifies an active merchant, checks stock, decrements stock, and creates the order with `customer_id=auth.uid()`. It enforces BaridiMob for cross-wilaya delivery.
+- `nexora_marketplace_merchant_respond` locks only a pending order belonging to an active merchant whose `user_id` equals the caller, then accepts/rejects it. Rejection restores stock for the matching product and store.
+- `nexora_marketplace_send_order_to_merchant` is restricted to owner or active staff with merchant/order management permission and only transitions `pending_owner` orders. `nexora_marketplace_create_delivery` has the same privileged role gate and only creates delivery after merchant acceptance.
+- Product RLS policies scope merchant product writes to an active merchant row owned by the caller. Marketplace order SELECT is scoped to buyer, owning merchant, owner, or staff with relevant view/manage permissions. Product comments require the caller's own user_id and an active available product; users may delete their own comments, the merchant owning the product may moderate, and owner may moderate.
+- Marketplace product reactions are readable by all authenticated users (`USING true`) and insert/update/delete are scoped to the caller's own `user_id`. This is consistent with public reaction counts but exposes individual reaction identities to signed-in users; confirm that this is intended product behavior and not meant to be aggregate-only.
+
+### Advertising and promotion
+
+- `nexora_ad_track_event` requires authentication, accepts only impression/click/visit, counts an event only for an active paid/free campaign before its end date, and uses a per-user/per-event time-window dedup table. The dedup table has no direct client table privileges. However, the function does not itself verify that the event is genuine (for example, tied to a real rendered impression or a valid destination interaction); multi-account inflation and automation remain abuse risks requiring edge-side controls and telemetry validation.
+- Direct campaign INSERT RLS allows a normal authenticated user to create only their own pending, unpaid campaign with null start/end timestamps. Owner-only policies govern campaign updates/deletes; campaign SELECT is limited to owner or campaign user. The owner-only exception allows free active campaigns only when budget is zero and target type/id are present.
+- Promotion request RLS binds INSERT and SELECT to the request owner (or owner for reading), and restricts UPDATE to the owner account. This is a positive separation between request submission and campaign activation.
+- Ad pricing and settings have signed-in read policies; writes are owner-only. Confirm whether ad settings contain any non-public operational fields before continuing to expose the whole row to every authenticated account.
+- Direct table grants are broader than the effective RLS access for some tables (for example campaign CRUD and product CRUD). The inspected policies constrain those operations, but this creates reliance on RLS remaining enabled and correct; future migrations must not disable RLS or add permissive policies casually.
+
+### Limits
+
+- This is static function/policy/grant inspection only. No merchant order, stock, campaign, promotion, or ad event was created or changed.
+- No two-account runtime isolation test, concurrency test, or event-abuse simulation has been run against production.
+- No production schema, RLS, grants, function, or data was modified.
