@@ -83,3 +83,17 @@ Workflow safeguards:
 - No database writes or migrations are issued by the workflow.
 
 Important: This workflow is not yet approved for use. Before merging/running, review Supabase CLI command compatibility, public repository Actions settings, artifact access, secret scope, age decryption procedure, and the completeness gaps listed above. Do not merge or run without explicit user approval. A seven-day GitHub artifact is temporary transport, not a durable off-site retention strategy; download the encrypted artifact and store a second copy in a separate secure location.
+
+
+## CLI compatibility review (2027-01-01)
+
+The current Supabase CLI reference documents `--remote=<ref|branch|url>` for `supabase db dump`. It states that `--db-url` is deprecated in CLI v3 and removed in v4. The workflow has therefore been updated to use `--remote="$SUPABASE_DB_URL"` for all three dumps.
+Reference: https://supabase.com/docs/reference/cli/supabase-config
+
+The same CLI reference states that `db dump` runs `pg_dump` in a container and excludes Supabase-managed schemas (including auth, storage, and extension-created schemas). The GitHub-hosted Ubuntu runner provides Docker, but the workflow has not yet been executed against this project; actual command compatibility and network access remain unverified.
+
+Security review:
+- This repository is public. GitHub Actions artifacts are accessible to repository readers; therefore only ciphertext may ever be uploaded. Treat the encrypted artifact as public-distribution ciphertext and keep the age private identity offline.
+- The database URL is a highly privileged secret. Do not add it until branch protections and workflow review are satisfactory.
+- The workflow currently uses `supabase@latest`; this is not reproducible. Before enabling, pin a reviewed CLI version and record its version in the workflow.
+- Do not run the workflow until the workflow has been independently reviewed and the age decrypt/restore procedure is ready.
