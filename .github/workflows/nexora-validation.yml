@@ -53,6 +53,7 @@ jobs:
           node --check server/index.mjs
           node --check server/core/server.mjs
           node --check server/core/identity.mjs
+          node --check server/core/sessions.mjs
           for file in server/test/*.test.mjs; do node --check "$file"; done
       - name: Test NEXORA Core server in isolation
         run: node --test server/test/*.test.mjs
