@@ -76,7 +76,15 @@ export function createPostgresStorageCleanupQueue(pool, {
   async function claim({ limit = 10 } = {}) {
     positiveInt(limit, "claim limit", 100);
     const result = await pool.query(
-      `WITH candidates AS (
+      `WITH exhausted AS (
+         UPDATE nexora_core.storage_cleanup_jobs
+            SET state = 'dead', lease_until = NULL,
+                last_error_code = COALESCE(last_error_code, 'lease_expired_max_attempts'),
+                updated_at = $1
+          WHERE state = 'processing' AND lease_until <= $1
+            AND attempts >= max_attempts
+          RETURNING id
+       ), candidates AS (
          SELECT id
            FROM nexora_core.storage_cleanup_jobs
           WHERE attempts < max_attempts
