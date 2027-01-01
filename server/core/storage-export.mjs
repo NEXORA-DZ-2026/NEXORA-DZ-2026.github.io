@@ -1,9 +1,6 @@
 import { createHash } from "node:crypto";
-import { createWriteStream } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { pipeline } from "node:stream/promises";
-import { Readable } from "node:stream";
 
 function safeSegment(value, label) {
   if (typeof value !== "string" || !value || value === "." || value === ".." ||
@@ -23,6 +20,84 @@ function normalizeObject(bucket, prefix, item) {
 
 function digest(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
+}
+
+
+/**
+ * Supabase Storage REST adapter for server-side backup jobs.
+ * Use a server-only secret key. Never pass this adapter to browser code.
+ */
+export function createSupabaseStorageRestClient({
+  projectUrl,
+  serviceKey,
+  fetchImpl = fetch,
+  timeoutMs = 30000,
+}) {
+  if (typeof projectUrl !== "string" || typeof serviceKey !== "string" ||
+      !serviceKey || typeof fetchImpl !== "function") {
+    throw new TypeError("Storage REST client requires projectUrl, serviceKey and fetch");
+  }
+  const base = new URL(projectUrl);
+  const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(base.hostname);
+  if (base.protocol !== "https:" && !(isLoopback && base.protocol === "http:")) {
+    throw new TypeError("Storage REST endpoint must use HTTPS");
+  }
+  const root = new URL("/storage/v1/", base);
+  const headers = {
+    apikey: serviceKey,
+    Authorization: `Bearer ${serviceKey}`,
+  };
+
+  async function request(url, init = {}) {
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        ...init,
+        headers: { ...headers, ...init.headers },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch {
+      throw new Error("Storage request failed before receiving a response");
+    }
+    if (!response.ok) {
+      throw new Error(`Storage request failed with HTTP ${response.status}`);
+    }
+    return response;
+  }
+
+  return Object.freeze({
+    async listBuckets() {
+      const response = await request(new URL("bucket", root));
+      const value = await response.json();
+      if (!Array.isArray(value)) throw new TypeError("Invalid Storage bucket response");
+      return value;
+    },
+    async listObjects(bucket, prefix, offset, limit) {
+      const url = new URL(`object/list/${encodeURIComponent(bucket)}`, root);
+      const response = await request(url, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          prefix,
+          limit,
+          offset,
+          sortBy: { column: "name", order: "asc" },
+        }),
+      });
+      const value = await response.json();
+      if (!Array.isArray(value)) throw new TypeError("Invalid Storage object-list response");
+      return value;
+    },
+    async downloadObject(bucket, objectPath) {
+      const encodedPath = objectPath.split("/").map(encodeURIComponent).join("/");
+      const url = new URL(
+        `object/${encodeURIComponent(bucket)}/${encodedPath}`,
+        root,
+      );
+      const response = await request(url);
+      return new Uint8Array(await response.arrayBuffer());
+    },
+  });
 }
 
 /**
