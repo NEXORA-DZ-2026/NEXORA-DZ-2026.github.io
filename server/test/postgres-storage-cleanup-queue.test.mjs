@@ -19,7 +19,7 @@ function fakePool() {
         }
         return {rows:[row]};
       }
-      if (sql.includes("WITH candidates")) return {rows:[]};
+      if (sql.includes("WITH exhausted")) return {rows:[]};
       if (sql.includes("SET state = 'completed'")) return {rows:[{id:values[0],state:"completed"}]};
       if (sql.includes("SET state = CASE")) return {rows:[{id:values[0],state:"pending",attempts:1,available_at:new Date("2027-01-01T00:00:02Z")}]};
       throw new Error("Unexpected SQL in fixture");
