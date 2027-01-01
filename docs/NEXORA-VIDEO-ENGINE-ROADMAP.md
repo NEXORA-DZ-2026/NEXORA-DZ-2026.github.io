@@ -79,7 +79,8 @@ Official references:
 - [x] Add read-only owner-scoped RLS for job status and event history; ordinary users cannot insert or mutate worker state.
 - [x] Deploy authenticated `nexora-video-render` Edge Function for capability reporting and owner-scoped list/status/cancel actions.
 - [x] Keep render creation explicitly disabled unless both `NEXORA_VIDEO_RENDER_ENABLED` and `NEXORA_VIDEO_WORKER_READY` are enabled after GPU-worker verification; current deployment returns a clear 503 and does not queue work.
-- [ ] Add atomic per-user render quotas and request-size limits before enabling render creation.
+- [x] Add atomic per-user render quotas in a service-role-only database RPC: rolling 24-hour limit of 3 jobs and at most 1 active job per user; idempotency, quota checks, and insertion are serialized by a per-owner transaction advisory lock. Limits are initial guardrails and must be revisited before public launch.
+- [ ] Add authenticated Edge Function tests for request-size limits, quota errors, and duplicate submissions.
 - [ ] Test authorization failures, duplicate submissions, retries, cancellation, and stale leases with real authenticated sessions.
 
 ### A2 — First real self-hosted video proof
@@ -111,6 +112,7 @@ The existing `nexora-video-sync` Supabase Edge Function imports public YouTube f
 
 - `supabase/migrations/20270101192119_nexora_ai_video_render_job_control_plane_v1.sql`
 - `supabase/migrations/20270101192144_nexora_ai_video_worker_lease_and_claim_v1.sql`
+- `supabase/migrations/20270101201500_nexora_ai_video_atomic_quotas.sql`
 - `workers/nexora-video/worker.py`
 - `workers/nexora-video/Dockerfile`
 - `workers/nexora-video/requirements.txt`
@@ -122,6 +124,6 @@ The two migrations are applied to the connected Supabase project. Database check
 
 ## Render API
 
-The deployed `nexora-video-render` Edge Function requires a valid Supabase JWT. It supports `capabilities`, `list`, `status`, and `cancel`. The `create` action intentionally returns `render_worker_unavailable` unless both server-side flags `NEXORA_VIDEO_RENDER_ENABLED=true` and `NEXORA_VIDEO_WORKER_READY=true` are configured. Neither flag is enabled in the current project. This avoids accepting jobs that would remain unprocessed.
+The `nexora-video-render` Edge Function requires a valid Supabase JWT and supports `capabilities`, `list`, `status`, and `cancel`. The feature-branch source now calls the service-role-only `nexora_create_ai_video_render_job` RPC for `create`; the RPC atomically enforces a rolling 24-hour limit of 3 non-cancelled jobs and a maximum of 1 active job per user, with per-owner advisory locking and idempotency reuse. The SQL contract tests verified first creation, idempotent reuse, active-job rejection, and daily-quota rejection in rolled-back transactions. The Edge Function source change has not yet been deployed or authenticated end-to-end tested. Render creation remains disabled because no GPU worker is connected and `NEXORA_VIDEO_RENDER_ENABLED`, `NEXORA_VIDEO_WORKER_READY`, and `NEXORA_VIDEO_QUOTAS_READY` remain false.
 
-Before enabling creation, implement atomic per-user quotas, connect and verify a GPU worker, test Arabic prompt handling, and run end-to-end authorization/cancellation/MP4 tests.
+Before enabling creation, connect and verify a GPU worker, validate request-size limits, run authenticated Edge Function and private-storage upload/download tests, and run end-to-end authorization/cancellation/MP4 tests.
