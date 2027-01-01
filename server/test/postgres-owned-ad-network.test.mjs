@@ -1,7 +1,80 @@
-import test from "node:test";import assert from "node:assert/strict";import {createPostgresOwnedAdNetwork} from "../core/postgres-owned-ad-network.mjs";
-const id="123e4567-e89b-42d3-a456-426614174000",viewer="123e4567-e89b-42d3-a456-426614174001";
-function pool(){const calls=[];return{calls,async connect(){return{query:async(sql,v)=>{calls.push({sql,v});if(["BEGIN","COMMIT","ROLLBACK"].includes(sql))return{rows:[]};if(sql.includes("INSERT INTO nexora_core.owned_ad_campaigns"))return{rows:[{id,status:"approved_for_internal_distribution"}]};if(sql.includes("FOR UPDATE"))return{rows:[{id,placements:["feed"],starts_at:new Date("2027-01-01"),ends_at:new Date("2027-01-05"),daily_frequency_cap:2,daily_impression_target:10,status:"approved_for_internal_distribution",payment_status:"paid"}]};if(sql.includes("SELECT count(*)"))return{rows:[{total:1,viewer_total:0}]};if(sql.includes("INSERT INTO nexora_core.owned_ad_impressions"))return{rows:[{id:1,campaign_id:id}]};return{rows:[]}},release(){}}},async query(){return{rows:[]}}}}
-const input=()=>({id,ownerId:id,paymentStatus:"paid",paymentVerifiedAt:"2027-01-01T00:00:00Z",creative:{approved:true,brandingApplied:true,brandingEmbedded:true,sha256:"a".repeat(64)},placements:["feed"],startsAt:"2027-01-01T00:00:00Z",endsAt:"2027-01-04T00:00:00Z",dailyFrequencyCap:2,dailyImpressionTarget:10});
-test("stores campaign and revenue ledger atomically",async()=>{const p=pool(),n=createPostgresOwnedAdNetwork(p);const r=await n.createCampaign({campaign:input(),campaignFeeMinorUnits:10000,creatorPayoutMinorUnits:2500});assert.equal(r.id,id);assert.ok(p.calls.some(x=>x.sql.includes("owned_ad_revenue_ledger")));assert.ok(p.calls.some(x=>x.sql==="BEGIN"))});
-test("records only viewable impressions under row lock and deduplicates",async()=>{const p=pool(),n=createPostgresOwnedAdNetwork(p,{now:()=>new Date("2027-01-02T12:00:00Z")});const r=await n.recordImpression({campaignId:id,viewerId:viewer,placement:"feed",visibleRatio:.8,visibleMs:1500});assert.equal(r.recorded,true);assert.ok(p.calls.some(x=>x.sql.includes("FOR UPDATE")));assert.ok(p.calls.some(x=>x.sql.includes("ON CONFLICT"))});
-test("rejects non-viewable impressions and excess payouts before SQL",async()=>{const p=pool(),n=createPostgresOwnedAdNetwork(p);await assert.rejects(()=>n.recordImpression({campaignId:id,viewerId:viewer,placement:"feed",visibleRatio:.2,visibleMs:1500}),/not viewable/);await assert.rejects(()=>n.createCampaign({campaign:input(),campaignFeeMinorUnits:10,creatorPayoutMinorUnits:11}),/exceeds/);assert.equal(p.calls.length,0)});
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createPostgresOwnedAdNetwork } from "../core/postgres-owned-ad-network.mjs";
+
+const id = "123e4567-e89b-42d3-a456-426614174000";
+const viewer = "123e4567-e89b-42d3-a456-426614174001";
+
+function fakePool() {
+  const calls = [];
+  return {
+    calls,
+    async connect() {
+      return {
+        async query(sql, values) {
+          calls.push({ sql, values });
+          if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return { rows: [] };
+          if (sql.includes("INSERT INTO nexora_core.owned_ad_campaigns")) {
+            return { rows: [{ id, status: "approved_for_internal_distribution" }] };
+          }
+          if (sql.includes("FOR UPDATE")) {
+            return { rows: [{
+              id, placements: ["feed"], starts_at: new Date("2027-01-01"),
+              ends_at: new Date("2027-01-05"), daily_frequency_cap: 2,
+              daily_impression_target: 10, status: "approved_for_internal_distribution",
+              payment_status: "paid",
+            }] };
+          }
+          if (sql.includes("SELECT count(*)")) return { rows: [{ total: 1, viewer_total: 0 }] };
+          if (sql.includes("INSERT INTO nexora_core.owned_ad_impressions")) {
+            return { rows: [{ id: 1, campaign_id: id }] };
+          }
+          return { rows: [] };
+        },
+        release() {},
+      };
+    },
+    async query() { return { rows: [] }; },
+  };
+}
+
+const campaign = () => ({
+  id, ownerId: id, paymentStatus: "paid", paymentVerifiedAt: "2027-01-01T00:00:00Z",
+  creative: { approved: true, brandingApplied: true, brandingEmbedded: true, sha256: "a".repeat(64) },
+  placements: ["feed"], startsAt: "2027-01-01T00:00:00Z", endsAt: "2027-01-04T00:00:00Z",
+  dailyFrequencyCap: 2, dailyImpressionTarget: 10,
+});
+
+test("stores campaign and revenue ledger atomically", async () => {
+  const p = fakePool();
+  const network = createPostgresOwnedAdNetwork(p);
+  const result = await network.createCampaign({
+    campaign: campaign(), campaignFeeMinorUnits: 10000, creatorPayoutMinorUnits: 2500,
+  });
+  assert.equal(result.id, id);
+  assert.ok(p.calls.some((call) => call.sql.includes("owned_ad_revenue_ledger")));
+  assert.ok(p.calls.some((call) => call.sql === "BEGIN"));
+});
+
+test("records viewable impressions under row lock with database deduplication", async () => {
+  const p = fakePool();
+  const network = createPostgresOwnedAdNetwork(p, { now: () => new Date("2027-01-02T12:00:00Z") });
+  const result = await network.recordImpression({
+    campaignId: id, viewerId: viewer, placement: "feed", visibleRatio: 0.8, visibleMs: 1500,
+  });
+  assert.equal(result.recorded, true);
+  assert.ok(p.calls.some((call) => call.sql.includes("FOR UPDATE")));
+  assert.ok(p.calls.some((call) => call.sql.includes("ON CONFLICT")));
+});
+
+test("rejects non-viewable impressions and excess payouts before SQL", async () => {
+  const p = fakePool();
+  const network = createPostgresOwnedAdNetwork(p);
+  await assert.rejects(() => network.recordImpression({
+    campaignId: id, viewerId: viewer, placement: "feed", visibleRatio: 0.2, visibleMs: 1500,
+  }), /not viewable/);
+  await assert.rejects(() => network.createCampaign({
+    campaign: campaign(), campaignFeeMinorUnits: 10, creatorPayoutMinorUnits: 11,
+  }), /exceeds/);
+  assert.equal(p.calls.length, 0);
+});
