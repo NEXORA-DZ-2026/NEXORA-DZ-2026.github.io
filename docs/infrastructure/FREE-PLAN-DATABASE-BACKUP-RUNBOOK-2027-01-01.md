@@ -272,3 +272,15 @@ This confirms the export engine's synthetic test coverage and the independent CI
 The exporter now refuses to write into a non-directory, symlink, or non-empty destination. This prevents accidental overwrite of existing files and makes each run use a clean staging directory. A dedicated test verifies that an existing marker file remains unchanged when a non-empty destination is rejected.
 
 Consistency limitation: Storage listing and object downloads are not a point-in-time snapshot. If users upload, replace, or delete objects during an export, the manifest may represent a mixed point in time. A production backup run must either coordinate a write freeze/maintenance window or perform a verification pass (re-enumerate and compare object paths/metadata/checksums) and retry any changed objects. The current exporter does not yet implement that second-pass consistency protocol.
+
+
+### Final validation after destination hardening
+
+Latest source head `8b7f20383d1f3f73a45f3ef6e81379f3db46c17a`:
+- Core Server Checks run 105: all four jobs passed (core-server, PostgreSQL integration, Supabase CLI compatibility, age encryption round-trip).
+- Core-server test output: 72 tests, 71 passed, 0 failed, 1 skipped.
+- The new non-empty destination preservation test passed.
+- NEXORA validation run 909: passed.
+- Cloudflare Pages build run 115 remained pending with no jobs at final poll.
+
+No live Supabase credentials, database export, Storage download, production mutation, or restore were involved.
