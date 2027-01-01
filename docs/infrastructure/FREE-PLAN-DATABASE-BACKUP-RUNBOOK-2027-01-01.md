@@ -338,3 +338,19 @@ The REST adapter now:
 The export runner passes the same 250 MiB per-object ceiling used by the export engine. The manual workflow scopes Supabase and age values to only the steps that need them (not the entire job) and checks for at least 12 GiB of free temporary disk before staging the raw export and encrypted archive. It still uploads only ciphertext and its checksum.
 
 These changes reduce credential exposure and memory/disk exhaustion risk, but do not replace the missing disposable-project end-to-end restore drill or the separate backup of complete Supabase Storage database metadata.
+
+
+### Final validation after two-pass verification and transport hardening
+
+Core Server Checks run 126 on commit `4a25f39754089ef91bb7a7a907193ad5d9086668` completed successfully:
+- `core-server`: success; 78 tests, 77 passed, 0 failed, 1 skipped.
+- Actionlint validation of the manually gated Storage workflow: success.
+- PostgreSQL 16 integration: success.
+- Supabase CLI v3 compatibility checks: success.
+- age encryption/checksum/decryption round-trip: success.
+- NEXORA validation run 953: success.
+- Cloudflare Pages build check run 136: success.
+
+The tests include private-bucket download through a synthetic local REST server, paginated nested paths, mutation detection between export and verification, changed bucket privacy configuration, bounded streaming download, redirect rejection, destination safety, and checksum validation.
+
+These are code and isolated-fixture checks only. No live NEXORA Supabase credentials were configured or used, no real object was downloaded, no backup artifact was created, and no restore was attempted. Full Storage metadata fidelity and a disposable-project restore drill remain open blockers. PR #60 remains draft and unmerged.
