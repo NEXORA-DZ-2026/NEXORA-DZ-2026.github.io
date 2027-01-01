@@ -13,6 +13,18 @@ function same(a, b) {
   return JSON.stringify(stable(a ?? null)) === JSON.stringify(stable(b ?? null));
 }
 
+function sameTime(a, b) {
+  if (a == null || b == null) return a == null && b == null;
+  const left = Date.parse(a);
+  const right = Date.parse(b);
+  return Number.isFinite(left) && Number.isFinite(right) && left === right;
+}
+
+function sameLimit(a, b) {
+  if (a == null || b == null) return a == null && b == null;
+  return Number(a) === Number(b);
+}
+
 /**
  * Cross-checks the REST object export against the PostgreSQL metadata snapshot.
  * Refuses versioned/archived Storage states until version bytes have a supported
@@ -67,9 +79,9 @@ export async function verifyStorageExportPair({ destination }) {
   }
   for (const [id, row] of buckets) {
     const item = manifestBuckets.get(row.name);
-    if (!item || (row.id !== row.name) ||
+    if (!item || item.id !== row.id ||
         item.public !== (row.public === true) ||
-        (item.fileSizeLimit ?? null) !== (row.file_size_limit ?? null) ||
+        !sameLimit(item.fileSizeLimit, row.file_size_limit) ||
         !same(item.allowedMimeTypes, row.allowed_mime_types)) {
       throw new Error("Storage bucket configuration differs between exports");
     }
@@ -106,9 +118,9 @@ export async function verifyStorageExportPair({ destination }) {
   for (const [key, row] of dbObjects) {
     const item = files.get(key);
     if (!item || item.id !== row.id ||
-        !same(item.createdAt, row.created_at) ||
-        !same(item.updatedAt, row.updated_at) ||
-        !same(item.lastAccessedAt, row.last_accessed_at) ||
+        !sameTime(item.createdAt, row.created_at) ||
+        !sameTime(item.updatedAt, row.updated_at) ||
+        !sameTime(item.lastAccessedAt, row.last_accessed_at) ||
         !same(item.metadata, row.metadata)) {
       throw new Error("Storage object metadata differs between PostgreSQL and REST exports");
     }
