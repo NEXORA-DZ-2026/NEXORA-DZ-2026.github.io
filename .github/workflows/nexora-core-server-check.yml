@@ -51,6 +51,8 @@ jobs:
           node --check server/core/video-renditions.mjs
           node --check server/core/video-renderer.mjs
           node --check server/core/promotion-image-renderer.mjs
+          node --check server/core/owned-ad-network.mjs
+          node --check server/core/postgres-owned-ad-network.mjs
           node --check server/core/video-rendition-worker.mjs
           node --check server/core/video-rendition-batch.mjs
           node --check server/core/postgres-video-rendition-queue.mjs
@@ -113,6 +115,7 @@ jobs:
         run: |
           node --test server/test/postgres-session-store.integration.test.mjs
           node --test server/test/postgres-video-rendition-queue.integration.test.mjs
+          node --test server/test/postgres-owned-ad-network.integration.test.mjs
 
   backup-cli-compatibility:
     runs-on: ubuntu-latest
