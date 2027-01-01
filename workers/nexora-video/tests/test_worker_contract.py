@@ -32,6 +32,7 @@ class WorkerContractTests(unittest.TestCase):
     def test_limitations_are_enforced_in_worker(self):
         self.assertIn("english_prompt_required", SOURCE)
         self.assertIn("model_duration_limit", SOURCE)
+        self.assertIn("image_to_video_not_supported", SOURCE)
         self.assertIn("torch.cuda.is_available()", SOURCE)
 
 
