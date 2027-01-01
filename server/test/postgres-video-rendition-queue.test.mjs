@@ -31,7 +31,7 @@ function fakePool() {
       calls.push({ sql, values });
       if (sql.includes("WITH exhausted")) return { rows: rows.splice(0) };
       if (sql.includes("SET lease_until =")) return { rows: [{ id: values[0], lease_until: new Date(values[2].getTime() + values[3] * 1000) }] };
-      if (sql.startsWith("SELECT id, state, targets")) return { rows: [{ id: values[1], state: "processing", targets: ["tiktok_vertical"], attempts: 1 }] };
+      if (sql.startsWith("SELECT id, state, targets")) return { rows: [{ id: values[0], state: "processing", targets: ["tiktok_vertical"], attempts: 1 }] };
       if (sql.includes("SET state = $3")) return { rows: [{ id: values[0], state: values[2], completed_at: values[4] }] };
       if (sql.includes("SET state = CASE")) return { rows: [{ id: values[0], state: "pending", attempts: 1, available_at: values[2] }] };
       if (sql.includes("SET state = 'cancelled'")) return { rows: [{ id: values[0], state: "cancelled" }] };
