@@ -438,3 +438,30 @@ The logical database export workflow now exposes `SUPABASE_DB_URL` and the age r
 ### Database archive pre-encryption validation (2027-01-01)
 
 Before encryption, the manual database-export workflow now checks the generated gzip stream and validates that the archive contains exactly the three expected top-level SQL files (`roles.sql`, `schema.sql`, and `data.sql`). An unexpected, missing, or malformed archive entry aborts the workflow before encryption or artifact upload. This is an archive-structure check, not a restore test and not proof that a live database dump is complete or restorable.
+
+
+### Auth user recovery boundary and safe export design (2027-01-01)
+
+The standard Supabase CLI logical dump excludes the managed `auth` schema. Supabase's User Management guide documents a separate read/export route through the SQL Editor for `auth.users`; it does not make the standard CLI archive a complete Auth backup:
+- https://supabase.com/docs/guides/auth/managing-user-data
+- https://supabase.com/docs/guides/platform/backups
+
+Do not use an unrestricted `SELECT *` export as an operational backup. Auth rows can contain password hashes, confirmation/recovery tokens, provider identity data, and personally identifying information. Any Auth recovery export must be deliberately allowlisted, encrypted before it leaves the trusted runner, excluded from logs and public artifacts in plaintext, and governed as highly sensitive credential material.
+
+Proposed read-only recovery package (not yet implemented or run):
+1. Inventory the actual PostgreSQL 17 Auth table/column definitions and constraints from this project before selecting fields; never assume a fixed Supabase Auth schema version.
+2. Export only the minimum user and identity fields required for account continuity, preserving stable user UUIDs and provider identity relationships where supported. Treat password hashes as credentials: include them only if the chosen recovery design explicitly requires password continuity and the hash algorithm is verified as supported by the target Auth version. Never export plaintext passwords, live access/refresh tokens, confirmation tokens, recovery tokens, or MFA secrets as ordinary backup fields.
+3. Record provider/Auth configuration separately through a reviewed settings inventory; do not assume SQL rows reproduce Dashboard settings, API keys, OAuth secrets, SMTP/SMS settings, or signing keys.
+4. Encrypt the Auth export with the same offline-held age recipient before artifact upload. Keep it separate from the ordinary database dump in access controls and retention policy.
+5. Restore only through a supported Auth migration/import path or controlled Auth Admin API process in a disposable target project. Do not replay SQL into Supabase-managed `auth.*` tables or claim exact session/MFA continuity without a successful isolated restore test.
+6. Validate user UUIDs, email/phone confirmation state, identity-provider links, password sign-in where hash migration is supported, and representative login/recovery flows. Revoke or expire old sessions as part of a planned cutover; never copy live bearer or refresh tokens as a substitute.
+
+Current status: Auth user export/import, Auth provider configuration recovery, signing-key recovery, MFA continuity, and an isolated Auth restore drill are all OPEN. No Auth data was exported or changed by this documentation update.
+
+### Core-server JWT claim compatibility gate
+
+The NEXORA core-server session exchange currently requires verified `tenant_id` and `roles` claims. These are application-specific claims and must not be assumed to exist in every Supabase-issued access token. Supabase documents that authorization-grade metadata belongs in trusted `app_metadata`, not user-editable `user_metadata`; it also documents custom access-token hooks as the mechanism for adding trusted claims:
+- https://supabase.com/docs/guides/auth/managing-user-data
+- https://supabase.com/docs/guides/auth/auth-hooks
+
+Before connecting the core server to real NEXORA sessions, define and test the claim contract against the actual token issuer. A trusted server-side mapping or reviewed access-token hook must supply the tenant and role claims, and tests must prove that users cannot self-assign them through user metadata. Do not enable a production hook or alter Auth settings as part of this PR. This integration gate remains OPEN.
