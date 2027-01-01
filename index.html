@@ -311,8 +311,10 @@ body.dark .nx-permission-option[aria-pressed="true"]{background:#202f49}
 .nx-permission-actions button{flex:1}
 /* NEXORA clickable member profiles */
 .nx-click-profile{cursor:pointer;position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}.nx-click-profile:focus-visible{outline:3px solid var(--primary,#1877f2);outline-offset:3px}
-.nx-member-profile-modal{position:fixed;inset:0;z-index:10050;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
-.nx-member-profile-panel{background:var(--card-bg,#fff);color:var(--text,#222);width:min(620px,100%);max-height:90vh;overflow:auto;border-radius:18px;padding:16px}
+.nx-member-profile-modal{position:fixed;inset:0;z-index:10050;background:var(--bg,#f5f6fa);display:block;padding:0;overflow:hidden;width:100%;height:100%;height:100dvh}
+.nx-member-profile-panel{background:var(--bg,#f5f6fa);color:var(--text,#222);width:100%;height:100%;max-height:none;overflow:auto;border-radius:0;padding:clamp(12px,3vw,24px);padding-bottom:calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}
+.nx-member-profile-panel>.nx-member-profile-top{position:sticky;top:0;z-index:2;background:var(--card-bg,#fff);padding:10px;border-radius:12px}
+.nx-member-profile-copy{white-space:nowrap}
 .nx-member-profile-top{display:flex;align-items:center;gap:12px;border-bottom:1px solid #8883;padding-bottom:12px;margin-bottom:12px}
 .nx-member-profile-top img{width:76px;height:76px;object-fit:cover;border-radius:50%}.nx-member-profile-close{margin-inline-start:auto}
 .nx-member-profile-posts .post-card{margin-top:12px}.nx-composer-profile-avatar{cursor:pointer}
@@ -2624,31 +2626,67 @@ function openPostPermissionEditor(post,field){
  row.append(cancel,save);panel.append(row);wrap.append(panel);wrap.onclick=e=>{if(e.target===wrap)wrap.remove()};document.body.append(wrap);
 }
 async function openMemberProfile(userId){
- if(!userId)return;if(userId===currentUser.id){showPage("profile");return}
- const wrap=document.createElement("div");wrap.className="nx-member-profile-modal";
- const panel=document.createElement("div");panel.className="nx-member-profile-panel";
- panel.textContent="جارٍ تحميل الملف الشخصي...";
- const close=()=>wrap.remove();wrap.onclick=e=>{if(e.target===wrap)close()};
- const onKey=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",onKey)}};document.addEventListener("keydown",onKey);
+ if(!userId||!currentUser)return;
+ if(userId===currentUser.id){showPage("profile");return}
+ const previousUrl=window.location.href;
+ const profileUrl=new URL(previousUrl);profileUrl.searchParams.set("profile",userId);
+ if(profileUrl.href!==previousUrl)window.history.pushState({nexoraMemberProfile:userId},"",profileUrl);
+ const wrap=document.createElement("div");wrap.className="nx-member-profile-modal";wrap.setAttribute("role","region");wrap.setAttribute("aria-label","الملف الشخصي");
+ const panel=document.createElement("main");panel.className="nx-member-profile-panel";panel.textContent="جارٍ تحميل الملف الشخصي...";
+ const close=()=>{wrap.remove();if(window.location.search.includes("profile=")){const restore=new URL(window.location.href);restore.searchParams.delete("profile");window.history.replaceState(window.history.state,"",restore)}document.removeEventListener("keydown",onKey);window.removeEventListener("popstate",onPop)};
+ const onKey=e=>{if(e.key==="Escape")close()};
+ const onPop=()=>{if(wrap.isConnected)close()};
+ document.addEventListener("keydown",onKey);window.addEventListener("popstate",onPop);
  document.body.append(wrap);wrap.append(panel);
  try{
-  const {data:baseProfile,error}=await db.from("profiles").select("id,display_name,username,bio,avatar_url,cover_url").eq("id",userId).maybeSingle();
-  if(error)throw error;if(!baseProfile)throw new Error("الملف الشخصي غير متاح.");const {data:profileDetails,error:profileDetailsError}=await db.rpc("nexora_profile_details",{p_profile_id:userId});if(profileDetailsError)throw profileDetailsError;const p={...baseProfile,...(profileDetails||{})};
-  const {data:posts,error:postsError}=await db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").eq("user_id",userId).order("created_at",{ascending:false}).limit(30);
-  if(postsError)throw postsError;panel.innerHTML="";
-  if(p.cover_url){const cover=document.createElement("img");cover.src=p.cover_url;cover.alt="صورة الغلاف";cover.loading="lazy";cover.style.cssText="width:100%;height:130px;object-fit:cover;border-radius:12px;margin-bottom:12px";panel.append(cover)}
+  const {data:baseProfile,error}=await db.from("profiles").select("id,display_name,username,bio,avatar_url,cover_url,account_visibility").eq("id",userId).maybeSingle();
+  if(error)throw error;if(!baseProfile)throw new Error("الملف الشخصي غير متاح.");
+  const {data:profileDetails,error:profileDetailsError}=await db.rpc("nexora_profile_details",{p_profile_id:userId});
+  if(profileDetailsError)throw profileDetailsError;
+  const p={...baseProfile,...(profileDetails||{})};
+  const visibility=p.account_visibility||p.profile_visibility||"public";
+  if(userId!==currentUser.id&&visibility==="private")throw new Error("هذا الحساب خاص ولا يسمح بعرض ملفه عبر الرابط.");
+  if(userId!==currentUser.id&&visibility==="friends"){
+   const {data:isFriend,error:friendError}=await db.rpc("nexora_are_friends",{user_a:currentUser.id,user_b:userId});
+   if(friendError)throw friendError;if(isFriend!==true)throw new Error("هذا الحساب متاح للأصدقاء المقبولين فقط.");
+  }
+  const [{data:posts,error:postsError},{data:shares,error:sharesError}]=await Promise.all([
+   db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").eq("user_id",userId).order("created_at",{ascending:false}).limit(100),
+   db.from("post_shares").select("post_id,created_at").eq("shared_by",userId).order("created_at",{ascending:false}).limit(100)
+  ]);
+  if(postsError)throw postsError;
+  if(sharesError)throw new Error("تعذر تحميل المنشورات التي شاركها صاحب الحساب: "+sharesError.message);
+  const originalPosts=posts||[],originalIds=new Set(originalPosts.map(x=>x.id));
+  const sharedIds=[...new Set((shares||[]).map(x=>x.post_id).filter(id=>id&&!originalIds.has(id)))];
+  let sharedPosts=[];
+  if(sharedIds.length){
+   const sharedResult=await db.from("posts").select("id,user_id,content,media_url,media_type,media_urls,created_at,music_url,music_title,music_artist,visibility,download_permission,share_permission").in("id",sharedIds);
+   if(sharedResult.error)throw sharedResult.error;
+   const shareTimes=new Map((shares||[]).map(x=>[x.post_id,x.created_at]));
+   sharedPosts=(sharedResult.data||[]).map(post=>({...post,__nxSharedOnProfile:true,__nxProfileSortAt:shareTimes.get(post.id)||post.created_at}));
+  }
+  const allPosts=[...originalPosts.map(post=>({...post,__nxSharedOnProfile:false,__nxProfileSortAt:post.created_at})),...sharedPosts]
+   .sort((a,b)=>new Date(b.__nxProfileSortAt||b.created_at)-new Date(a.__nxProfileSortAt||a.created_at));
+  panel.innerHTML="";
   const top=document.createElement("div");top.className="nx-member-profile-top";
   const img=document.createElement("img");img.src=p.avatar_url||"";img.alt="صورة الحساب";
   const details=document.createElement("div"),title=document.createElement("strong"),username=document.createElement("div");
-  title.textContent=p.display_name||p.username||"عضو NEXORA";username.className="muted";username.textContent=p.username?"@"+p.username:"";details.append(title,username);
-  const x=document.createElement("button");x.type="button";x.className="secondary nx-member-profile-close";x.textContent="إغلاق";x.onclick=()=>{document.removeEventListener("keydown",onKey);close()};
-  top.append(img,details,x);panel.append(top);
-  if(p.bio){const bio=document.createElement("p");bio.textContent=p.bio;panel.append(bio)}const publicFields=[["country","الدولة",p.country],["work_type","العمل",p.profile_work_type],["gender","الجنس",p.profile_gender],["birth_date","تاريخ الميلاد",p.profile_birth_date],["marital_status","الحالة الاجتماعية",p.profile_marital_status]];const publicInfo=publicFields.filter(([key,label,value])=>value).map(([key,label,value])=>label+": "+value);if(publicInfo.length){const info=document.createElement("p");info.className="muted";info.textContent=publicInfo.join(" • ");panel.append(info)}
-  const heading=document.createElement("h3");heading.textContent="المنشورات";panel.append(heading);
+  title.textContent=p.display_name||p.username||"عضو";username.className="muted";username.textContent=p.username?"@"+p.username:"";details.append(title,username);
+  const actions=document.createElement("div");actions.style.cssText="margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end";
+  const copy=document.createElement("button");copy.type="button";copy.className="secondary nx-member-profile-copy";copy.textContent="🔗 نسخ الرابط";
+  copy.onclick=async()=>{const link=new URL(window.location.href);link.searchParams.set("profile",userId);let copied=false;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(link.toString());copied=true}}catch(e){console.warn("NEXORA profile link copy:",e?.message||e)}if(!copied){const field=document.createElement("textarea");field.value=link.toString();field.setAttribute("readonly","");field.style.cssText="position:fixed;top:0;left:0;opacity:0";document.body.append(field);field.select();try{copied=document.execCommand("copy")===true}catch(_){}field.remove()}if(copied){copy.textContent="✓ تم النسخ";setTimeout(()=>{if(copy.isConnected)copy.textContent="🔗 نسخ الرابط"},1800)}else prompt("انسخ رابط الملف الشخصي:",link.toString())};
+  const back=document.createElement("button");back.type="button";back.className="secondary nx-member-profile-close";back.textContent="رجوع";back.onclick=close;
+  actions.append(copy,back);top.append(img,details,actions);panel.append(top);
+  if(p.cover_url){const cover=document.createElement("img");cover.src=p.cover_url;cover.alt="صورة الغلاف";cover.loading="lazy";cover.style.cssText="width:100%;max-height:240px;object-fit:cover;border-radius:14px;margin:12px 0";panel.append(cover)}
+  if(p.bio){const bio=document.createElement("p");bio.textContent=p.bio;panel.append(bio)}
+  const publicFields=[["country","الدولة",p.country],["work_type","العمل",p.profile_work_type],["gender","الجنس",p.profile_gender],["birth_date","تاريخ الميلاد",p.profile_birth_date],["marital_status","الحالة الاجتماعية",p.profile_marital_status]];
+  const publicInfo=publicFields.filter(([key,label,value])=>value).map(([key,label,value])=>label+": "+value);
+  if(publicInfo.length){const info=document.createElement("p");info.className="muted";info.textContent=publicInfo.join(" • ");panel.append(info)}
+  const heading=document.createElement("h3");heading.textContent="منشورات الملف الشخصي";panel.append(heading);
   const list=document.createElement("div");list.className="nx-member-profile-posts";panel.append(list);
-  if(!posts?.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد منشورات بعد.";list.append(empty)}
-  else for(const item of posts)await renderPost(item,list);
- }catch(e){panel.innerHTML="";const msg=document.createElement("p");msg.textContent="تعذر فتح الملف الشخصي: "+e.message;const b=document.createElement("button");b.className="secondary";b.textContent="إغلاق";b.onclick=()=>{document.removeEventListener("keydown",onKey);close()};panel.append(msg,b)}
+  if(!allPosts.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد منشورات ظاهرة على هذا الملف حالياً.";list.append(empty)}
+  else for(const item of allPosts){if(item.__nxSharedOnProfile){const sharedLabel=document.createElement("div");sharedLabel.className="muted";sharedLabel.textContent="↗ شارك هذا المنشور على ملفه الشخصي";sharedLabel.style.cssText="margin:14px 0 4px;font-size:13px;font-weight:700";list.append(sharedLabel)}else{const ownLabel=document.createElement("div");ownLabel.className="muted";ownLabel.textContent="نشر هذا المحتوى";ownLabel.style.cssText="margin:14px 0 4px;font-size:13px;font-weight:700";list.append(ownLabel)}await renderPost(item,list)}
+ }catch(e){panel.innerHTML="";const msg=document.createElement("p");msg.textContent="تعذر فتح الملف الشخصي: "+(e?.message||"خطأ غير معروف");const b=document.createElement("button");b.className="secondary";b.textContent="رجوع";b.onclick=close;panel.append(msg,b)}
 }
 async function setPostReaction(id,emoji){const {data,error}=await db.from("likes").select("id,emoji").eq("post_id",id).eq("user_id",currentUser.id).maybeSingle();if(error){alert("تعذر قراءة تفاعلك: "+error.message);return false}if(data?.emoji===emoji){const {error:delError}=await db.from("likes").delete().eq("id",data.id);if(delError){alert("تعذر إزالة التفاعل: "+delError.message);return false}return true}const payload={post_id:id,user_id:currentUser.id,emoji};const result=data?await db.from("likes").update({emoji}).eq("id",data.id):await db.from("likes").insert(payload);if(result.error){alert("تعذر حفظ التفاعل: "+result.error.message);return false}return true}
 async function loadComments(id,box,post){box.textContent="جارٍ تحميل التعليقات...";const {data,error}=await db.from("comments").select("id,user_id,content,parent_id").eq("post_id",id).order("created_at",{ascending:true});if(error){box.textContent=error.message;return}box.innerHTML="";if(!data?.length){box.textContent="لا توجد تعليقات بعد.";return}for(const c of data.filter(x=>!x.parent_id))box.append(makeComment(c,data,post))}
