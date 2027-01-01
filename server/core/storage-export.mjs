@@ -31,7 +31,7 @@ function stableJson(value) {
 }
 
 async function verifyStorageSnapshot(client, buckets, expected, {
-  pageSize, maxObjects, maxFolders, maxDepth,
+  pageSize, maxObjects, maxFolders, maxDepth, maxObjectBytes, maxTotalBytes,
 }) {
   const currentBuckets = await client.listBuckets();
   if (!Array.isArray(currentBuckets)) throw new TypeError("Bucket verification must return an array");
@@ -48,6 +48,7 @@ async function verifyStorageSnapshot(client, buckets, expected, {
   }
 
   const current = new Map();
+  let verifiedBytes = 0;
   for (const bucket of currentBuckets) {
     const pending = [{ prefix: "", depth: 0 }];
     const visited = new Set();
@@ -91,9 +92,12 @@ async function verifyStorageSnapshot(client, buckets, expected, {
     const bucket = key.slice(0, separator);
     const objectPath = key.slice(separator + 1);
     const bytes = await client.downloadObject(bucket, objectPath);
-    if (!(bytes instanceof Uint8Array) || digest(bytes) !== original.sha256) {
-      throw new Error("Storage object bytes changed during export verification");
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength > maxObjectBytes ||
+        verifiedBytes + bytes.byteLength > maxTotalBytes ||
+        digest(bytes) !== original.sha256) {
+      throw new Error("Storage object bytes changed or exceeded limits during verification");
     }
+    verifiedBytes += bytes.byteLength;
   }
 }
 
@@ -332,7 +336,7 @@ export async function exportStorageSnapshot({
   }
 
   await verifyStorageSnapshot(client, buckets, expectedObjects, {
-    pageSize, maxObjects, maxFolders, maxDepth,
+    pageSize, maxObjects, maxFolders, maxDepth, maxObjectBytes, maxTotalBytes,
   });
 
   manifest.objects.sort((a, b) =>
