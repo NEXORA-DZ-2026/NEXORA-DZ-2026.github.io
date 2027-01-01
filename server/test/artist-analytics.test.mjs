@@ -30,7 +30,7 @@ test("aggregates valid first-party sessions without exposing identities", () => 
     consumedSeconds: index === 0 ? 90 : 180,
     completed: index !== 0,
   }));
-  const result = aggregateArtistPlayback(events);
+  const result = aggregateArtistPlayback(events, { minimumCohortSize: 2 });
   assert.equal(result.totalPlays, 6);
   assert.equal(result.uniqueListenersOrViewers, 2);
   assert.equal(result.averageConsumedSeconds, 165);
