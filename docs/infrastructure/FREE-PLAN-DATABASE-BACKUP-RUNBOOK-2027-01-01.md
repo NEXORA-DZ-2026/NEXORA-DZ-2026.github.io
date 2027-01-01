@@ -325,3 +325,16 @@ The Storage exporter now performs a second read-only verification pass before wr
 This doubles object-download traffic in the verification pass and is bounded by the configured total export limit for the first pass; the second pass is bounded by object count and object size through the same object inventory but may add up to another export's worth of traffic. A failed verification leaves no completion manifest, and the workflow's temporary staging directory is removed on exit.
 
 This is a consistency check, not a transactional point-in-time snapshot: a change could still occur immediately after its verification read. A strict point-in-time guarantee requires a storage write freeze or provider-supported snapshot semantics. The workflow remains manual-only and is not approved for live execution.
+
+
+### Final Storage transport hardening
+
+The REST adapter now:
+- Rejects redirects so the server-only authorization headers are never intentionally forwarded to a redirect target.
+- Rejects endpoint URLs containing embedded credentials, query strings, or fragments.
+- Streams downloaded object bodies and stops once the configured per-object byte limit is exceeded, rather than buffering an unbounded response.
+- Applies a bounded request timeout and generic error messages that do not include response bodies or credentials.
+
+The export runner passes the same 250 MiB per-object ceiling used by the export engine. The manual workflow scopes Supabase and age values to only the steps that need them (not the entire job) and checks for at least 12 GiB of free temporary disk before staging the raw export and encrypted archive. It still uploads only ciphertext and its checksum.
+
+These changes reduce credential exposure and memory/disk exhaustion risk, but do not replace the missing disposable-project end-to-end restore drill or the separate backup of complete Supabase Storage database metadata.
