@@ -30,7 +30,7 @@ function fakePool() {
 test("queues an allowlisted object path and uses an idempotency key", async () => {
   const pool=fakePool();
   const queue=createPostgresStorageCleanupQueue(pool);
-  const args={bucket:"nexora-stories",objectPath:"user-1/posts/pic.png",sourceType:"post",sourceId:"post-1"};
+  const args={tx:pool,bucket:"nexora-stories",objectPath:"user-1/posts/pic.png",sourceType:"post",sourceId:"post-1"};
   const first=await queue.enqueue(args);
   const second=await queue.enqueue(args);
   assert.equal(first.id,second.id);
@@ -40,10 +40,12 @@ test("queues an allowlisted object path and uses an idempotency key", async () =
 });
 
 test("rejects traversal, unsupported buckets, and unknown source types", async () => {
-  const queue=createPostgresStorageCleanupQueue(fakePool());
-  await assert.rejects(()=>queue.enqueue({bucket:"nexora-stories",objectPath:"../secret",sourceType:"post",sourceId:"1"}),/Unsafe/);
-  await assert.rejects(()=>queue.enqueue({bucket:"unknown",objectPath:"a/b",sourceType:"post",sourceId:"1"}),/Unsupported Storage bucket/);
-  await assert.rejects(()=>queue.enqueue({bucket:"nexora-stories",objectPath:"a/b",sourceType:"unknown",sourceId:"1"}),/Unsupported cleanup source/);
+  const pool=fakePool();
+  const queue=createPostgresStorageCleanupQueue(pool);
+  await assert.rejects(()=>queue.enqueue({bucket:"nexora-stories",objectPath:"a/b",sourceType:"post",sourceId:"1"}),/transaction-bound/);
+  await assert.rejects(()=>queue.enqueue({tx:pool,bucket:"nexora-stories",objectPath:"../secret",sourceType:"post",sourceId:"1"}),/Unsafe/);
+  await assert.rejects(()=>queue.enqueue({tx:pool,bucket:"unknown",objectPath:"a/b",sourceType:"post",sourceId:"1"}),/Unsupported Storage bucket/);
+  await assert.rejects(()=>queue.enqueue({tx:pool,bucket:"nexora-stories",objectPath:"a/b",sourceType:"unknown",sourceId:"1"}),/Unsupported cleanup source/);
 });
 
 test("claims with bounded concurrency and lease-based SQL", async () => {
