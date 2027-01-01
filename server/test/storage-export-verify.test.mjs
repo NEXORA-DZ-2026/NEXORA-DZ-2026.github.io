@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtemp, writeFile, mkdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
+import { execFile } from "node:child_process";
+const execFileAsync = promisify(execFile);
 import { verifyStorageExportPair } from "../core/storage-export-verify.mjs";
 
 async function fixture() {
@@ -109,5 +112,27 @@ test("rejects archive paths with traversal or separator-bearing bucket names", a
     );
   } finally {
     await rm(f.destination, { recursive: true, force: true });
+  }
+});
+
+test("restores a synthetic Storage archive and re-verifies all files and metadata", async () => {
+  const f = await fixture();
+  const restored = await mkdtemp(path.join(os.tmpdir(), "nexora-storage-restore-"));
+  const archive = path.join(os.tmpdir(), `nexora-storage-restore-${process.pid}-${Date.now()}.tar.gz`);
+  try {
+    await execFileAsync("tar", ["-czf", archive, "-C", f.destination,
+      "nexora-storage-metadata.json", "nexora-storage-manifest.json", "public-media"]);
+    await execFileAsync("tar", ["-xzf", archive, "--no-same-owner", "--no-same-permissions",
+      "-C", restored]);
+    const result = await verifyStorageExportPair({ destination: restored });
+    assert.deepEqual(result, { bucketCount: 1, objectCount: 1, metadataRowCount: 3 });
+    assert.deepEqual(
+      await (await import("node:fs/promises")).readFile(path.join(restored, "public-media", "avatar.png")),
+      Buffer.from("data"),
+    );
+  } finally {
+    await rm(f.destination, { recursive: true, force: true });
+    await rm(restored, { recursive: true, force: true });
+    await rm(archive, { force: true });
   }
 });
