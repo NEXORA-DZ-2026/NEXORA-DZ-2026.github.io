@@ -50,6 +50,7 @@ jobs:
           node --check server/core/server.mjs
           node --check server/core/video-renditions.mjs
           node --check server/core/video-renderer.mjs
+          node --check server/core/promotion-image-renderer.mjs
           node --check server/core/video-rendition-worker.mjs
           node --check server/core/video-rendition-batch.mjs
           node --check server/core/postgres-video-rendition-queue.mjs
@@ -76,6 +77,9 @@ jobs:
 
       - name: Run real FFmpeg worker-to-Storage-adapter smoke test
         run: node --test server/test/video-rendition-worker-smoke.test.mjs
+
+      - name: Run real FFmpeg NEXORA-branded image smoke test
+        run: node --test server/test/promotion-image-renderer-smoke.test.mjs
 
   postgres-integration:
     runs-on: ubuntu-latest
