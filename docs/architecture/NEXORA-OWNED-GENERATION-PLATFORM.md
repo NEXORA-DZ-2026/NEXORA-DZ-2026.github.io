@@ -440,3 +440,51 @@ The creator must be able to review and approve each stage: idea -> script -> sto
 ### 9. Delivery status
 
 This section defines the target product and acceptance criteria only. It does not assert that a complete content studio, owned video generation model, publishing integrations, account-growth automation, or monetization engine currently exists. Each capability remains open until implemented and tested with real creator content and authorized platform accounts.
+
+
+## Customer link promotion service across supported platforms
+
+NEXORA's promotion service must support promotion requests from ordinary customers, not only the platform owner or the creator's own accounts. A customer may submit a destination URL and request a campaign to promote that destination across selected supported social platforms.
+
+### Supported destination types
+
+- Public social profiles and pages: TikTok, Facebook, Instagram, YouTube, and other supported networks.
+- Individual public posts, videos, reels, channels, playlists and creator pages.
+- Public websites, product/service pages, online stores, apps and landing pages, subject to destination safety and each advertising platform's rules.
+- A URL is a campaign destination, not proof that NEXORA owns or controls the destination account. The requester must confirm authorization to promote it.
+
+### Customer campaign workflow
+
+1. Customer submits the exact destination URL. NEXORA validates URL syntax, resolves redirects safely, checks for malware/phishing indicators and records the final destination without collecting destination passwords.
+2. Customer chooses campaign objective: profile visits, video views, reach/awareness, website visits, app installs, leads, messages or sales where measurable and supported.
+3. NEXORA identifies compatible platforms and available promotion methods for the URL/objective. It explains unsupported platforms, restricted formats, API limitations and any required account ownership/authorization.
+4. Generate platform-specific promotional concepts and creatives: short promo videos, alternate edits, images, copy, captions, titles, thumbnails, calls to action and tracking links. Keep all creatives editable and obtain customer approval.
+5. Show a clear campaign proposal per platform: destination, audience settings, placements, creative preview, schedule, duration, estimated reach only when supported by reliable platform data, budget, fees, tracking plan and limitations.
+6. Customer explicitly approves the final creatives, platforms, audience, schedule, total budget and any NEXORA service fee before launch. Default campaign spend is zero and no campaign starts automatically.
+7. Launch only through official platform advertising/publishing APIs and properly authorized ad accounts. Where an API or ad product is unavailable, provide a transparent manual handoff or an approved alternative; never scrape, bypass restrictions or promise universal placement.
+8. Track delivery, spend, reach, impressions, clicks, destination visits, conversions and outcomes where the relevant platform and tracking consent allow. Separate reported platform metrics from NEXORA link analytics and label attribution gaps.
+9. Provide campaign pause, resume, cancellation, budget cap, end date, receipts and final report. Notify the customer of rejected ads, policy restrictions, payment issues or delivery failures.
+
+### Safety, authorization and anti-abuse rules
+
+- Require the requester to confirm they have rights and permission to promote the destination and its content.
+- Block or escalate malicious, deceptive, impersonation, counterfeit, illegal, prohibited or otherwise policy-violating destinations and creatives.
+- Do not promote stolen accounts, scams, fake engagement, spam, misleading offers or prohibited goods/services.
+- Never ask for social account passwords or OTPs. Use official OAuth and advertising account authorization only.
+- Never guarantee followers, views, sales, virality, monetization or a specific return on ad spend.
+- No payment capture, paid campaign launch or budget increase without explicit confirmation and a clear price breakdown.
+- Respect ad disclosure, privacy, consent, regional legal requirements and platform-specific ad policies.
+
+### Acceptance tests before closing this service
+
+- Submit and validate different destination types: profile, video, channel, post, website and product landing page.
+- Verify malformed URLs, redirect loops, private destinations, malicious destinations and unsupported platforms are rejected or clearly escalated.
+- Verify customer authorization and separation: one customer cannot view or control another customer's campaign or analytics.
+- Verify creatives are tailored to each selected platform and link to the exact approved destination.
+- Verify preview and approval gates prevent any public post or paid spend before customer approval.
+- Verify spend caps, schedule, pause/cancel, failed campaign handling, receipts and reporting against controlled test campaigns.
+- Verify metrics preserve their source and attribution definition and do not invent unavailable data.
+- Test official API availability and document manual handoff where an API cannot perform the requested action.
+- Test Arabic RTL and mobile usability on Android, plus desktop/mobile browsers.
+
+This is a specified capability, not yet a deployed advertising service. A customer can request promotion of any eligible, safe, authorized URL, but NEXORA cannot promise that every platform will accept every link or allow direct paid promotion. Actual placements depend on platform tools, destination eligibility, account authorization, regional availability and policy review.
