@@ -48,7 +48,29 @@ class SnapshotContractTests(unittest.TestCase):
     def test_negative_metric_blocked(self):
         p = valid_payload()
         p["metrics"]["reach"]["value"] = -1
-        self.assertTrue(any("non-negative" in e for e in validate_snapshot(p)))
+        self.assertTrue(any("finite non-negative" in e for e in validate_snapshot(p)))
+
+    def test_non_finite_metrics_blocked(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                p = valid_payload()
+                p["metrics"]["reach"]["value"] = value
+                self.assertTrue(any("finite non-negative" in e for e in validate_snapshot(p)))
+
+    def test_timezone_naive_timestamp_blocked(self):
+        p = valid_payload()
+        p["captured_at"] = "2027-01-01T00:00:00"
+        self.assertTrue(any("explicit timezone" in e for e in validate_snapshot(p)))
+
+    def test_empty_campaign_id_blocked(self):
+        p = valid_payload()
+        p["campaign_id"] = "  "
+        self.assertTrue(any("campaign_id" in e for e in validate_snapshot(p)))
+
+    def test_official_api_requires_granted_scope(self):
+        p = valid_payload()
+        p["integration"]["granted_scopes"] = []
+        self.assertTrue(any("at least one granted scope" in e for e in validate_snapshot(p)))
 
     def test_unknown_platform_blocked(self):
         p = valid_payload()
