@@ -37,7 +37,11 @@ does not make it production-ready.
 - Other paths return a structured 404.
 
 Every response includes a random request ID and conservative baseline response
-headers. The service has no business API, authentication, database, storage,
+headers. Session exchange, refresh, and revoke endpoints also have a bounded in-memory
+per-peer rate limit (20 requests per minute per endpoint). This is a development
+safety guard only: limits reset on restart and are not shared across instances; a
+production deployment must use a trusted edge or shared atomic limiter. The server
+uses the socket peer address and deliberately ignores caller-supplied forwarding headers. The service has no business API, authentication, database, storage,
 queue, CORS allowlist, or production deployment configuration yet.
 
 ## Tests
@@ -56,8 +60,8 @@ The default server still uses the in-memory session manager. A PostgreSQL-backed
 
 This is not a complete gateway and must not be treated as an internet-facing API.
 Before adding business routes, implement and test authentication, authorization,
-tenant isolation, request/body limits, rate limiting, audit-safe logging, secret
-handling, dependency controls, and a threat model. Readiness must remain closed
+tenant isolation, request/body limits, distributed production rate limiting,
+audit-safe logging, secret handling, dependency controls, and a threat model. Readiness must remain closed
 until every mandatory dependency is actually checked.
 
 No production cutover, DNS change, provider shutdown, or data migration is part
