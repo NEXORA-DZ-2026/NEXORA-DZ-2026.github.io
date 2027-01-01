@@ -6,6 +6,7 @@ import {
 } from "./identity.mjs";
 import { createSessionManager } from "./sessions.mjs";
 import { createRateLimiter } from "./rate-limit.mjs";
+import { createAuditLogger } from "./audit-log.mjs";
 
 const JSON_HEADERS = Object.freeze({
   "content-type": "application/json; charset=utf-8",
@@ -81,9 +82,13 @@ export function createNexoraServer({
   verifyAccessToken = null,
   sessionManager = createSessionManager(),
   rateLimiter = createRateLimiter(),
+  auditLogger = createAuditLogger(),
 } = {}) {
   if (!rateLimiter || typeof rateLimiter.check !== "function") {
     throw new TypeError("A compatible rate limiter is required");
+  }
+  if (!auditLogger || typeof auditLogger.record !== "function") {
+    throw new TypeError("A compatible audit logger is required");
   }
 
   return createServer(async (request, response) => {
@@ -144,6 +149,7 @@ export function createNexoraServer({
 
         const auth = await authenticateRequest(request, verifyAccessToken);
         if (!auth.ok) {
+          await auditLogger.record({ event: "session_exchange", outcome: "denied", requestId });
           sendJson(response, 401, requestId, {
             error: "unauthorized",
             requestId,
@@ -152,6 +158,7 @@ export function createNexoraServer({
         }
 
         const session = await sessionManager.createSession(principalToClaims(auth.principal));
+        await auditLogger.record({ event: "session_exchange", outcome: "success", requestId });
         sendJson(response, 201, requestId, session);
         return;
       }
@@ -165,12 +172,14 @@ export function createNexoraServer({
         const body = await readJsonBody(request);
         const result = await sessionManager.refreshSession(body.refreshToken);
         if (!result.ok) {
+          await auditLogger.record({ event: "session_refresh", outcome: "denied", requestId });
           sendJson(response, 401, requestId, {
             error: "invalid_refresh_token",
             requestId,
           });
           return;
         }
+        await auditLogger.record({ event: "session_refresh", outcome: "success", requestId });
         sendJson(response, 200, requestId, result.session);
         return;
       }
@@ -187,6 +196,7 @@ export function createNexoraServer({
           : null;
         const auth = await sessionManager.authenticateAccessToken(token);
         if (!auth) {
+          await auditLogger.record({ event: "session_revoke", outcome: "denied", requestId });
           sendJson(response, 401, requestId, {
             error: "unauthorized",
             requestId,
@@ -195,6 +205,7 @@ export function createNexoraServer({
         }
 
         await sessionManager.revokeSession(auth.sessionId);
+        await auditLogger.record({ event: "session_revoke", outcome: "success", requestId });
         sendJson(response, 200, requestId, { revoked: true, requestId });
         return;
       }
@@ -291,12 +302,13 @@ export function startNexoraServer({
   verifyAccessToken = null,
   sessionManager,
   rateLimiter,
+  auditLogger,
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new TypeError("NEXORA_PORT must be an integer from 0 to 65535");
   }
 
-  const server = createNexoraServer({ verifyAccessToken, sessionManager, rateLimiter });
+  const server = createNexoraServer({ verifyAccessToken, sessionManager, rateLimiter, auditLogger });
   server.listen(port, host);
   return server;
 }
