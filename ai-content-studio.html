@@ -22,7 +22,7 @@
 
 <section id="studio" class="panel hidden">
 <h2>🎬 NEXORA Video Engine</h2>
-<div class="engine"><div class="engine-state"><i class="dot"></i> استوديو NEXORA جاهز — قاعدة بيانات المهام والتخزين الخاص جاهزان — خادم GPU غير متصل</div><p class="muted">يمكنك إعداد مشروعك ومخطط مشاهده مجاناً. أُعدّت بنية آمنة لاستقبال المهام وتتبعها، لكن نموذج الفيديو لم يُشغّل بعد ولا يوجد خادم GPU متصل. لا يتم استدعاء أي مزود مدفوع من هذه الصفحة.</p></div>
+<div class="engine"><div class="engine-state"><i class="dot"></i><span id="engineStateText">استوديو NEXORA جاهز — قاعدة بيانات المهام والتخزين الخاص جاهزان — خادم GPU غير متصل</span></div><p class="muted" id="engineDescription">يمكنك إعداد مشروعك ومخطط مشاهده مجاناً. أُعدّت بنية آمنة لاستقبال المهام وتتبعها، لكن نموذج الفيديو لم يُشغّل بعد ولا يوجد خادم GPU متصل. لا يتم استدعاء أي مزود مدفوع من هذه الصفحة.</p></div>
 <div class="field"><label for="videoBrief">صف الفيديو الذي تريد إنشاءه</label><textarea id="videoBrief" rows="5" placeholder="مثال: أنشئ فيديو تعريفياً كاملاً بمنصة NEXORA يبدأ من تسجيل الدخول ويعرض جميع الأقسام بالترتيب مع الحفاظ على أغلفتها..."></textarea></div>
 <div class="grid">
 <div class="field"><label for="videoPlatform">المنصة المستهدفة</label><select id="videoPlatform"><option value="TikTok + Instagram Reels">TikTok وInstagram Reels</option><option value="YouTube Shorts">YouTube Shorts</option><option value="Facebook">Facebook</option><option value="YouTube">YouTube فيديو أفقي</option><option value="all">كل المنصات</option></select></div>
@@ -32,6 +32,7 @@
 <div id="scriptStatus" class="status warn">اكتب وصف الفيديو لإنشاء مخطط أولي مجاني داخل المتصفح. تسجيل الدخول مطلوب فقط لحفظ المشاريع.</div>
 <div id="scriptOutput" class="output">سيظهر السيناريو هنا…</div>
 <div class="status warn"><strong>توليد MP4 الفعلي:</strong> غير مفعّل حتى يتصل خادم GPU ويجتاز اختبار إنتاج ملف قابل للتشغيل. النموذج المرشح الأولي محدود بمقاطع قصيرة باللغة الإنجليزية، ولا يدعم الصوت أو التوليد من الصور في هذا النموذج الأولي. سنضيف العربية وتجميع المشاهد والصوت والتصدير متعدد المنصات بعد إثبات التوليد الأساسي.</div>
+<div class="panel" style="margin-top:14px"><div class="actions" style="justify-content:space-between;align-items:center"><h3 style="margin:0">طلبات توليد الفيديو</h3><button class="btn ghost" id="refreshRenderJobs">تحديث الحالة</button></div><div id="renderJobsStatus" class="status warn">سجّل الدخول لعرض طلباتك. لا تُقبل طلبات توليد جديدة قبل اتصال خادم GPU.</div><div id="renderJobsList" class="small"></div></div>
 </section>
 
 <section id="manage" class="panel hidden">
@@ -69,6 +70,8 @@ async function init(){
  const {data,error}=await db.auth.getSession();user=data?.session?.user||null;
  $("authState").textContent=user?"تم تسجيل الدخول — يمكنك حفظ قوالبك الخاصة.":"تصفح القوالب العامة متاح؛ سجّل الدخول لحفظ قوالبك والمفضلة.";
  await loadTemplates();
+ await refreshEngineCapabilities();
+ await loadRenderJobs();
 }
 async function loadTemplates(){
  status("libraryStatus","جارٍ تحميل القوالب…");
@@ -150,6 +153,50 @@ $("makeScript").addEventListener("click",()=>{
  status("scriptStatus","تم إنشاء مخطط أولي مجاني. لم يتم الاتصال بمزود مدفوع أو إنشاء فيديو MP4.","good");
  });
 
+async function refreshEngineCapabilities(){
+ if(!db||!user)return;
+ const {data,error}=await db.functions.invoke("nexora-video-render",{body:{action:"capabilities"}});
+ if(error||!data)return;
+ $("engineStateText").textContent=data.render_enabled?"خادم NEXORA Video Engine متصل وجاهز":"بنية المهام جاهزة — خادم GPU غير متصل أو غير معتمد بعد";
+ $("engineDescription").textContent=data.render_enabled
+  ?"تم تفعيل خادم التوليد بعد اجتياز فحوص الجاهزية. راقب حالة كل مهمة هنا."
+  :"تم ربط واجهة متابعة المهام الآمنة. لن تُرسل مهام توليد حتى يتم اعتماد خادم GPU والحصص؛ لا توجد تكلفة أو مهمة معلّقة.";
+}
+async function loadRenderJobs(){
+ const host=$("renderJobsList");
+ if(!user){$("renderJobsStatus").textContent="سجّل الدخول لعرض طلبات الفيديو الخاصة بحسابك.";host.innerHTML="";return}
+ $("renderJobsStatus").textContent="جارٍ تحميل طلبات التوليد الخاصة بك…";
+ const {data,error}=await db.functions.invoke("nexora-video-render",{body:{action:"list"}});
+ if(error||!data||!Array.isArray(data.jobs)){
+  $("renderJobsStatus").textContent="تعذر تحميل الطلبات حالياً. تحقق من تسجيل الدخول ثم أعد المحاولة.";
+  host.innerHTML="";return;
+ }
+ const jobs=data.jobs;
+ $("renderJobsStatus").textContent=jobs.length?"هذه طلبات الفيديو الخاصة بحسابك فقط.":"لا توجد طلبات توليد محفوظة بعد.";
+ const labels={queued:"في الانتظار",validating:"التحقق",preparing:"التحضير",generating:"توليد المشاهد",encoding:"إخراج MP4",quality_check:"فحص الجودة",completed:"مكتمل",failed:"فشل",cancelled:"ملغى"};
+ const cards=[];
+ for(const job of jobs){
+  const pct=Math.max(0,Math.min(100,Number(job.progress)||0));
+  const active=["queued","validating","preparing","generating","encoding","quality_check"].includes(job.status);
+  let output="";
+  if(job.status==="completed"&&job.output_object_path){
+   const signed=await db.storage.from("nexora-ai-video").createSignedUrl(job.output_object_path,1800);
+   if(!signed.error&&signed.data?.signedUrl)output='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح الفيديو (رابط خاص لمدة 30 دقيقة)</a>';
+  }
+  cards.push('<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>'+esc(labels[job.status]||job.status)+'</strong><span>'+pct+'%</span></div><div style="height:7px;background:var(--line);border-radius:10px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:#7654d6"></div></div><div>'+esc(job.target_platform||"")+' • '+esc(job.aspect_ratio||"")+' • '+esc(job.requested_duration_seconds||0)+' ثانية</div><small>'+esc(job.created_at||"")+'</small>'+(job.error_message?'<p class="status warn">'+esc(job.error_message)+'</p>':"")+(output?'<p>'+output+'</p>':"")+(active?'<div class="actions"><button class="btn danger" data-render-cancel="'+esc(job.id)+'">إلغاء الطلب</button></div>':"")+'</div>');
+ }
+ host.innerHTML=cards.join("");
+}
+$("refreshRenderJobs").addEventListener("click",async()=>{await refreshEngineCapabilities();await loadRenderJobs()});
+$("renderJobsList").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-render-cancel]");
+ if(!button||!user)return;
+ button.disabled=true;
+ const {data,error}=await db.functions.invoke("nexora-video-render",{body:{action:"cancel",job_id:button.dataset.renderCancel}});
+ if(error||!data){$("renderJobsStatus").textContent="تعذر إرسال طلب الإلغاء. حاول مرة أخرى.";button.disabled=false;return}
+ $("renderJobsStatus").textContent="تم إرسال طلب الإلغاء؛ قد يحتاج العامل إلى لحظات لإيقاف المهمة الحالية.";
+ await loadRenderJobs();
+});
 $("saveProject").addEventListener("click",async()=>{
  if(!user){status("scriptStatus","سجّل الدخول لحفظ المشروع في حسابك.","warn");return}
  if(!lastScript){status("scriptStatus","أنشئ السيناريو أولاً ثم احفظ المشروع.","warn");return}
