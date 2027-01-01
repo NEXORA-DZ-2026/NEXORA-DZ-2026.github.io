@@ -87,6 +87,10 @@ jobs:
             echo "::error::Storage export failed. Sensitive details were withheld."
             exit 1
           fi
+          if ! node server/scripts/verify-storage-export.mjs; then
+            echo "::error::Storage metadata and object export did not match."
+            exit 1
+          fi
           tar -czf "$work/nexora-storage.tar.gz" -C "$work" storage
           age --encrypt --recipient "$AGE_RECIPIENT" \
             --output "$GITHUB_WORKSPACE/nexora-storage.tar.gz.age" \
