@@ -3,10 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val releaseStoreFile = providers.environmentVariable("NEXORA_KEYSTORE_PATH").orNull
-val releaseStorePassword = providers.environmentVariable("NEXORA_KEYSTORE_PASSWORD").orNull
-val releaseKeyAlias = providers.environmentVariable("NEXORA_KEY_ALIAS").orNull
-val releaseKeyPassword = providers.environmentVariable("NEXORA_KEY_PASSWORD").orNull
+val signingStoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+val signingStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val signingKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+val hasReleaseSigning = !signingStoreFile.isNullOrBlank() &&
+    !signingStorePassword.isNullOrBlank() &&
+    !signingKeyAlias.isNullOrBlank() &&
+    !signingKeyPassword.isNullOrBlank()
 
 android {
     namespace = "dz.nexora.app"
@@ -20,17 +24,26 @@ android {
         versionName = "1.0.0"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("nexoraRelease") {
+                storeFile = file(signingStoreFile!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
-        getByName("release") {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+        release {
             isMinifyEnabled = false
-            if (releaseStoreFile != null && releaseStorePassword != null &&
-                releaseKeyAlias != null && releaseKeyPassword != null) {
-                signingConfig = signingConfigs.create("nexoraRelease") {
-                    storeFile = file(releaseStoreFile)
-                    storePassword = releaseStorePassword
-                    keyAlias = releaseKeyAlias
-                    keyPassword = releaseKeyPassword
-                }
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("nexoraRelease")
             }
         }
     }
@@ -45,5 +58,6 @@ android {
 }
 
 dependencies {
-    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.5.0")
+    implementation("androidx.activity:activity-ktx:1.10.1")
+    implementation("androidx.core:core-ktx:1.15.0")
 }
