@@ -46,7 +46,9 @@ jobs:
           node --check server/core/rate-limit.mjs
           node --check server/core/audit-log.mjs
           node --check server/core/storage-export.mjs
+          node --check server/core/storage-metadata-export.mjs
           node --check server/scripts/export-storage.mjs
+          node --check server/scripts/export-storage-metadata.mjs
           for file in server/test/*.test.mjs; do node --check "$file"; done
 
       - name: Run isolated server tests
