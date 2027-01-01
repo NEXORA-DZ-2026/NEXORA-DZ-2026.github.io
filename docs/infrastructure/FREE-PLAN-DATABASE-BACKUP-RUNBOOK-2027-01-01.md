@@ -196,3 +196,15 @@ The final job poll confirmed that run 89 completed successfully:
 - The Cloudflare Pages static build check run 99 passed.
 
 These are CI validations on synthetic/isolated fixtures. They do not constitute a live Supabase backup, a production deployment, or a full restore drill. The PostgreSQL service was ephemeral and unrelated to the live NEXORA database.
+
+
+### Storage object backup design investigation
+
+Supabase's current Storage documentation confirms that object bytes are separate from the database metadata and recommends bulk export through the CLI or an S3-compatible client. The documented CLI surface includes `supabase storage ls` and `supabase storage cp <src> <dst>`, with hosted targets selected using `--remote`. References:
+- https://supabase.com/docs/guides/storage/management/download-objects
+- https://supabase.com/docs/reference/cli/supabase-storage-cp
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+
+A compatibility-only CI check was added to verify the installed Supabase CLI v3 exposes `storage ls` and `storage cp` and accepts `--remote` for both. It performs no project connection and downloads no objects. This check is pending a GitHub Actions run.
+
+The eventual backup must preserve bucket name, object path, and bytes; include private buckets without generating public or signed URLs in logs; create a manifest with object count/size/checksum; encrypt the archive before artifact upload; and handle interrupted/partial downloads safely. Storage metadata remains part of the database export, while object bytes must be exported separately. No Storage objects have been read, copied, downloaded, or changed in this investigation.
