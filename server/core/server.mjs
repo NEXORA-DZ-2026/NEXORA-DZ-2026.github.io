@@ -1,5 +1,9 @@
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
+import {
+  authenticateRequest,
+  authorizeTenant,
+} from "./identity.mjs";
 
 const JSON_HEADERS = Object.freeze({
   "content-type": "application/json; charset=utf-8",
@@ -19,18 +23,22 @@ function sendJson(response, statusCode, requestId, payload, extraHeaders = {}) {
   response.end(JSON.stringify(payload));
 }
 
-export function createNexoraServer() {
-  return createServer((request, response) => {
+function methodNotAllowed(response, requestId) {
+  sendJson(response, 405, requestId, {
+    error: "method_not_allowed",
+    requestId,
+  }, { allow: "GET, HEAD" });
+}
+
+export function createNexoraServer({ verifyAccessToken = null } = {}) {
+  return createServer(async (request, response) => {
     const requestId = randomUUID();
     const method = request.method ?? "GET";
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
 
     if (pathname === "/healthz") {
       if (method !== "GET" && method !== "HEAD") {
-        sendJson(response, 405, requestId, {
-          error: "method_not_allowed",
-          requestId,
-        }, { allow: "GET, HEAD" });
+        methodNotAllowed(response, requestId);
         return;
       }
 
@@ -48,10 +56,7 @@ export function createNexoraServer() {
 
     if (pathname === "/readyz") {
       if (method !== "GET" && method !== "HEAD") {
-        sendJson(response, 405, requestId, {
-          error: "method_not_allowed",
-          requestId,
-        }, { allow: "GET, HEAD" });
+        methodNotAllowed(response, requestId);
         return;
       }
 
@@ -59,6 +64,61 @@ export function createNexoraServer() {
         service: "nexora-core",
         status: "not_ready",
         requestId,
+      });
+      return;
+    }
+
+    if (pathname === "/v1/me") {
+      if (method !== "GET" && method !== "HEAD") {
+        methodNotAllowed(response, requestId);
+        return;
+      }
+
+      const auth = await authenticateRequest(request, verifyAccessToken);
+      if (!auth.ok) {
+        sendJson(response, 401, requestId, {
+          error: "unauthorized",
+          requestId,
+        }, { "www-authenticate": "Bearer" });
+        return;
+      }
+
+      sendJson(response, 200, requestId, {
+        subject: auth.principal.subject,
+        tenantId: auth.principal.tenantId,
+        roles: auth.principal.roles,
+      });
+      return;
+    }
+
+    const tenantMatch = /^\/v1\/tenants\/([A-Za-z0-9_-]{1,128})$/.exec(pathname);
+    if (tenantMatch) {
+      if (method !== "GET" && method !== "HEAD") {
+        methodNotAllowed(response, requestId);
+        return;
+      }
+
+      const auth = await authenticateRequest(request, verifyAccessToken);
+      if (!auth.ok) {
+        sendJson(response, 401, requestId, {
+          error: "unauthorized",
+          requestId,
+        }, { "www-authenticate": "Bearer" });
+        return;
+      }
+
+      const requestedTenantId = tenantMatch[1];
+      if (!authorizeTenant(auth.principal, requestedTenantId)) {
+        sendJson(response, 403, requestId, {
+          error: "forbidden",
+          requestId,
+        });
+        return;
+      }
+
+      sendJson(response, 200, requestId, {
+        tenantId: requestedTenantId,
+        access: "granted",
       });
       return;
     }
