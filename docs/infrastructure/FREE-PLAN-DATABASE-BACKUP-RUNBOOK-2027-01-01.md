@@ -183,3 +183,16 @@ GitHub Actions run 89 for commit `5702a11c2239d76780976e9b615d5231f0277485` conf
 - At the time of recording, the PostgreSQL integration job in run 89 was still running; its result must be checked separately.
 
 This proves the age archive round-trip and checksum procedure on synthetic data only. It does not prove the live Supabase export, real-key custody, artifact retention/download, or full platform restore. No live DB credentials or production data were used.
+
+
+### Completed PostgreSQL integration and full CI result (run 89)
+
+The final job poll confirmed that run 89 completed successfully:
+- `postgres-integration` passed against an ephemeral PostgreSQL 16 service. Its test ran the real PostgreSQL session-store migration, verified persistence across manager recreation (restart simulation), exercised concurrent refresh-token rotation, and checked replay-family revocation.
+- `backup-encryption-roundtrip` passed.
+- `backup-cli-compatibility` passed.
+- `core-server` passed.
+- The separate NEXORA frontend validation run 876 passed.
+- The Cloudflare Pages static build check run 99 passed.
+
+These are CI validations on synthetic/isolated fixtures. They do not constitute a live Supabase backup, a production deployment, or a full restore drill. The PostgreSQL service was ephemeral and unrelated to the live NEXORA database.
