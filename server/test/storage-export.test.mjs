@@ -218,3 +218,19 @@ test("REST adapter does not expose response bodies or credentials in errors", as
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+
+test("refuses to write into a non-empty destination", async () => {
+  const destination = await mkdtemp(path.join(os.tmpdir(), "nexora-storage-existing-"));
+  const marker = path.join(destination, "keep.txt");
+  await import("node:fs/promises").then(({ writeFile }) => writeFile(marker, "keep"));
+  try {
+    await assert.rejects(
+      () => exportStorageSnapshot({ client: fakeClient(), destination }),
+      /destination must be empty/,
+    );
+    assert.equal(await readFile(marker, "utf8"), "keep");
+  } finally {
+    await rm(destination, { recursive: true, force: true });
+  }
+});
