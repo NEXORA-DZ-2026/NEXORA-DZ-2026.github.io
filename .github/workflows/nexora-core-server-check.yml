@@ -41,6 +41,7 @@ jobs:
         run: |
           node --check server/index.mjs
           node --check server/core/server.mjs
+          node --check server/core/video-renditions.mjs
           node --check server/core/identity.mjs
           node --check server/core/sessions.mjs
           node --check server/core/persistent-sessions.mjs
