@@ -145,3 +145,19 @@ On the latest PR run, the backup CLI compatibility job completed successfully:
 - The flag matcher was corrected to `grep -Fq --` so leading double-dash patterns are handled correctly.
 
 The Core Server job also passed on this run. The isolated PostgreSQL integration job was still running when this note was written. This validates CLI installation and option presence only, not a live remote export, archive integrity, encryption/decryption, or restore.
+
+
+### Supabase CLI selector correction (2027-01-01, latest review)
+
+A fresh review of the official `supabase/setup-cli` documentation and the actual GitHub Actions log corrected the earlier notes above:
+
+- The log for Core Server Checks run 78 shows the compatibility job failed at setup with: `No published Supabase CLI version matches "v3.stable"`. The run did **not** install a CLI version or test dump flags.
+- The official setup action documents `v<N>.stable` as the maintenance channel for an older major (example: `v2.stable`), not as the selector for the current v3 major.
+- Both the compatibility job and encrypted export workflow have therefore been changed to `version: ^3`, a semver range supported by setup-cli v3.2.0 and later. This selects a published non-deprecated v3 CLI release and avoids inventing an exact patch version.
+- The stale path filter for the removed standalone compatibility workflow was removed.
+- The corrected workflow commit is `c9e93337e900e601465ef7c5c6066bb6ad0085f1`; the export-workflow alignment commit is `2251a8ce1c5d38ab2521cd6cafe07542bb42f7f2`.
+- No PR workflow run was visible for those latest commits at the time of this update. Therefore the new `^3` selector and flag test are **not yet validated by CI**.
+
+Official reference: https://github.com/supabase/setup-cli/blob/main/README.md
+
+No backup export was run. No Supabase database connection secret or age recipient was configured or used. Do not treat any historical note above that says CLI 3.8.0 passed as current validation of the new `^3` workflow; the only verified successful PostgreSQL/core tests remain those recorded for run 78, while the CLI setup in that run failed.
