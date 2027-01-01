@@ -134,3 +134,19 @@ A read-only `information_schema.table_privileges` query checked `anon`, `authent
 - This supports the interpretation that these are intentionally backend-only tables, but it does not prove that every SECURITY DEFINER function or service-role caller is safe. Function bodies and service-role secret handling still need review.
 
 This is a useful narrowing of the seven-table finding: **no direct anon/authenticated table grant was observed in this query**, so no broad RLS policy should be added to these tables just to remove the linter warning.
+
+
+## 9. Storage object-policy review (read-only)
+
+The live `storage.objects` policy catalog was inspected. Observed controls include:
+
+- Private message media: authenticated uploads are constrained to the caller's user folder and a conversation where the caller is a member; reads require an attachment record and conversation membership.
+- Delivery files: upload and read paths are constrained by order/application/complaint folders and ownership, active courier assignment, or explicit staff/owner permissions.
+- Ad payment proofs: private bucket; uploader and the designated owner are the readers; upload/delete paths are scoped to the uploader folder.
+- Story/post media: uploads/deletes are scoped to the caller's folder; authenticated reads are tied to unexpired stories or posts visible under the relevant visibility helper.
+- Marketplace product images: public reads are explicitly enabled; upload/update/delete are scoped to the authenticated merchant's own folder and an active merchant record.
+- Music library: public reads are explicitly enabled; writes are limited to music administrators.
+- Ad creatives: public reads are explicitly enabled; writes and updates are scoped to the caller's own folder.
+- Public media: own-folder upload/delete policies were observed; the bucket itself is public, so object retrieval is not private.
+
+**Follow-up items:** the `nexora-message-media` bucket currently has no bucket-level size limit or MIME allowlist, and `nexora-stories` has no bucket-level MIME allowlist. Verify that all upload paths enforce byte-size, actual file-type/content validation, and safe processing server-side. Also test that object paths cannot be forged to bypass the corresponding row/participant checks. This catalog review is not a runtime upload-abuse test.
