@@ -28,7 +28,7 @@
 <div class="field"><label for="videoPlatform">المنصة المستهدفة</label><select id="videoPlatform"><option value="TikTok + Instagram Reels">TikTok وInstagram Reels</option><option value="YouTube Shorts">YouTube Shorts</option><option value="Facebook">Facebook</option><option value="YouTube">YouTube فيديو أفقي</option><option value="all">كل المنصات</option></select></div>
 <div class="field"><label for="videoRatio">نسبة العرض</label><select id="videoRatio"><option value="9:16">عمودي 9:16</option><option value="16:9">أفقي 16:9</option><option value="1:1">مربع 1:1</option><option value="4:5">عمودي 4:5</option></select></div>
 </div>
-<div class="grid"><div class="field"><label for="videoDuration">المدة المستهدفة</label><select id="videoDuration"><option value="30">30 ثانية</option><option value="60" selected>دقيقة واحدة</option><option value="90">دقيقة ونصف</option><option value="180">3 دقائق</option><option value="300">5 دقائق</option></select></div><div class="field"><label for="projectTitle">اسم مشروع الفيديو</label><input id="projectTitle" maxlength="140" placeholder="مثلاً: فيديو تعريفي شامل بمنصة NEXORA"></div></div><div class="actions"><button class="btn primary" id="makeScript">إنشاء مخطط أولي مجاني</button><button class="btn ghost" id="copyScript">نسخ السيناريو</button></div><div class="actions"><button class="btn secondary" id="saveProject">حفظ المشروع في حسابي</button><button class="btn ghost" id="loadProjects">مشاريعي المحفوظة</button><button class="btn ghost" id="exportProject">تصدير خطة المشروع JSON</button></div><div id="projectsList" class="small"></div>
+<div class="grid"><div class="field"><label for="videoDuration">المدة المستهدفة</label><select id="videoDuration"><option value="30">30 ثانية</option><option value="60" selected>دقيقة واحدة</option><option value="90">دقيقة ونصف</option><option value="180">3 دقائق</option><option value="300">5 دقائق</option></select></div><div class="field"><label for="projectTitle">اسم مشروع الفيديو</label><input id="projectTitle" maxlength="140" placeholder="مثلاً: فيديو تعريفي شامل بمنصة NEXORA"></div></div><div class="actions"><button class="btn secondary" id="fillNexoraBrief">✨ وصف فيديو NEXORA الكامل</button><button class="btn primary" id="makeAIScript">🤖 أنشئ السيناريو بواسطة NEXORA AI</button><button class="btn ghost" id="makeScript">مخطط أولي دون AI</button><button class="btn ghost" id="copyScript">نسخ السيناريو</button></div><div class="actions"><button class="btn secondary" id="saveProject">حفظ المشروع في حسابي</button><button class="btn ghost" id="loadProjects">مشاريعي المحفوظة</button><button class="btn ghost" id="exportProject">تصدير خطة المشروع JSON</button></div><div id="projectsList" class="small"></div>
 <div id="scriptStatus" class="status warn">اكتب وصف الفيديو لإنشاء مخطط أولي مجاني داخل المتصفح. تسجيل الدخول مطلوب فقط لحفظ المشاريع.</div>
 <div id="scriptOutput" class="output">سيظهر السيناريو هنا…</div>
 <div class="status warn"><strong>توليد MP4 الفعلي:</strong> غير مفعّل حتى يتصل خادم GPU ويجتاز اختبار إنتاج ملف قابل للتشغيل. النموذج المرشح الأولي محدود بمقاطع قصيرة باللغة الإنجليزية، ولا يدعم الصوت أو التوليد من الصور في هذا النموذج الأولي. سنضيف العربية وتجميع المشاهد والصوت والتصدير متعدد المنصات بعد إثبات التوليد الأساسي.</div>
@@ -152,6 +152,54 @@ $("makeScript").addEventListener("click",()=>{
  $("scriptOutput").textContent=lastScript;
  status("scriptStatus","تم إنشاء مخطط أولي مجاني. لم يتم الاتصال بمزود مدفوع أو إنشاء فيديو MP4.","good");
  });
+
+
+$("fillNexoraBrief").addEventListener("click",()=>{
+ $("projectTitle").value="الفيديو التعريفي الشامل لمنصة NEXORA";
+ $("videoBrief").value="أنشئ فيديو إعلانياً تعريفياً شاملاً لمنصة NEXORA، المنصة الرقمية متعددة الخدمات. اشرح رحلة المستخدم من فتح التطبيق وإنشاء الحساب والملف الشخصي، ثم التواصل الاجتماعي: الأصدقاء وطلبات الصداقة والرسائل والمجموعات والإشعارات والمنشورات والتفاعلات والتعليقات والمشاركة. انتقل إلى القصص والفيديوهات وReels ومكتبة الموسيقى، ثم الصفحات العامة والمتاجر واستكشاف المنتجات والتواصل مع المتاجر، ثم الوظائف وفرص العمل، وخدمات التوصيل وتتبع الطلبات وميزة اقضيلي، وطلب التاكسي حيث تكون الخدمة مفعلة، ثم الترويج للمنشورات والصفحات والمتاجر، ومساعد NEXORA AI للكتابة والترجمة والتعلم وإنشاء الصور. اجعل العرض متسلسلاً وسهل الفهم ويُظهر الفائدة العملية لكل قسم، ولا تخترع أرقام مستخدمين أو أسعاراً أو نتائج أو ميزات غير مؤكدة. لا تعرض أي ميزة على أنها متاحة إذا لم تكن مفعلة فعلياً. استخدم لقطات حقيقية من واجهة NEXORA وأغلفتها وأيقوناتها الأصلية كما هي دون إعادة رسم أو تغيير ألوان أو قص أو تشويه أو استبدال. اجعل شخصية NEXORA AI الرسمية هي المقدّم إن كانت صورتها المعتمدة متاحة، وحافظ على شكلها نفسه في جميع المشاهد. أضف تعليقاً صوتياً عربياً واضحاً، موسيقى مرخصة أو أصلية، انتقالات احترافية، وشعار NEXORA صغيراً وواضحاً في مساحة آمنة. أخرج نسخة رئيسية ثم خطط لتكييفها عمودياً لـ TikTok وInstagram Reels وYouTube Shorts، وأفقياً لـ YouTube وFacebook. اختم بدعوة الجمهور لاكتشاف NEXORA.";
+ $("videoPlatform").value="all";$("videoRatio").value="9:16";$("videoDuration").value="180";
+ status("scriptStatus","تم وضع وصف شامل لكل أقسام NEXORA. اضغط «أنشئ السيناريو بواسطة NEXORA AI» لإنتاج النص والمشاهد.","good");
+});
+$("makeAIScript").addEventListener("click",async()=>{
+ const brief=$("videoBrief").value.trim();
+ if(!brief){status("scriptStatus","اكتب وصف الفيديو أو اضغط أولاً على «وصف فيديو NEXORA الكامل».","warn");return}
+ if(!db){status("scriptStatus","خدمة الحساب غير متاحة حالياً.","warn");return}
+ const button=$("makeAIScript");button.disabled=true;button.textContent="NEXORA AI يكتب السيناريو…";
+ status("scriptStatus","جارٍ الاتصال بمساعد NEXORA AI لإعداد النص والمشاهد والتعليق الصوتي. لم يبدأ توليد الفيديو بعد.");
+ try{
+  const {data,error}=await db.auth.getSession();
+  const token=data?.session?.access_token;
+  if(error||!token)throw new Error("AUTH");
+  const prompt=[
+   "أنت المخرج الإبداعي وكاتب السيناريو الرسمي لمنصة NEXORA. أعد حزمة سيناريو احترافية قابلة للإنتاج من وصف المستخدم أدناه.",
+   "المطلوب: عنوان جذاب، فكرة ورسالة الفيديو، نص تعليق صوتي عربي كامل، 8 إلى 10 مشاهد مرتبة مع مدة كل مشهد وماذا يظهر بصرياً وحركة الكاميرا والنص القصير على الشاشة والانتقال، الموسيقى والمؤثرات، تعليمات الشعار، وخاتمة ودعوة لاتخاذ إجراء.",
+   "الحقائق: NEXORA منصة اجتماعية وخدمية تضم الحسابات والملفات الشخصية والأصدقاء والطلبات والرسائل والمجموعات والإشعارات والمنشورات والتفاعلات والتعليقات والمشاركة والقصص والفيديوهات وReels ومكتبة الموسيقى والصفحات والمتاجر والوظائف والتوصيل وتتبع الطلبات وميزة اقضيلي والتاكسي حيث تكون مفعلة والترويج ومساعد NEXORA AI للكتابة والترجمة والتعلم وإنشاء الصور.",
+   "لا تخترع أرقاماً أو إحصاءات أو أسعاراً أو ضمانات. لا تصف ميزة غير مفعلة على أنها تعمل الآن. لا تدّع أن NEXORA Video Engine ينتج فيديو نهائياً حالياً؛ هذا الطلب يجهّز السيناريو فقط.",
+   "شرط بصري مهم: استخدم واجهة NEXORA الفعلية والأغلفة والأيقونات الأصلية دون إعادة رسمها أو تغييرها أو قصها أو استبدالها. إذا لم يتوفر أصل بصري، اطلب لقطة شاشة حقيقية بدلاً من اختراع واجهة. استخدم شخصية NEXORA AI الرسمية نفسها إذا كان مرجعها متاحاً، ولا تخترع شخصية بديلة.",
+   "المقاس: "+$("videoRatio").value+"؛ المدة المستهدفة: "+$("videoDuration").value+" ثانية؛ الجمهور: مستخدمو الجزائر والجمهور العربي؛ منصات النشر: "+$("videoPlatform").value+".",
+   "وصف المستخدم: "+brief
+  ].join("\n\n");
+  const response=await fetch("https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},
+   body:JSON.stringify({messages:[{role:"user",content:prompt}]})
+  });
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok){
+   if(response.status===401)throw new Error("AUTH");
+   if(response.status===429)throw new Error("LIMIT");
+   if(response.status===503&&payload.error==="ai_provider_not_configured")throw new Error("PROVIDER");
+   if(response.status===503)throw new Error("NOT_READY");
+   throw new Error("FAILED");
+  }
+  const script=String(payload.reply||"").trim();if(!script)throw new Error("EMPTY");
+  lastScript=script;$("scriptOutput").textContent=script;
+  status("scriptStatus","أنشأ NEXORA AI السيناريو والتعليق الصوتي وخطة المشاهد. احفظ المشروع عند رغبتك. هذا ليس ملف MP4 بعد.","good");
+ }catch(err){
+  const messages={AUTH:"سجّل الدخول إلى حساب NEXORA ثم أعد المحاولة.",LIMIT:"تم بلوغ حد استخدام المساعد مؤقتاً؛ حاول لاحقاً.",PROVIDER:"مفتاح خدمة الذكاء الاصطناعي غير مهيأ على الخادم. لم نضع أي مفتاح داخل التطبيق.",NOT_READY:"خدمة NEXORA AI غير جاهزة حالياً.",EMPTY:"لم يرجع المساعد نصاً. حاول مرة أخرى.",FAILED:"تعذر إنشاء السيناريو الآن. تحقق من الاتصال ثم أعد المحاولة."};
+  status("scriptStatus",messages[err.message]||messages.FAILED,"warn");
+ }finally{button.disabled=false;button.textContent="🤖 أنشئ السيناريو بواسطة NEXORA AI"}
+});
 
 async function refreshEngineCapabilities(){
  if(!db||!user)return;
