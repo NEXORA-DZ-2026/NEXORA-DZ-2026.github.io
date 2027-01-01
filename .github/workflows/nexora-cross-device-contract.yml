@@ -1,0 +1,28 @@
+name: NEXORA cross-device web contract
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "manifest.json"
+      - "architecture/**"
+      - ".github/workflows/nexora-cross-device-contract.yml"
+  push:
+    branches:
+      - "architecture/cross-device-foundation"
+    paths:
+      - "index.html"
+      - "manifest.json"
+      - "architecture/**"
+      - ".github/workflows/nexora-cross-device-contract.yml"
+jobs:
+  web-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate manifest
+        run: python -m json.tool manifest.json > /dev/null
+      - name: Run cross-device structural tests
+        run: python -m unittest discover -s architecture/tests -v
