@@ -24,11 +24,12 @@ Owning the serving stack is not the same as owning the model weights or having t
 2. **NEXORA generation API** — authenticated request validation, owner/user authorization, idempotency, request fingerprinting, quotas, safety checks, and durable job creation.
 3. **Durable queue** — PostgreSQL job state machine: queued → leased → running → storing → succeeded; retryable failures return to queued; terminal failures become failed. Claims use leases and concurrency-safe locking. Every state transition is auditable.
 4. **Private inference workers** — GPU workers deployed on NEXORA-controlled compute, with pinned container/runtime versions and locally mounted, checksum-verified model artifacts. Workers have no public ingress. They pull bounded jobs from the control plane and return only output metadata and private object paths.
-5. **Image pipeline** — text-to-image and image-to-image first; later inpainting, outpainting, upscaling, and product-preserving workflows. Model/version and exact prompt/config are recorded per job.
-6. **Video pipeline** — text/image-to-video, then frame interpolation, audio, and editing as separately versioned capabilities. Video generation is asynchronous, duration/resolution/frame-rate capped, and cost/VRAM bounded.
-7. **Private media storage** — generated outputs are written to a private NEXORA bucket, scanned and validated, then exposed through short-lived authorized URLs. No public object path is trusted as authorization.
-8. **Evaluation and release gates** — fixed image/video test sets; prompt adherence, artifact validity, safety, temporal consistency, identity/product consistency, latency, VRAM, failure rate, and per-output compute cost. A model cannot be marked ready until required tests pass.
-9. **Observability** — structured metadata only; no secrets, raw auth tokens, or private prompts in ordinary logs. Metrics include queue age, worker health, GPU utilization, generation latency, failures, and storage errors.
+5. **Image pipeline** — NEXORA-trained text-to-image and image-to-image; later inpainting, outpainting, upscaling, character consistency, and product-preserving workflows. Model/version and exact prompt/config are recorded per job.
+6. **Music pipeline** — original lyric drafting, melody and harmony composition, arrangement, instrument/performance generation, singing voice generation, mixing, and mastering. Each layer is versioned and traceable. Users can supply genre, mood, language, tempo, instruments, vocal style, and structure. Training data and voice identities require documented rights and consent; do not imitate a living artist's identifiable voice without authorization.
+7. **Film and video pipeline** — script and episode development, synopsis, treatment, scene/shot breakdown, storyboard, character/location continuity, text/image-to-video, camera/motion direction, dialogue, sound design, score, editing, subtitles, and final render. Support music videos, short films, feature films, and series. Keep character bibles, scene references, shot lists, and timelines as reusable project assets. Video generation is asynchronous, duration/resolution/frame-rate capped, and compute bounded.
+8. **Private media storage** — generated outputs are written to a private NEXORA bucket, scanned and validated, then exposed through short-lived authorized URLs. No public object path is trusted as authorization.
+9. **Evaluation and release gates** — fixed image/audio/video test sets; prompt adherence, artifact validity, safety, temporal consistency, identity/product consistency, musical structure, audio quality, intelligibility, sync, latency, VRAM, failure rate, and per-output compute cost. Similarity screening uses licensed reference corpora and is a risk signal, not proof of global uniqueness. A model cannot be marked ready until required tests pass.
+10. **Observability** — structured metadata only; no secrets, raw auth tokens, or private prompts in ordinary logs. Metrics include queue age, worker health, GPU utilization, generation latency, failures, and storage errors.
 
 ## Model selection policy
 
@@ -56,26 +57,32 @@ Owning the serving stack is not the same as owning the model weights or having t
 - [x] Inspect generation-job constraints and RLS: owner-scoped SELECT policy; no matching generation/model RPC found by name. Triggers and frontend call sites still need review.
 - [ ] Define the worker protocol and add isolated contract tests.
 
-### Phase B — self-hosted image MVP
-- [ ] Select and approve one commercially suitable open-weight image checkpoint.
-- [ ] Build a pinned, reproducible GPU worker image.
-- [ ] Deploy to NEXORA-controlled GPU compute.
-- [ ] Register the model with verified artifact digest and hardware profile.
-- [ ] Implement authenticated image job API, durable worker claims, private storage, and output validation.
-- [ ] Pass image quality, safety, isolation, load, and recovery tests.
+### Phase B — NEXORA-owned image model
+- [ ] Define architecture, data rights, training objective, and evaluation corpus.
+- [ ] Build reproducible training and GPU inference pipelines under NEXORA control.
+- [ ] Train NEXORA image model weights; record datasets, code revision, configuration, and artifact hashes.
+- [ ] Implement image jobs, private storage, output validation, and owner controls.
+- [ ] Pass quality, safety, isolation, load, and recovery tests.
 
-### Phase C — self-hosted video MVP
-- [ ] Select and approve one commercially suitable open-weight video checkpoint.
-- [ ] Benchmark VRAM, duration, resolution, throughput, and per-video compute cost.
-- [ ] Deploy a separate video worker pool.
-- [ ] Implement asynchronous video jobs, progress, cancellation, private storage, and playback.
-- [ ] Pass temporal consistency, safety, load, and recovery tests.
+### Phase C — NEXORA-owned music model and studio
+- [ ] Define rights-cleared text, score, performance, and voice datasets.
+- [ ] Build lyric/composition/arrangement/audio-generation training and inference components.
+- [ ] Train NEXORA-owned music and vocal generation weights; keep voice consent and provenance records.
+- [ ] Build song project editor, stems, mixing/mastering, export, and similarity-risk review.
+- [ ] Pass musicality, audio quality, safety, rights, and reproducibility tests.
 
-### Phase D — NEXORA model differentiation
-- [ ] Curate lawful training/evaluation data with provenance and rights records.
-- [ ] Fine-tune for NEXORA brand style and supported product workflows.
-- [ ] Compare against the upstream baseline using fixed evaluation sets.
-- [ ] Promote only if measurable gains and safety gates pass.
+### Phase D — NEXORA-owned cinematic/video model and studio
+- [ ] Define rights-cleared video, motion, scene, and audiovisual training datasets.
+- [ ] Build storyboard/script/shot-planning tools and NEXORA-owned video training/inference components.
+- [ ] Train NEXORA-owned video model weights; record training provenance and artifact hashes.
+- [ ] Build project continuity, character/location references, timeline, audio sync, rendering, and export.
+- [ ] Pass temporal consistency, audiovisual sync, safety, load, and recovery tests.
+
+### Phase E — integrated creative studio
+- [ ] Connect original songs to music-video production.
+- [ ] Connect scripts and series bibles to scene/episode production.
+- [ ] Provide project assets, editable timelines, reusable characters, and version history.
+- [ ] Compare every release against fixed evaluation sets and publish only after acceptance gates.
 
 ## Current truth
 
