@@ -56,6 +56,17 @@ test("real PostgreSQL: durable rendition enqueue, idempotency, leases, completio
     assert.ok(claimed.every((job) => job.lease_token && job.lease_until));
     assert.ok(claimed.some((job) => job.id === first.id));
     assert.ok(claimed.some((job) => job.id === second.id));
+    const ownerVisible = await queue.getForOwner({ ownerId, jobId: first.id });
+    assert.equal(ownerVisible.id, first.id);
+    assert.equal(await queue.getForOwner({
+      ownerId: "123e4567-e89b-42d3-a456-426614174005",
+      jobId: first.id,
+    }), null, "another owner cannot inspect this job");
+    const heartbeat = await queue.renewLease({
+      jobId: claimed[0].id,
+      leaseToken: claimed[0].lease_token,
+    });
+    assert.ok(heartbeat?.lease_until);
 
     const completedJob = claimed.find((job) => job.id === first.id);
     const staleJob = claimed.find((job) => job.id === second.id);
