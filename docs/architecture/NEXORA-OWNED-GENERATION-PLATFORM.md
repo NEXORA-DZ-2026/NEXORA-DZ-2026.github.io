@@ -39,6 +39,25 @@ Owning the serving stack is not the same as owning the model weights or having t
 - Begin with licensed open-weight checkpoints for self-hosted inference. Fine-tuning and NEXORA-specific training are later work and require a lawful, documented dataset, consent/rights review, data governance, and dedicated compute.
 - Do not claim NEXORA trained or owns an upstream foundation model merely because NEXORA hosts it.
 
+
+## Multilingual localization and language transformation
+
+NEXORA AI Studio must support localization of user-owned or authorized songs, videos, films, and series into multiple languages, while preserving meaning, artistic intent, timing, and continuity.
+
+- **Video/film/series:** speech recognition and transcription; editable subtitle translation; translated captions; translated dialogue scripts; voice-over and dubbing; speaker diarization; timing alignment; optional consented voice matching; lip-sync where technically supported; preserve original soundtrack, ambience, and effects as separate stems. Let creators choose subtitles only, voice-over, full dubbing, or bilingual versions.
+- **Songs:** translate/adapt lyrics to sing naturally in the target language, preserving meaning and rhyme where possible; regenerate or re-record vocals in the target language; re-align syllables and phrasing to melody and tempo; preserve or regenerate instrumental stems; provide side-by-side original and localized versions. A literal translation is not automatically singable, so lyric adaptation is an editable creative step.
+- **Series:** maintain a series glossary, character names, relationships, terminology, tone, pronunciation guide, and voice casting sheet across every episode. Reuse approved translations and voice settings to preserve continuity.
+- **Creator controls:** select source and target languages, dialect, formal/informal register, subtitle format, voice type, speaking speed, and whether to preserve the original voice characteristics. Any voice cloning or identity matching requires documented consent and must not impersonate a real person without authorization.
+- **Quality checks:** human-editable transcripts, translation review, timing/reading-speed checks, pronunciation checks, audio/video sync, subtitle coverage, and scene/character continuity. Keep original assets and reversible versions; never overwrite the source.
+- **Rights and honesty:** translate/dub only content the user owns or is authorized to adapt. Do not promise perfect translation or lip-sync; mark uncertain phrases and provide review tools.
+
+### Multilingual delivery phase
+- [ ] Build ASR/transcription, translation memory, subtitle editing, and export pipelines.
+- [ ] Build multilingual dubbing and audio stem alignment with consent and provenance controls.
+- [ ] Build singable lyric adaptation and target-language vocal generation.
+- [ ] Add series-wide glossary and character/voice continuity.
+- [ ] Evaluate language quality, dialect handling, timing, pronunciation, sync, and creator editability across supported languages.
+
 ## Security and operational gates
 
 - Production generation remains disabled until GPU capacity, private networking, secret management, worker authentication, tenant isolation, queue leases, storage policies, content moderation, abuse controls, monitoring, backup/recovery, and incident procedures are verified.
