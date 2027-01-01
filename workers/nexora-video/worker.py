@@ -31,8 +31,6 @@ HEADERS = {
     "Authorization": f"Bearer {SERVICE_KEY}",
     "Content-Type": "application/json",
 }
-SESSION = requests.Session()
-SESSION.headers.update(HEADERS)
 PIPELINE = None
 
 
@@ -48,8 +46,9 @@ def rest(path: str) -> str:
 
 
 def claim_job():
-    response = SESSION.post(
+    response = requests.post(
         rest("rpc/nexora_claim_ai_video_render_job"),
+        headers=HEADERS,
         json={"p_worker_id": WORKER_ID},
         timeout=30,
     )
@@ -59,8 +58,9 @@ def claim_job():
 
 
 def get_job(job_id: str):
-    response = SESSION.get(
+    response = requests.get(
         rest("nexora_ai_video_render_jobs"),
+        headers=HEADERS,
         params={"id": f"eq.{job_id}", "select": "id,status,cancel_requested,worker_id"},
         timeout=20,
     )
@@ -71,8 +71,9 @@ def get_job(job_id: str):
 
 def patch_job(job_id: str, fields: dict):
     params = {"id": f"eq.{job_id}", "worker_id": f"eq.{WORKER_ID}"}
-    response = SESSION.patch(
+    response = requests.patch(
         rest("nexora_ai_video_render_jobs"),
+        headers=HEADERS,
         params=params,
         json=fields,
         headers={"Prefer": "return=representation"},
