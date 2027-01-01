@@ -400,3 +400,24 @@ Before encryption, the workflow now compares the PostgreSQL metadata snapshot wi
 The PostgreSQL driver installation is now a separate workflow step with no database URL or service-role secret in its environment, and npm lifecycle scripts are disabled during installation. Secrets are scoped only to the actual export step.
 
 Synthetic tests cover metadata pagination, read-only transaction behavior, rollback on read failure, metadata/REST consistency, and refusal of versioned or archived data. These tests do not replace a disposable Supabase end-to-end export/restore drill.
+
+
+### Pre-encryption local archive integrity verification (2027-01-01)
+
+The Storage cross-export verifier now also checks every locally exported object file before the archive is encrypted:
+- validates the manifest SHA-256 format and expected byte length;
+- rejects symlinks and non-regular file/directory path components;
+- hashes the actual file on disk and compares it with the manifest;
+- fails closed if a file is modified or truncated after download.
+
+A synthetic tamper test modifies an exported object after manifest creation and confirms that verification refuses the archive.
+
+CI for commit `78cf21c60a71baf6d2f46819ce4c96259ee49bac`:
+- Core server job: success; 85 tests total, 84 passed, 0 failed, 1 skipped.
+- PostgreSQL integration job: success against an ephemeral CI PostgreSQL service.
+- Backup encryption round-trip: success with an ephemeral test key.
+- Supabase CLI compatibility: success without connecting to NEXORA.
+- Frontend/NEXORA validation: success.
+- Cloudflare Pages build check: success.
+
+These checks validate code, fixtures, encryption mechanics, and an isolated PostgreSQL integration test only. They do not constitute a live NEXORA Storage export or a restore into another Supabase project.
