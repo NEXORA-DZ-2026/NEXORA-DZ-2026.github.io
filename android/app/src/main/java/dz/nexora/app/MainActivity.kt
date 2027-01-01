@@ -27,12 +27,14 @@ class MainActivity : Activity() {
     private var geoCallback: GeolocationPermissions.Callback? = null
     private var geoOrigin: String? = null
     private var webPermissionRequest: PermissionRequest? = null
+    private var pendingWebResources: Array<String> = emptyArray()
 
     companion object {
         private const val FILE_CHOOSER_REQUEST = 4101
         private const val GEO_PERMISSION_REQUEST = 4102
         private const val WEB_PERMISSION_REQUEST = 4103
         private const val HOME_URL = "https://nexora-dz-2026.github.io/"
+        private const val NEXORA_HOST = "nexora-dz-2026.github.io"
         private const val SUPABASE_HOST = "axobukkkzamsejlemzhn.supabase.co"
     }
 
@@ -89,6 +91,10 @@ class MainActivity : Activity() {
                 origin: String,
                 callback: GeolocationPermissions.Callback
             ) {
+                if (!isTrustedNexoraOrigin(origin)) {
+                    callback.invoke(origin, false, false)
+                    return
+                }
                 if (hasPermission(Manifest.permission.ACCESS_FINE_LOCATION) ||
                     hasPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
                 ) {
@@ -109,18 +115,34 @@ class MainActivity : Activity() {
 
             override fun onPermissionRequest(request: PermissionRequest) {
                 runOnUiThread {
+                    if (!isTrustedNexoraOrigin(request.origin.toString())) {
+                        request.deny()
+                        return@runOnUiThread
+                    }
+
+                    // Never grant unrequested or unsupported WebView resources.
+                    val supported = request.resources.filter {
+                        it == PermissionRequest.RESOURCE_VIDEO_CAPTURE ||
+                            it == PermissionRequest.RESOURCE_AUDIO_CAPTURE
+                    }.toTypedArray()
+                    if (supported.isEmpty()) {
+                        request.deny()
+                        return@runOnUiThread
+                    }
+
                     val missing = mutableListOf<String>()
-                    if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
+                    if (supported.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE) &&
                         !hasPermission(Manifest.permission.CAMERA)
                     ) missing.add(Manifest.permission.CAMERA)
-                    if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
+                    if (supported.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE) &&
                         !hasPermission(Manifest.permission.RECORD_AUDIO)
                     ) missing.add(Manifest.permission.RECORD_AUDIO)
 
                     if (missing.isEmpty()) {
-                        request.grant(request.resources)
+                        request.grant(supported)
                     } else {
                         webPermissionRequest = request
+                        pendingWebResources = supported
                         ActivityCompat.requestPermissions(
                             this@MainActivity,
                             missing.toTypedArray(),
@@ -144,7 +166,7 @@ class MainActivity : Activity() {
 
     private fun routeUrl(uri: Uri): Boolean {
         val host = uri.host?.lowercase() ?: return true
-        val internalHost = host == "nexora-dz-2026.github.io" || host == SUPABASE_HOST
+        val internalHost = host == NEXORA_HOST || host == SUPABASE_HOST
         if (uri.scheme == "https" && internalHost) return false
 
         return try {
@@ -152,6 +174,17 @@ class MainActivity : Activity() {
             true
         } catch (_: Exception) {
             true
+        }
+    }
+
+    private fun isTrustedNexoraOrigin(origin: String): Boolean {
+        return try {
+            val uri = Uri.parse(origin)
+            uri.scheme == "https" &&
+                uri.host?.equals(NEXORA_HOST, ignoreCase = true) == true &&
+                (uri.port == -1 || uri.port == 443)
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -238,12 +271,22 @@ class MainActivity : Activity() {
             }
             WEB_PERMISSION_REQUEST -> {
                 val request = webPermissionRequest
-                if (request != null) {
-                    val allGranted = grantResults.isNotEmpty() &&
-                        grantResults.all { it == PackageManager.PERMISSION_GRANTED }
-                    if (allGranted) request.grant(request.resources) else request.deny()
+                if (request != null && isTrustedNexoraOrigin(request.origin.toString())) {
+                    val allowed = pendingWebResources.filter { resource ->
+                        when (resource) {
+                            PermissionRequest.RESOURCE_VIDEO_CAPTURE ->
+                                hasPermission(Manifest.permission.CAMERA)
+                            PermissionRequest.RESOURCE_AUDIO_CAPTURE ->
+                                hasPermission(Manifest.permission.RECORD_AUDIO)
+                            else -> false
+                        }
+                    }.toTypedArray()
+                    if (allowed.isNotEmpty()) request.grant(allowed) else request.deny()
+                } else {
+                    request?.deny()
                 }
                 webPermissionRequest = null
+                pendingWebResources = emptyArray()
             }
         }
     }
@@ -264,6 +307,7 @@ class MainActivity : Activity() {
         uploadCallback = null
         geoCallback = null
         webPermissionRequest = null
+        pendingWebResources = emptyArray()
         if (::webView.isInitialized) {
             webView.stopLoading()
             webView.destroy()
