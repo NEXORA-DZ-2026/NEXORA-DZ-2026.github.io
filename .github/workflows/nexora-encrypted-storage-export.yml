@@ -1,0 +1,87 @@
+name: NEXORA encrypted Storage export
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type EXPORT_STORAGE to confirm read-only Storage export
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexora-encrypted-storage-export
+  cancel-in-progress: false
+
+jobs:
+  export-encrypt:
+    if: ${{ inputs.confirmation == 'EXPORT_STORAGE' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Validate required configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_SERVICE_ROLE_KEY}" ]]; then
+            echo "::error::Missing repository secrets SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
+            exit 1
+          fi
+          if [[ -z "${AGE_RECIPIENT}" || "${AGE_RECIPIENT}" != age1* ]]; then
+            echo "::error::Missing or invalid repository variable NEXORA_BACKUP_AGE_RECIPIENT"
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install age
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Export Storage objects and encrypt immediately
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir "$work/storage"
+          export NEXORA_STORAGE_EXPORT_DIR="$work/storage"
+          if ! node server/scripts/export-storage.mjs > "$work/export.log" 2> "$work/export.stderr"; then
+            echo "::error::Storage export failed. Sensitive details were withheld."
+            exit 1
+          fi
+          tar -czf "$work/nexora-storage.tar.gz" -C "$work" storage
+          age --encrypt --recipient "$AGE_RECIPIENT" \
+            --output "$GITHUB_WORKSPACE/nexora-storage.tar.gz.age" \
+            "$work/nexora-storage.tar.gz"
+          sha256sum "$GITHUB_WORKSPACE/nexora-storage.tar.gz.age" \
+            > "$GITHUB_WORKSPACE/nexora-storage.tar.gz.age.sha256"
+          rm -rf "$work"
+          test -s "$GITHUB_WORKSPACE/nexora-storage.tar.gz.age"
+          test -s "$GITHUB_WORKSPACE/nexora-storage.tar.gz.age.sha256"
+
+      - name: Upload encrypted Storage archive only
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-encrypted-storage-export-${{ github.run_id }}
+          path: |
+            nexora-storage.tar.gz.age
+            nexora-storage.tar.gz.age.sha256
+          if-no-files-found: error
+          retention-days: 7
