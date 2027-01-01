@@ -109,3 +109,15 @@ Additional definitions, table indexes, and triggers were inspected after the fir
 - The Supabase security advisor currently reports 5 anonymous-callable and 128 authenticated-callable SECURITY DEFINER findings, plus the existing Auth warnings for leaked-password protection and phone OTP length. These are advisor findings, not proof that every callable function is exploitable.
 - The current PR head `40ce63aae3a6b1f362b8ea46a667f51543e69d63` has successful GitHub Actions results for NEXORA validation, Core Server Checks, and Cloudflare Pages build check. These CI results do not test the live database RPCs or prove production deployment.
 - No function, grant, index, trigger, RLS policy, Auth setting, Storage setting, or production data was changed.
+
+
+## 8. Social/group authorization follow-up — read-only
+
+- Among the 128 public-schema SECURITY DEFINER functions currently executable by `authenticated`, catalog text inspection found:
+  - 84 functions explicitly use `COALESCE(app_metadata.nexora_verified, true)`, meaning a missing verification claim is treated as verified by that check.
+  - 40 functions contain no `nexora_verified` claim reference. Some are authorization helpers or operations whose own scope checks may be sufficient; this count is not itself a vulnerability finding.
+  - No sampled function used a false fallback for a missing claim in this count.
+- This means the verification gate is not consistently fail-closed. Whether that is an intentional compatibility rule for older accounts must be established from the signup/verification lifecycle. Before tightening it, map every legitimate account state and migration path so existing users are not locked out.
+- `nexora_create_group(text,uuid[])` requires an authenticated caller and sets `created_by=auth.uid()`, but the inspected body inserts every supplied non-self UUID into `group_members` without checking friendship, target privacy/preferences, invitation acceptance, or a maximum member count. This is a product authorization/consent question requiring policy review and tests for arbitrary target UUIDs; no membership rows were created or changed.
+- `nexora_grant_page_admin(...)` checks that the caller owns the target page before granting page permissions. `nexora_marketplace_merchant_respond(uuid,boolean)` scopes the order to an active merchant row whose `user_id` equals the caller and locks the order before changing its state. These two sampled checks are positive findings, not a substitute for testing all page/store operations.
+- No RPCs were invoked and no live records were modified.
