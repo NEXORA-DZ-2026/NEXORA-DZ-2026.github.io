@@ -230,3 +230,44 @@ Additional definitions, table indexes, and triggers were inspected after the fir
 - These findings come from catalog/function/Edge Function source inspection. No notification, push request, order transition, campaign payment, or device-token operation was executed.
 - No live FCM delivery test, push retry test, duplicate-hook replay test, or full courier/customer two-account test was performed.
 - No database, Edge Function, Vault secret, FCM token, campaign, notification, or user data was changed.
+
+
+## 14. Account verification and SECURITY DEFINER re-count — corrected live query
+
+### Re-count and interpretation
+
+A fresh read-only catalog query on 2027-01-01 scoped to SECURITY DEFINER functions in the exposed `public` schema and EXECUTE privilege for `authenticated` returned:
+
+- 128 authenticated-executable public SECURITY DEFINER functions.
+- 88 contain a reference to the `nexora_verified` app-metadata claim.
+- 87 of those 88 appear to use a permissive missing-claim default (the query used a conservative source-pattern approximation; each implementation still needs exact parsing).
+- 40 have no `nexora_verified` reference.
+- 5 are executable by `anon`.
+
+This supersedes the earlier approximate statement that 84 functions used the permissive default. The earlier 84 figure was not stable across the broader sampling/query variant and should not be used as the current count. These are catalog counts, not 128 confirmed vulnerabilities.
+
+### Classification of functions without a verification claim
+
+The 40 functions without a claim reference include several distinct classes:
+
+- Identity-bound helpers that require `auth.uid()` and scope the result to the caller (friendship, profile/post/story visibility, group/conversation membership, presence).
+- Owner/staff helpers that perform explicit owner or permission checks.
+- Authenticated read helpers returning public configuration or public marketplace/store information.
+- Courier or live-session operations that require authenticated ownership/participation checks.
+- A small set of functions without a direct `auth.uid()` reference, including public-settings readers, profile-owner helper, marketplace public-store reader, tracking endpoints, and install registration.
+
+Absence of a verification-claim check is therefore not sufficient to label a function vulnerable. The review must distinguish authentication, authorization, verification eligibility, and intentionally public read behavior. Helper functions may be called by other SECURITY DEFINER functions or RLS policies, so changing their EXECUTE grants or adding verification gates without dependency analysis can break legitimate paths.
+
+### Priority follow-up
+
+- Review all 87 permissive missing-claim defaults against the account verification lifecycle and token refresh behavior. Missing claim currently behaves as verified in the sampled pattern; this is a compatibility risk if an account is newly created, legacy, or has stale JWT metadata.
+- Map every RPC caller in the actual shipped frontend and every policy/trigger dependency before changing gates. The current GitHub code-search connection returned no indexed results for the tested RPC names, so caller mapping is not yet complete.
+- Separate user-facing operations from pure authorization helpers; enforce verification at the operation boundary rather than blindly blocking low-level helper functions.
+- Verify that authorization uses `app_metadata`, never user-editable `user_metadata`. The inspected sampled patterns use `auth.jwt()->'app_metadata'`.
+- Test fresh, unverified, verified, suspended, owner, staff, courier, and expired-session identities in an isolated environment before proposing a migration.
+
+### Validation limits
+
+- Read-only catalog queries only. No JWT claims, account metadata, grants, RLS policies, functions, or user records were changed.
+- No RPCs were invoked with synthetic identities; no frontend caller map or two-account runtime test is complete.
+- Treat the counts as a snapshot of the live catalog at query time; re-run before any future migration.
