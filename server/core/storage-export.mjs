@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 function safeSegment(value, label) {
@@ -141,6 +141,13 @@ export async function exportStorageSnapshot({
 
   const root = path.resolve(destination);
   await mkdir(root, { recursive: true });
+  const rootStat = await lstat(root);
+  if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+    throw new TypeError("Storage export destination must be a real directory");
+  }
+  if ((await readdir(root)).length !== 0) {
+    throw new Error("Storage export destination must be empty");
+  }
   const buckets = await client.listBuckets();
   if (!Array.isArray(buckets)) throw new TypeError("Bucket listing must be an array");
 
