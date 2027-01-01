@@ -56,8 +56,7 @@ begin
   select count(*) into v_recent_count
   from public.nexora_ai_video_render_jobs
   where owner_id = p_owner_id
-    and created_at >= now() - interval '24 hours'
-    and status <> 'cancelled';
+    and created_at >= now() - interval '24 hours';
 
   if v_recent_count >= 3 then
     raise exception using errcode = 'P0001', message = 'video_daily_quota_exceeded';
