@@ -65,7 +65,7 @@ of this scaffold.
 
 ## Real PostgreSQL integration test (isolated database only)
 
-The normal CI suite includes a real-database test that is skipped unless
+The Core Server GitHub Actions workflow runs this real-database test against an ephemeral PostgreSQL 16 service on every matching PR/push. The test is also skipped locally unless
 `NEXORA_TEST_DATABASE_URL` is set. To run it manually, use a disposable
 PostgreSQL database whose database name contains `nexora_test` (the test refuses
 other database names). Do not point it at Supabase or any production database.
@@ -86,7 +86,4 @@ detection revokes the whole token family. It removes its synthetic session
 afterward. The database and schema are disposable test resources; do not reuse
 a database containing valuable data.
 
-The test is skipped in ordinary CI because no isolated PostgreSQL service or
-credentials are provisioned there. Fake-pool tests validate SQL contracts but
-are not evidence of real PostgreSQL concurrency behavior. Passing the
-integration test is required before considering durable sessions for production.
+GitHub Actions provisions a disposable PostgreSQL service for this test; it does not use production credentials or Supabase. Fake-pool tests validate SQL contracts but are not evidence of real PostgreSQL concurrency behavior. Passing the real integration test is required before considering durable sessions for production.
