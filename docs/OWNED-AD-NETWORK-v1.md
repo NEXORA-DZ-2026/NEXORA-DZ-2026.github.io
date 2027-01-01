@@ -31,3 +31,15 @@ This module is not a live ad server, billing engine, database adapter or UI. Bef
 8. A disposable-database migration and RLS/integration tests before any production schema change.
 
 No migration is included or applied, no live campaign was started, no external ad account was connected, and no production deployment was performed by this change.
+
+
+## Owner-controlled NEXORA brand and content promotion
+
+The owner has a distinct promotion capability, separate from customer-submitted campaigns:
+
+- Promote the NEXORA brand/app itself across supported external channels and websites (TikTok, Instagram, Facebook, YouTube, Snapchat, LinkedIn, Pinterest, X, Threads, Telegram and general websites).
+- Select an existing NEXORA video, page, post or account as the campaign subject.
+- Select internal placements (feed, stories, video feed, stores) independently from external destinations.
+- Keep internal NEXORA inventory spend at zero external media spend; external-platform budgets are tracked separately and require official account authorization/connection and platform eligibility.
+- Campaigns require owner role, a trusted lookup proving the selected content exists and is promotable, a valid 3–90 day window, and explicit objective/currency/budget fields.
+- This first slice creates a reviewable policy object only. It does not publish, spend, call external ad APIs, or grant owner rights to ordinary members. Launch and spend authorization remain false.
