@@ -485,3 +485,25 @@ Metadata estimates from `pg_stat_user_tables.n_live_tup` at inspection time:
 These are PostgreSQL statistics estimates, not exact counts or a promise that every table is safe to omit. The schema contains substantially more than user profiles: active session/token state, MFA, WebAuthn, OAuth, SAML, SCIM and provider configuration. A recovery design must explicitly classify each table as (a) durable account/identity data, (b) short-lived session/challenge state that should be invalidated and re-created rather than copied, or (c) provider/configuration data requiring a separate supported export. Do not copy live sessions, refresh tokens, one-time tokens, challenges, or MFA recovery secrets into a routine account export. Do not assume zero estimated rows means the feature is unused without checking exact counts and settings through approved read-only methods.
 
 This inspection does not prove that Auth can be reconstructed from SQL. It strengthens the existing OPEN gate: Auth recovery requires a table-by-table allowlist, credential-handling review, supported import path, and disposable-project restore drill.
+
+### Auth migration path — verified against current Supabase guidance (2027-01-01)
+
+This section refines the earlier recovery boundary above. Supabase's current Auth migration knowledge-base article explicitly states that the complete `auth` schema, including users and hashed passwords, can be migrated between Supabase projects using either a full Dashboard `.backup` file or SQL export/import via the Supabase CLI (for example, `pg_dump` and `psql`). Therefore, a full Auth-schema migration is a supported route; this is different from hand-written row-by-row inserts or exporting only `auth.users`.
+
+Official references:
+- https://supabase.com/kb/troubleshooting/migrating-auth-users-between-supabase-projects
+- https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+- https://supabase.com/docs/guides/platform/backups
+
+Important boundaries for NEXORA:
+1. The existing encrypted logical DB workflow is not an Auth backup. Supabase documents that the ordinary CLI dump excludes the managed `auth` schema; keep Auth export as a separate, explicitly scoped recovery artifact until a supported full-backup path is implemented and tested.
+2. Do not build a custom allowlist that silently omits Auth tables needed for identity relationships or password continuity. If using the documented schema-migration path, capture the complete Auth schema as prescribed for the source/target versions, and restore only into a disposable target project first. Preserve stable user UUIDs and identity relationships.
+3. Treat the Auth dump as highly sensitive: encrypt before upload, never log SQL or credentials, restrict artifact access, set short retention, and keep database connection material scoped only to the export/restore steps. Never export plaintext passwords.
+4. A target project's signing keys are not automatically equivalent to the source project's keys. Supabase states that different signing keys invalidate existing access/refresh tokens and users must sign in again; this should be NEXORA's default migration assumption. Reusing signing material is a separate security-sensitive operation, not a default recovery shortcut.
+5. For the newer asymmetric signing-key system, Supabase states the current private key cannot be exported or reused in another project. A shared-secret key may be imported as a standby key and rotated if one was already securely retained; the legacy JWT secret has a separate migration path and changing it regenerates anon and service_role API keys. Do not attempt key migration or rotate production keys in this PR.
+6. The current live Auth inventory includes sessions, refresh tokens, one-time tokens, MFA, WebAuthn, OAuth, SAML and SCIM tables. Even though a full Auth-schema migration is documented, do not promise uninterrupted sessions or MFA continuity until a disposable-project drill verifies the exact source and target versions and configuration. The safe cutover plan should expect users to authenticate again and should invalidate old sessions deliberately.
+7. A full database restore also requires separate handling of project configuration, Auth settings/API keys, Storage objects/settings, Edge Functions, Realtime and extensions. A database dump alone is not a complete project migration.
+
+Next implementation gate (OPEN): build a separate manual, encrypted Auth-schema export/restore rehearsal using only documented CLI operations and disposable source/target projects. First validate exact installed CLI/pg_dump help and source PostgreSQL/Auth versions; verify the resulting archive contains the intended Auth schema and no plaintext artifact reaches the workspace. Then restore into a disposable target and test account UUIDs, email/phone identities, password sign-in where supported, provider links and expected forced reauthentication. Do not run this against production or alter signing keys as part of the rehearsal.
+
+Status remains OPEN: no Auth schema export, restore, key operation, or production change was performed by this documentation update.
