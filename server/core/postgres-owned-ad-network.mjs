@@ -5,17 +5,18 @@ function amount(v,n){if(!Number.isSafeInteger(v)||v<0||v>100000000000)throw new 
 export function createPostgresOwnedAdNetwork(pool,{now=()=>new Date()}={}){
  if(!pool||typeof pool.connect!=="function"||typeof pool.query!=="function")throw new TypeError("A pg-compatible pool is required");
  async function tx(fn){const c=await pool.connect();try{await c.query("BEGIN");const r=await fn(c);await c.query("COMMIT");return r}catch(e){try{await c.query("ROLLBACK")}catch{}throw e}finally{c.release()}}
- async function createCampaign({campaign:input,campaignFeeMinorUnits,creatorPayoutMinorUnits=0,currency="DZD"}){
+ async function createCampaign({campaign:input,paymentReference,campaignFeeMinorUnits,creatorPayoutMinorUnits=0,currency="DZD"}){
+  if(typeof paymentReference!=="string"||paymentReference.length<8||paymentReference.length>200)throw new TypeError("Invalid payment reference");
   amount(campaignFeeMinorUnits,"campaign fee");amount(creatorPayoutMinorUnits,"creator payout");
   if(creatorPayoutMinorUnits>campaignFeeMinorUnits)throw new TypeError("Creator payout exceeds campaign fee");
   if(typeof currency!=="string"||!/^[A-Z]{3}$/.test(currency))throw new TypeError("Invalid campaign currency");
   const c=createOwnedNetworkCampaign(input);
   return tx(async db=>{
    const r=await db.query(`INSERT INTO nexora_core.owned_ad_campaigns
-   (id,owner_id,placements,targeting,starts_at,ends_at,daily_frequency_cap,daily_impression_target,creative,creative_sha256,payment_status,payment_verified_at,campaign_fee_minor_units,creator_payout_minor_units,status)
-   VALUES($1,$2,$3::jsonb,$4::jsonb,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15)
+   (id,owner_id,payment_reference,placements,targeting,starts_at,ends_at,daily_frequency_cap,daily_impression_target,creative,creative_sha256,payment_status,payment_verified_at,campaign_fee_minor_units,creator_payout_minor_units,status)
+   VALUES($1,$2,$3,$4::jsonb,$5::jsonb,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15,$16)
    RETURNING id,owner_id,status,starts_at,ends_at,created_at`,
-   [c.id,c.ownerId,JSON.stringify(c.placements),JSON.stringify(c.targeting),c.startsAt,c.endsAt,c.dailyFrequencyCap,c.dailyImpressionTarget,JSON.stringify(c.creative),c.creative.sha256,c.paymentStatus,input.paymentVerifiedAt,campaignFeeMinorUnits,creatorPayoutMinorUnits,c.status]);
+   [c.id,c.ownerId,paymentReference,JSON.stringify(c.placements),JSON.stringify(c.targeting),c.startsAt,c.endsAt,c.dailyFrequencyCap,c.dailyImpressionTarget,JSON.stringify(c.creative),c.creative.sha256,c.paymentStatus,input.paymentVerifiedAt,campaignFeeMinorUnits,creatorPayoutMinorUnits,c.status]);
    await db.query(`INSERT INTO nexora_core.owned_ad_revenue_ledger(campaign_id,gross_campaign_revenue_minor_units,creator_payout_minor_units,nexora_net_revenue_minor_units,external_platform_spend_minor_units,currency) VALUES($1,$2,$3,$4,0,$5)`,[c.id,campaignFeeMinorUnits,creatorPayoutMinorUnits,campaignFeeMinorUnits-creatorPayoutMinorUnits,currency]);
    return Object.freeze(r.rows[0]);
   });

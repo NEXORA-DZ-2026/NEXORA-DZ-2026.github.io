@@ -49,7 +49,7 @@ test("stores campaign and revenue ledger atomically", async () => {
   const p = fakePool();
   const network = createPostgresOwnedAdNetwork(p);
   const result = await network.createCampaign({
-    campaign: campaign(), campaignFeeMinorUnits: 10000, creatorPayoutMinorUnits: 2500,
+    campaign: campaign(), paymentReference: "payment-test-0001", campaignFeeMinorUnits: 10000, creatorPayoutMinorUnits: 2500,
   });
   assert.equal(result.id, id);
   assert.ok(p.calls.some((call) => call.sql.includes("owned_ad_revenue_ledger")));
@@ -74,7 +74,7 @@ test("rejects non-viewable impressions and excess payouts before SQL", async () 
     campaignId: id, viewerId: viewer, placement: "feed", visibleRatio: 0.2, visibleMs: 1500,
   }), /not viewable/);
   await assert.rejects(() => network.createCampaign({
-    campaign: campaign(), campaignFeeMinorUnits: 10, creatorPayoutMinorUnits: 11,
+    campaign: campaign(), paymentReference: "payment-test-0002", campaignFeeMinorUnits: 10, creatorPayoutMinorUnits: 11,
   }), /exceeds/);
   assert.equal(p.calls.length, 0);
 });

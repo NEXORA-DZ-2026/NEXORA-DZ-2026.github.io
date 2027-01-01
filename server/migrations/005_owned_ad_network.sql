@@ -1,6 +1,7 @@
 CREATE SCHEMA IF NOT EXISTS nexora_core;
 CREATE TABLE IF NOT EXISTS nexora_core.owned_ad_campaigns (
  id uuid PRIMARY KEY, owner_id uuid NOT NULL,
+ payment_reference text NOT NULL UNIQUE CHECK(length(payment_reference) BETWEEN 8 AND 200),
  placements jsonb NOT NULL CHECK(jsonb_typeof(placements)='array' AND jsonb_array_length(placements) BETWEEN 1 AND 4),
  targeting jsonb NOT NULL DEFAULT '{}'::jsonb CHECK(jsonb_typeof(targeting)='object'),
  starts_at timestamptz NOT NULL, ends_at timestamptz NOT NULL CHECK(ends_at>starts_at),
