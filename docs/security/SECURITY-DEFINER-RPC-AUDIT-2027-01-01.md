@@ -199,3 +199,34 @@ Additional definitions, table indexes, and triggers were inspected after the fir
 - Candidate fixes for a separate reviewed migration: unique/normalized reference protection for BaridiMob submissions and payout ledger entries, with a duplicate-resolution process for any historical collisions; do not apply blindly.
 - Confirm with the payment provider/business process whether a transfer reference is globally unique, unique per sender, or unique only within a time window before enforcing a database uniqueness rule.
 - No production schema, policy, grant, function, order, payment, payout, or user data was changed.
+
+
+## 13. Delivery state machine, notification triggers, and push dispatch — read-only
+
+### Delivery state machine consistency
+
+- The active courier status RPC `nexora_delivery_courier_update_status` checks that the caller is the active courier assigned to the order, locks assignment/order/courier rows, enforces an allowed transition sequence, and blocks final BaridiMob delivery unless payment is already marked paid.
+- Its final transition is directly to `delivered`; the AFTER UPDATE trigger creates the customer completion notice and owner completion notice. This supports the product rule that the courier completes delivery without waiting for customer confirmation.
+- A legacy `delivery_reported` / customer-confirmation path remains in the order guard function, and the `nexora_delivery_confirm_receipt` RPC has no EXECUTE privilege for anon, authenticated, or service_role in the inspected privilege check. The active courier status RPC does not accept `delivery_reported`. This is a state-machine/API-contract inconsistency to reconcile after checking all frontend callers; do not remove the legacy path blindly.
+- The courier-decline function locks the order and assignment, excludes couriers who previously declined, searches for an available recently-seen courier, and either reassigns or returns the order to the admin queue. The selected replacement courier is locked with `SKIP LOCKED`.
+
+### Trigger and notification behavior
+
+- New delivery orders create an in-app notice for the customer and owner, and notify active staff with at least one delivery permission. Status changes create customer notices and staff notices; selected events also notify the owner or courier.
+- Notification row access is scoped by RLS: users can read and update their own notifications; only the owner has the direct authenticated INSERT policy. Trigger/RPC service paths generate system notifications.
+- The FCM device-token table has authenticated CRUD grants, but its permissive policy scopes rows to `auth.uid()`; additional restrictive verification gates are present. No anonymous table SELECT grant was observed.
+- An AFTER INSERT notification trigger invokes the push-dispatch Edge Function through `pg_net`. The database function retrieves the hook secret from Vault and sends only the notification ID; the Edge Function has JWT verification disabled but independently checks the supplied hook secret against a service-role RPC result before reading the notification and device tokens.
+- Push delivery is best-effort in the current implementation: the database trigger does not persist or inspect the `pg_net` response, and the Edge Function does not write a durable retry/outbox record. A push failure therefore does not roll back the in-app notification, but there is no verified automatic retry/reconciliation mechanism. The Edge Function also has no notification-ID idempotency ledger, so repeated valid hook deliveries could send duplicate pushes.
+- Push notification content is sourced from the stored notification and truncated to 900 characters; device tokens are read through the service-role client. Invalid/unregistered tokens are deleted by the Edge Function.
+
+### Promotion payment activation
+
+- The campaign BEFORE UPDATE trigger starts a paid, non-free campaign when payment transitions to `paid` while its prior status is `pending_review`; it sets start time and computes end time from duration. A separate AFTER UPDATE trigger notifies the campaign owner.
+- Campaign table constraints enforce a minimum duration of 3 days and maximum of 90 days, and prevent non-free active campaigns unless payment is paid. The price-setting BEFORE INSERT trigger calculates the price from enabled campaign pricing. Its internal duration check allows 1 day, but the table CHECK constraint still rejects durations below 3 days.
+- This matches the intended minimum 3-day product rule at the database constraint layer; the trigger's looser 1-day check is redundant and should eventually be aligned for clarity.
+
+### Validation limits
+
+- These findings come from catalog/function/Edge Function source inspection. No notification, push request, order transition, campaign payment, or device-token operation was executed.
+- No live FCM delivery test, push retry test, duplicate-hook replay test, or full courier/customer two-account test was performed.
+- No database, Edge Function, Vault secret, FCM token, campaign, notification, or user data was changed.
