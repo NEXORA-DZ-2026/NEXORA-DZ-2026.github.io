@@ -116,3 +116,23 @@ A further read-only catalog pass inspected exposed views and SECURITY DEFINER fu
 5. Review the three invoker views' SQL definitions and verify that exposed columns are safe for their intended audience.
 
 No production function, view, policy, grant, row, Auth setting, or Storage object was changed. No live RPC was invoked for a write, no user data was queried, and no cross-account access test was performed.
+
+
+## Story visibility regression and expanded exposed-object inventory — 2027-01-01
+
+- Added a synthetic PostgreSQL regression to `server/security/test-rls-gate-policies.sql`. It checks that an authenticated owner can see their own private story; an authenticated unrelated user can see a public story; an accepted friend can see a friends-only story; and an unaccepted relationship or unrelated viewer cannot see friends-only/private stories.
+- This fixture tests the intended audience semantics in an isolated database. It does **not** alter or directly execute the live `nexora_can_view_story` function, and it does not yet prove that every live story query is protected by the corrected helper. A separate migration and live rollout remain blocked pending review and approval.
+- The PR-head GitHub Actions run `53146886495` was observed running, with the `postgres-rls-policy-regression` job in progress. No final result is claimed in this report yet.
+
+### Expanded catalog inventory
+
+A catalog-wide read-only inventory found 152 public SECURITY DEFINER functions: 5 executable by `anon` and 128 executable by `authenticated`. A bounded text scan of the client-executable definitions found zero matches for selected dangerous patterns (dynamic `EXECUTE`, `format(`, dblink, large-object import, COPY, TRUNCATE, and server-file read helpers). This scan is only a heuristic and cannot establish safety; 120 definitions contain at least one recognizable authorization marker, while the remaining definitions require manual classification rather than being assumed unsafe or safe.
+
+Three public views are readable by authenticated users, and all three have `security_invoker=true`:
+- `nexora_ai_eval_dashboard` exposes evaluation run metadata, metrics, and pass/fail counts from `nexora_ai_eval_runs`.
+- `nexora_ai_model_readiness` exposes model registry/readiness metadata and evaluation summary fields.
+- `nexora_chat_messages_safe` exposes message content and conversation IDs from `messages`, plus a sender label and own-message flag.
+
+Because these views use invoker security, the underlying table grants and RLS remain decisive. The chat view therefore depends on the live `messages` table policies to prevent cross-conversation reads. The two AI views require explicit review of the underlying registry/evaluation table grants and policies, plus a decision about whether model evaluation metadata is intended for every authenticated member. No rows were selected from these views.
+
+No production function, view, policy, grant, row, Auth setting, or Storage object was changed. No live user content was read, and no cross-account test was attempted.
