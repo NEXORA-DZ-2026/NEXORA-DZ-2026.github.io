@@ -136,6 +136,90 @@ BEGIN
 END
 $$;
 
+
+-- Synthetic story visibility helper regression. Expected policy semantics:
+-- owner always sees own story; public is visible to signed-in users;
+-- friends visibility requires an accepted relationship; private is owner-only.
+CREATE TABLE public.nexora_story_visibility_fixture (
+  story_id integer PRIMARY KEY,
+  owner_id uuid NOT NULL,
+  visibility text NOT NULL CHECK (visibility IN ('public','friends','private'))
+);
+CREATE TABLE public.nexora_story_friend_fixture (
+  owner_id uuid NOT NULL,
+  viewer_id uuid NOT NULL,
+  accepted boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (owner_id, viewer_id)
+);
+INSERT INTO public.nexora_story_visibility_fixture VALUES
+ (1,'20000000-0000-4000-8000-000000000002','public'),
+ (2,'20000000-0000-4000-8000-000000000002','friends'),
+ (3,'20000000-0000-4000-8000-000000000002','private'),
+ (4,'10000000-0000-4000-8000-000000000001','private');
+INSERT INTO public.nexora_story_friend_fixture VALUES
+ ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001',true),
+ ('20000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000003',false);
+
+CREATE OR REPLACE FUNCTION public.nexora_story_visibility_allowed(
+  p_owner_id uuid, p_visibility text
+) RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path TO ''
+AS $
+ SELECT auth.uid() IS NOT NULL AND (
+   auth.uid() = p_owner_id
+   OR p_visibility = 'public'
+   OR (
+     p_visibility = 'friends'
+     AND EXISTS (
+       SELECT 1 FROM public.nexora_story_friend_fixture f
+       WHERE f.owner_id = p_owner_id
+         AND f.viewer_id = auth.uid()
+         AND f.accepted = true
+     )
+   )
+ )
+$;
+GRANT SELECT ON public.nexora_story_visibility_fixture,
+                public.nexora_story_friend_fixture TO authenticated;
+GRANT EXECUTE ON FUNCTION public.nexora_story_visibility_allowed(uuid,text) TO authenticated;
+
+SET ROLE authenticated;
+DO $
+DECLARE
+  v_user_a uuid := '10000000-0000-4000-8000-000000000001';
+  v_user_b uuid := '20000000-0000-4000-8000-000000000002';
+  v_unrelated uuid := '30000000-0000-4000-8000-000000000003';
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', v_user_a::text, false);
+  IF NOT public.nexora_story_visibility_allowed(v_user_b,'public') THEN
+    RAISE EXCEPTION 'Public story should be visible to authenticated viewer';
+  END IF;
+  IF NOT public.nexora_story_visibility_allowed(v_user_b,'friends') THEN
+    RAISE EXCEPTION 'Accepted friend should see friends-only story';
+  END IF;
+  IF public.nexora_story_visibility_allowed(v_user_b,'private') THEN
+    RAISE EXCEPTION 'Unrelated viewer must not see private story';
+  END IF;
+  IF NOT public.nexora_story_visibility_allowed(v_user_a,'private') THEN
+    RAISE EXCEPTION 'Owner must see own private story';
+  END IF;
+
+  PERFORM set_config('request.jwt.claim.sub', v_unrelated::text, false);
+  IF public.nexora_story_visibility_allowed(v_user_b,'friends') THEN
+    RAISE EXCEPTION 'Unaccepted relationship must not see friends-only story';
+  END IF;
+  IF public.nexora_story_visibility_allowed(v_user_b,'private') THEN
+    RAISE EXCEPTION 'Unrelated user must not see private story';
+  END IF;
+END
+$;
+RESET ROLE;
+
+DROP FUNCTION public.nexora_story_visibility_allowed(uuid,text);
+DROP TABLE public.nexora_story_friend_fixture;
+DROP TABLE public.nexora_story_visibility_fixture;
+
 DROP TABLE public.nexora_rls_gate_fixture;
 DROP FUNCTION auth.uid();
 DROP FUNCTION auth.jwt();
