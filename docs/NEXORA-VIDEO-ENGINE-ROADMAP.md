@@ -77,12 +77,14 @@ Official references:
 - [x] Add private Storage bucket and owner-folder policies for source/output assets.
 - [x] Add service-role-only atomic worker claim RPC with expiring leases and stale-worker recovery.
 - [x] Add read-only owner-scoped RLS for job status and event history; ordinary users cannot insert or mutate worker state.
-- [ ] Add authenticated Edge Function to create/cancel/read only the caller's jobs.
-- [ ] Add per-user render quotas and request-size limits before accepting user render requests.
+- [x] Deploy authenticated `nexora-video-render` Edge Function for capability reporting and owner-scoped list/status/cancel actions.
+- [x] Keep render creation explicitly disabled unless both `NEXORA_VIDEO_RENDER_ENABLED` and `NEXORA_VIDEO_WORKER_READY` are enabled after GPU-worker verification; current deployment returns a clear 503 and does not queue work.
+- [ ] Add atomic per-user render quotas and request-size limits before enabling render creation.
 - [ ] Test authorization failures, duplicate submissions, retries, cancellation, and stale leases with real authenticated sessions.
 
 ### A2 — First real self-hosted video proof
-- [x] Add a non-deployed Python/CUDA worker prototype, Dockerfile, dependency list, and explicit operational limitations.
+- [x] Add a non-deployed Python/CUDA worker prototype, Dockerfile, pinned dependency list, and explicit operational limitations.
+- [x] Deploy the authenticated control API with JWT verification enabled; no paid AI provider is called by this function or the worker.
 - [x] Add CI static checks for Python syntax and the worker's render/branding/security contract.
 - [ ] Obtain a suitable GPU environment without enabling paid usage unless explicitly approved.
 - [ ] Run CogVideoX-2B locally/self-hosted and record exact hardware, versions, latency, memory, and quality.
@@ -102,7 +104,7 @@ No paid inference API, GPU rental, subscription, or cloud deployment may be acti
 
 ## Current truthful status
 
-The existing `nexora-video-sync` Supabase Edge Function imports public YouTube feed metadata; it is not a video generator. The existing `nexora-ai-chat` and `nexora-ai-image` functions call OpenAI APIs; they are not video generators and are not used by this worker. The render-job tables, event log, private bucket, owner-scoped RLS, lease columns, and service-role-only claim RPC are now applied in Supabase and checked into this feature branch. The Python/CUDA worker is a prototype only: it is not deployed, no GPU is connected, and no MP4 has been generated or verified.
+The existing `nexora-video-sync` Supabase Edge Function imports public YouTube feed metadata; it is not a video generator. The existing `nexora-ai-chat` and `nexora-ai-image` functions call OpenAI APIs; they are not video generators and are not used by this worker. The render-job tables, event log, private bucket, owner-scoped RLS, lease columns, and service-role-only claim RPC are now applied in Supabase and checked into this feature branch. The authenticated `nexora-video-render` Edge Function is deployed with JWT verification; it reports capabilities and provides owner-scoped status/cancel operations, while actual render creation remains disabled until a GPU worker is verified. The Python/CUDA worker is a prototype only: it is not deployed, no GPU is connected, and no MP4 has been generated or verified.
 
 
 ## Current implementation artifacts
@@ -116,3 +118,10 @@ The existing `nexora-video-sync` Supabase Edge Function imports public YouTube f
 - `.github/workflows/nexora-video-worker-check.yml`
 
 The two migrations are applied to the connected Supabase project. The first migration depends on the existing `nexora_ai_video_projects` foundation table, which predates this feature branch and is not yet reconstructed as a checked-in baseline migration. The worker's static checks do not prove GPU inference or a successful MP4 render.
+
+
+## Render API
+
+The deployed `nexora-video-render` Edge Function requires a valid Supabase JWT. It supports `capabilities`, `list`, `status`, and `cancel`. The `create` action intentionally returns `render_worker_unavailable` unless both server-side flags `NEXORA_VIDEO_RENDER_ENABLED=true` and `NEXORA_VIDEO_WORKER_READY=true` are configured. Neither flag is enabled in the current project. This avoids accepting jobs that would remain unprocessed.
+
+Before enabling creation, implement atomic per-user quotas, connect and verify a GPU worker, test Arabic prompt handling, and run end-to-end authorization/cancellation/MP4 tests.
