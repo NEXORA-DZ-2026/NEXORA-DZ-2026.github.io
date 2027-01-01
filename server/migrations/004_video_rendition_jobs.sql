@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS nexora_core.video_rendition_jobs (
   id uuid PRIMARY KEY,
   owner_id uuid NOT NULL,
   client_request_id uuid NOT NULL,
+  UNIQUE (owner_id, client_request_id),
   idempotency_key char(64) NOT NULL UNIQUE
     CHECK (idempotency_key ~ '^[a-f0-9]{64}$'),
   source_bucket text NOT NULL
