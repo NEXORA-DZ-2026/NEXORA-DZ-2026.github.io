@@ -29,6 +29,8 @@ does not make it production-ready.
 - `GET /healthz`: process liveness only.
 - `GET /readyz`: intentionally returns HTTP 503 until required dependencies and
   their real readiness checks exist.
+- `GET /v1/me`: requires a successfully verified bearer token and returns only normalized principal fields.
+- `GET /v1/tenants/:tenantId`: requires a verified principal whose tenant ID exactly matches the requested tenant; cross-tenant access is denied.
 - Other paths return a structured 404.
 
 Every response includes a random request ID and conservative baseline response
