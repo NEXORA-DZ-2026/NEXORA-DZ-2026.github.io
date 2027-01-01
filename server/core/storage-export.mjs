@@ -35,10 +35,16 @@ async function verifyStorageSnapshot(client, buckets, expected, {
 }) {
   const currentBuckets = await client.listBuckets();
   if (!Array.isArray(currentBuckets)) throw new TypeError("Bucket verification must return an array");
-  const names = currentBuckets.map((item) => safeSegment(item?.name, "bucket name")).sort();
-  const expectedNames = buckets.map((item) => item.name).sort();
-  if (JSON.stringify(names) !== JSON.stringify(expectedNames)) {
-    throw new Error("Storage buckets changed during export");
+  const bucketSignature = (items) => items.map((item) => ({
+    name: safeSegment(item?.name, "bucket name"),
+    public: item.public === true,
+    fileSizeLimit: item.file_size_limit ?? null,
+    allowedMimeTypes: Array.isArray(item.allowed_mime_types)
+      ? [...item.allowed_mime_types].sort() : null,
+  })).sort((a, b) => a.name.localeCompare(b.name));
+  if (JSON.stringify(bucketSignature(currentBuckets)) !==
+      JSON.stringify(bucketSignature(buckets))) {
+    throw new Error("Storage bucket configuration changed during export");
   }
 
   const current = new Map();
