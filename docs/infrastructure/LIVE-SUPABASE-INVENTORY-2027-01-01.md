@@ -1,0 +1,124 @@
+# NEXORA — Read-only Supabase inventory (2027-01-01)
+
+**Status:** evidence snapshot only. No database, Auth, Storage, Edge Function, DNS, or production setting was changed.
+**Scope:** connected Supabase project inventory, catalog metadata, function definitions for five anonymous-callable SECURITY DEFINER RPCs, and Supabase security findings. No user-row contents, credentials, secrets, or token values were queried.
+
+## 1. Project and migration baseline
+
+- Supabase project status: `ACTIVE_HEALTHY`.
+- PostgreSQL engine: 17.
+- Region: `eu-west-1`.
+- The project has an applied migration history; the repository and live migration history still require a formal drift comparison before migration or cutover.
+- This is a live metadata snapshot, not a full production configuration or data audit.
+
+## 2. Database inventory
+
+Catalog query returned application and managed schemas with these table counts:
+
+| Schema | Tables |
+|---|---:|
+| public | 102 |
+| private | 3 |
+| auth | 27 |
+| storage | 10 |
+| realtime | 10 |
+| cron | 2 |
+| net | 2 |
+| vault | 1 |
+| supabase_migrations | 1 |
+
+The catalog query counted 131 RLS-enabled tables and 332 policies across schemas. These aggregate counts include Supabase-managed schemas and must not be interpreted as a count of application tables or proof that every application policy is correct.
+
+### Application tables with RLS enabled but no policies
+
+Supabase security findings identify seven application tables:
+
+- `private.nexora_signup_verifications`
+- `public.nexora_ad_event_dedup`
+- `public.nexora_ai_image_usage`
+- `public.nexora_ai_model_registry`
+- `public.nexora_app_installations`
+- `public.nexora_platform_settings`
+- `public.nexora_video_sources`
+
+**Interpretation:** RLS enabled with no policies generally blocks ordinary Data API access. This may be intentional for backend-only tables, but it must be verified against table grants, Edge Functions, RPCs, and actual feature requirements. Do not add broad policies merely to silence the finding.
+
+## 3. Storage bucket inventory
+
+Eight buckets were observed:
+
+| Bucket | Public | Size limit | Allowed MIME types |
+|---|---|---:|---|
+| music-library | yes | 50 MiB | audio and image allowlist |
+| nexora-ad-creatives | yes | 50 MiB | image, video, audio allowlist |
+| nexora-ad-payment-proofs | no | 5 MiB | JPEG, PNG, WebP, PDF |
+| nexora-delivery-files | no | 5 MiB | JPEG, PNG, WebP |
+| nexora-marketplace-products | yes | 5 MiB | JPEG, PNG, WebP, GIF |
+| nexora-message-media | no | not set | not set |
+| nexora-stories | no | 50 MiB | not set |
+| public-media | yes | 50 MiB | not set |
+
+Public bucket status concerns object retrieval visibility; it does not by itself prove that upload policies are safe. Private buckets with no size or MIME restrictions need a targeted review of upload paths, object policies, and server-side validation. No bucket settings were changed.
+
+## 4. SECURITY DEFINER function exposure
+
+The catalog contains 152 SECURITY DEFINER functions in the `public` schema. Supabase security findings report:
+- 5 public-schema SECURITY DEFINER functions callable by `anon`.
+- 128 public-schema SECURITY DEFINER functions callable by `authenticated`.
+
+The remaining functions and all 128 authenticated-callable functions require function-by-function review. EXECUTE permission alone is not proof of exploitability; each function's identity checks, input validation, data scope, transaction behavior, search path, and caller expectations must be assessed.
+
+### Five anonymous-callable functions inspected
+
+All five explicitly set an empty `search_path` and schema-qualify referenced objects. This is a useful hardening measure, but it does not replace authorization and abuse-control review.
+
+1. `public.nexora_public_submit_recipient_baridimob_payment(text,text)`
+   - Accepts a tracking code and payment reference and updates a matching recipient-paid order to pending verification.
+   - Checks code format, order state, payment method, recipient-pays eligibility, and duplicate submission; emits owner/staff notifications.
+   - Anonymous invocation is part of the public recipient-payment flow, but it is an unauthenticated write protected primarily by possession of the tracking code.
+   - **Review priority: high.** Verify tracking-code entropy and issuance, attempt throttling at the trusted edge, duplicate/race behavior, payment-reference validation, notification abuse limits, and whether the function can be invoked through any path that bypasses intended UI controls.
+
+2. `public.nexora_public_track_delivery_parcel(text)`
+   - Returns tracking code, order status, payment method/status, and timestamps for matching active orders.
+   - Does not return customer identity, phone, address, or message content.
+   - Review whether the exposed payment metadata and lifecycle timestamps are necessary for public tracking and confirm tracking-code entropy and throttling.
+
+3. `public.nexora_public_track_merchant_parcel(text)`
+   - Returns parcel status, timestamps, payment metadata, delivery-fee payer, and service fee.
+   - Does not return customer contact details in the inspected function.
+   - Review whether the fee and payer fields should be visible to anyone holding the tracking code.
+
+4. `public.nexora_public_track_purchase(text)`
+   - Returns a bounded JSON response containing tracking status, payment metadata, fee/payer fields, and up to 40 allowlisted lifecycle events.
+   - Does not return customer contact details in the inspected function.
+   - Review data minimization and public tracking-code abuse controls.
+
+5. `public.nexora_record_app_install(uuid,text)`
+   - Inserts a caller-supplied installation UUID and normalized platform into the installations table, with duplicate IDs ignored.
+   - **Review priority: medium.** Verify UUID generation and uniqueness assumptions, rate limiting, and protection against synthetic-install inflation.
+
+No EXECUTE grants were revoked and no function definitions were changed.
+
+## 5. Authentication findings
+
+Supabase security findings currently report:
+- Leaked-password protection is disabled.
+- Phone OTP length is below the recommended 8-digit threshold.
+
+These are configuration findings, not proof of a known account compromise. Enabling or changing Auth settings can affect signup, verification, recovery, and existing user journeys; changes require a separate impact review, controlled test, and explicit approval.
+
+## 6. Prioritized next audit steps
+
+1. Review the five anonymous-callable RPCs against their intended public flows; test rate limits, enumeration resistance, and abuse scenarios in an isolated environment.
+2. Audit the 128 authenticated-callable SECURITY DEFINER functions in small batches, starting with owner/admin, delivery assignment/payment, profile/privacy, messaging, and quota/AI functions.
+3. Determine whether the seven RLS-without-policy application tables are intentionally backend-only; inspect grants and every caller before changing policies.
+4. Inspect Storage object policies and upload implementations, especially private message media and story media limits/type validation.
+5. Review Auth OTP and leaked-password settings with a compatibility test plan before changing configuration.
+6. Compare live schema/functions/policies with repository migrations and record drift; do not apply migrations as part of this inventory.
+7. Repeat security/performance/health checks after each approved change and preserve before/after evidence.
+
+## 7. Boundaries
+
+- Read-only inventory only; no schema, policy, grants, function, bucket, Auth, Edge Function, or production data mutation occurred.
+- No production credentials or secret values were read or recorded.
+- The findings are a point-in-time snapshot. They do not replace penetration testing, full source review, storage object-policy testing, backup/restore drills, or real-device acceptance tests.
