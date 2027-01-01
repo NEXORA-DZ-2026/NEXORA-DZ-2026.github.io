@@ -11,7 +11,11 @@ if (!projectUrl || !serviceKey || !destination) {
 }
 
 try {
-  const client = createSupabaseStorageRestClient({ projectUrl, serviceKey });
+  const client = createSupabaseStorageRestClient({
+    projectUrl,
+    serviceKey,
+    maxDownloadBytes: 250 * 1024 * 1024,
+  });
   const result = await exportStorageSnapshot({
     client,
     destination: path.resolve(destination),
