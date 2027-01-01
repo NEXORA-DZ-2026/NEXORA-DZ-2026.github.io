@@ -87,3 +87,10 @@ test("authorizes analytics access only for the asset owner's authenticated princ
     ownerId: "user-1", assetId: "song-1", principal: { subject: "user-2" },
   }), /analytics_owner_forbidden/);
 });
+
+test("rejects mixed assets or media types in a single report", () => {
+  assert.throws(() => aggregateArtistPlayback([
+    session(),
+    session({ eventId: "event-002", sessionHash: hash("2"), assetId: "another-song" }),
+  ]), /mixed_analytics_report_scope/);
+});
