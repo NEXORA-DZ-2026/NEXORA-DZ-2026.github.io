@@ -171,3 +171,15 @@ GitHub Actions run 87 for commit `33f568a98a351e5627fda25902401c192b937d15` comp
 - `postgres-integration`: real ephemeral PostgreSQL 16 persistence, restart, concurrent refresh, and replay behavior test passed.
 
 This confirms the CLI setup selector and presence of the required flags, not a successful connection to the live Supabase project. The encrypted export workflow was not run; no live database URL or age key was used. No restore was performed.
+
+
+### Successful encryption round-trip test (run 89)
+
+GitHub Actions run 89 for commit `5702a11c2239d76780976e9b615d5231f0277485` confirmed:
+- `backup-encryption-roundtrip` passed.
+- The job generated an ephemeral age test identity, encrypted a synthetic archive, verified its SHA-256 checksum, decrypted it, extracted it, and byte-compared the restored fixture with the original.
+- The ephemeral test key and files were deleted by the runner cleanup trap.
+- `core-server`, `backup-cli-compatibility`, the frontend validation workflow, and Cloudflare Pages static build check also passed on this commit.
+- At the time of recording, the PostgreSQL integration job in run 89 was still running; its result must be checked separately.
+
+This proves the age archive round-trip and checksum procedure on synthetic data only. It does not prove the live Supabase export, real-key custody, artifact retention/download, or full platform restore. No live DB credentials or production data were used.
