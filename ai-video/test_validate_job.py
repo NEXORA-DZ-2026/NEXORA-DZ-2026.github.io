@@ -46,7 +46,7 @@ class VideoJobContractTests(unittest.TestCase):
     def test_secrets_are_rejected_recursively(self):
         job = valid_job()
         job["metadata"] = {"session": "must-not-be-here"}
-        self.assertTrue(any("session is forbidden" in e for e in validate_job(job)))
+        self.assertTrue(any("session is forbidden" in e for e in validate(job)))
 
     def test_server_authenticated_non_owner_is_rejected_even_if_payload_claims_owner(self):
         self.assertIn("authenticated user is not the platform owner", validate(valid_job(), authenticated_user_id="ordinary-member-id"))
@@ -57,55 +57,55 @@ class VideoJobContractTests(unittest.TestCase):
     def test_redaction_cannot_be_disabled(self):
         job = valid_job()
         job["redaction"] = False
-        self.assertIn("redaction must remain enabled for capture jobs", validate_job(job))
+        self.assertIn("redaction must remain enabled for capture jobs", validate(job))
 
     def test_external_source_is_rejected(self):
         job = valid_job()
         job["source_mode"] = "external_video_api"
         self.assertIn(
             "source_mode must use the authorized NEXORA browser",
-            validate_job(job),
+            validate(job),
         )
 
     def test_unknown_platform_is_rejected(self):
         job = valid_job()
         job["platforms"] = ["some_other_app"]
-        self.assertIn("platforms contains an unsupported target", validate_job(job))
+        self.assertIn("platforms contains an unsupported target", validate(job))
 
     def test_non_string_platform_is_rejected(self):
         job = valid_job()
         job["platforms"] = [None]
-        self.assertIn("platforms contains an unsupported target", validate_job(job))
+        self.assertIn("platforms contains an unsupported target", validate(job))
 
     def test_empty_page_identifier_is_rejected(self):
         job = valid_job()
         job["pages"] = ["home", "   "]
         self.assertIn(
             "pages must be a non-empty list of page identifiers",
-            validate_job(job),
+            validate(job),
         )
 
     def test_duplicate_platforms_are_rejected(self):
         job = valid_job()
         job["platforms"] = ["tiktok", "tiktok"]
-        self.assertIn("platforms must not contain duplicates", validate_job(job))
+        self.assertIn("platforms must not contain duplicates", validate(job))
 
     def test_credential_aliases_are_rejected(self):
         job = valid_job()
         job["metadata"] = {"api_key": "hidden", "sessionToken": "hidden"}
-        errors = validate_job(job)
+        errors = validate(job)
         self.assertTrue(any("api_key is forbidden" in error for error in errors))
         self.assertTrue(any("sessionToken is forbidden" in error for error in errors))
 
     def test_external_urls_are_rejected_recursively(self):
         job = valid_job()
         job["capture"] = {"reference": "https://example.com/login"}
-        self.assertTrue(any("contains a URL or data URI" in error for error in validate_job(job)))
+        self.assertTrue(any("contains a URL or data URI" in error for error in validate(job)))
 
     def test_data_uri_is_rejected(self):
         job = valid_job()
         job["metadata"] = {"image": "data:image/png;base64,AAAA"}
-        self.assertTrue(any("contains a URL or data URI" in error for error in validate_job(job)))
+        self.assertTrue(any("contains a URL or data URI" in error for error in validate(job)))
 
 
 if __name__ == "__main__":
