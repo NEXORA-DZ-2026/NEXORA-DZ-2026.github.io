@@ -208,3 +208,20 @@ Supabase's current Storage documentation confirms that object bytes are separate
 A compatibility-only CI check was added to verify the installed Supabase CLI v3 exposes `storage ls` and `storage cp` and accepts `--remote` for both. It performs no project connection and downloads no objects. This check is pending a GitHub Actions run.
 
 The eventual backup must preserve bucket name, object path, and bytes; include private buckets without generating public or signed URLs in logs; create a manifest with object count/size/checksum; encrypt the archive before artifact upload; and handle interrupted/partial downloads safely. Storage metadata remains part of the database export, while object bytes must be exported separately. No Storage objects have been read, copied, downloaded, or changed in this investigation.
+
+
+### Storage CLI compatibility verified (run 92)
+
+GitHub Actions run 92 completed successfully for the Storage CLI compatibility checks:
+- Supabase CLI resolved to version 3.8.0.
+- `supabase storage ls --help` executed successfully.
+- `supabase storage cp --help` executed successfully.
+- Both command help outputs contained the `--remote` target option.
+- Database dump flag compatibility also passed.
+- The separate age encryption round-trip and core-server tests passed.
+- PostgreSQL 16 integration passed, including persistence/restart simulation, concurrent refresh rotation, and replay-family revocation.
+- NEXORA validation run 882 and Cloudflare Pages build run 102 passed.
+
+Scope: this verifies CLI command availability and target selection syntax only. It does not verify recursive bucket traversal, downloading private objects, object integrity, rate limits, or restore. No connection to the live NEXORA Supabase project was made and no Storage objects were read or modified.
+
+Important completeness note: Storage object bytes and their metadata are separate. A complete recovery plan must explicitly preserve bucket configuration and object metadata (bucket, path, MIME type, cache control, size, timestamps/metadata where required) alongside the raw object bytes. The ordinary database dump workflow does not, by itself, prove coverage of Supabase-managed Storage metadata. Until an end-to-end isolated fixture proves enumeration, pagination, download, manifest/checksum generation, encryption, and restore, Storage backup remains unimplemented.
