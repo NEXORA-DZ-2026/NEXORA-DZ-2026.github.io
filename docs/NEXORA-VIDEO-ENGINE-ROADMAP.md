@@ -14,8 +14,9 @@ Candidate for controlled evaluation: **CogVideoX-2B** from zai-org.
 
 Reasons to evaluate:
 - The official model repository states CogVideoX-2B is under Apache 2.0; this is materially simpler for commercial evaluation than the separate CogVideoX license used by some larger variants.
-- Official project material lists 720×480 output, 49 frames (about 6 seconds at 8 fps), and an optimized Diffusers FP16 inference memory estimate around 12.5 GB; INT8 can reduce the estimate further, with speed trade-offs.
-- The official project describes English prompt support. NEXORA would need prompt translation/normalization before inference for Arabic and Algerian Arabic.
+- The current official model card lists 720×480 output, 49 frames (about 6 seconds at 8 fps), English prompts, and Apache 2.0 licensing. Current Diffusers guidance gives a more conservative FP16 inference estimate around 12.5 GB; INT8 can reduce the estimate (around 7.8 GB in the published guide) with speed trade-offs.
+- The model is text-to-video for this 2B checkpoint. Arabic and Algerian Arabic prompts need a separately implemented and evaluated translation/normalization stage; this worker prototype currently rejects Arabic prompts rather than silently mistranslating them.
+- Six-second output is only a technical proof. The current worker explicitly rejects longer requested durations until multi-shot assembly exists.
 
 Constraints:
 - This is a candidate base model, not a NEXORA-owned foundation model.
@@ -48,6 +49,7 @@ Official references:
    - Runs the selected open-weight model, writes intermediate frames to temporary storage, encodes MP4 with FFmpeg, and uploads output to private Storage.
    - Reports progress and structured errors to the control plane.
    - Worker must be idempotent, bounded by per-user quotas, and able to clean up temporary files.
+   - The checked-in prototype uses a service-role key only on the GPU host, claims jobs through a service-role-only atomic RPC, renews a worker lease, and writes outputs only into the owner's private Storage folder.
 
 4. **Post-processing pipeline**
    - Validate video container, codec, dimensions, duration, frame rate, audio track, and file size.
@@ -71,16 +73,20 @@ Official references:
 - [ ] Manual browser/device testing and custom media upload/preview.
 
 ### A1 — Render-job control plane
-- [ ] Add versioned database migration for render jobs, status history, and idempotency.
+- [x] Add versioned database migration for render jobs, event history, idempotency, and status transitions.
+- [x] Add private Storage bucket and owner-folder policies for source/output assets.
+- [x] Add service-role-only atomic worker claim RPC with expiring leases and stale-worker recovery.
+- [x] Add read-only owner-scoped RLS for job status and event history; ordinary users cannot insert or mutate worker state.
 - [ ] Add authenticated Edge Function to create/cancel/read only the caller's jobs.
-- [ ] Add quotas, request-size limits, ownership checks, and RLS/security review.
-- [ ] Add worker authentication that is separate from user authentication.
-- [ ] Test authorization failures, duplicate submissions, retries, cancellation, and stale jobs.
+- [ ] Add per-user render quotas and request-size limits before accepting user render requests.
+- [ ] Test authorization failures, duplicate submissions, retries, cancellation, and stale leases with real authenticated sessions.
 
 ### A2 — First real self-hosted video proof
+- [x] Add a non-deployed Python/CUDA worker prototype, Dockerfile, dependency list, and explicit operational limitations.
+- [x] Add CI static checks for Python syntax and the worker's render/branding/security contract.
 - [ ] Obtain a suitable GPU environment without enabling paid usage unless explicitly approved.
 - [ ] Run CogVideoX-2B locally/self-hosted and record exact hardware, versions, latency, memory, and quality.
-- [ ] Generate at least one short T2V clip and one I2V clip from authorized test assets.
+- [ ] Generate at least one short T2V clip and one I2V clip from authorized test assets (the current 2B worker supports T2V only; I2V requires a separate checkpoint and adapter).
 - [ ] Verify playable MP4 output with FFmpeg/ffprobe and inspect visual quality.
 - [ ] If no suitable free GPU is available, keep the worker un-deployed and do not claim generation works.
 
@@ -96,4 +102,17 @@ No paid inference API, GPU rental, subscription, or cloud deployment may be acti
 
 ## Current truthful status
 
-The existing `nexora-video-sync` Supabase Edge Function imports public YouTube feed metadata; it is not a video generator. The existing `nexora-ai-chat` and `nexora-ai-image` functions call OpenAI APIs; they are not video generators and must not be used for video rendering. Actual MP4 generation remains unimplemented.
+The existing `nexora-video-sync` Supabase Edge Function imports public YouTube feed metadata; it is not a video generator. The existing `nexora-ai-chat` and `nexora-ai-image` functions call OpenAI APIs; they are not video generators and are not used by this worker. The render-job tables, event log, private bucket, owner-scoped RLS, lease columns, and service-role-only claim RPC are now applied in Supabase and checked into this feature branch. The Python/CUDA worker is a prototype only: it is not deployed, no GPU is connected, and no MP4 has been generated or verified.
+
+
+## Current implementation artifacts
+
+- `supabase/migrations/20270101192119_nexora_ai_video_render_job_control_plane_v1.sql`
+- `supabase/migrations/20270101192144_nexora_ai_video_worker_lease_and_claim_v1.sql`
+- `workers/nexora-video/worker.py`
+- `workers/nexora-video/Dockerfile`
+- `workers/nexora-video/requirements.txt`
+- `workers/nexora-video/tests/test_worker_contract.py`
+- `.github/workflows/nexora-video-worker-check.yml`
+
+The two migrations are applied to the connected Supabase project. The first migration depends on the existing `nexora_ai_video_projects` foundation table, which predates this feature branch and is not yet reconstructed as a checked-in baseline migration. The worker's static checks do not prove GPU inference or a successful MP4 render.
