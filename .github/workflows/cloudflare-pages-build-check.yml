@@ -1,0 +1,39 @@
+name: NEXORA Cloudflare Pages build check
+
+on:
+  push:
+    branches:
+      - hosting/cloudflare-pages-staging
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-pages-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-static-output:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Assemble isolated static site
+        run: bash scripts/build-cloudflare-pages.sh
+
+      - name: Verify no backend or repository source is published
+        run: |
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -f dist/manifest.json
+          test ! -e dist/supabase
+          test ! -e dist/android
+          test ! -e dist/docs
+          test ! -e dist/.github
+          echo "PASS: isolated web-only output"
