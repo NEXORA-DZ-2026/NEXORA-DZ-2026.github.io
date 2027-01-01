@@ -289,7 +289,7 @@ export function createNexoraServer({
           sendJson(response, 503, requestId, { error: "owned_ad_selection_unavailable", requestId });
           return;
         }
-        const placement = url.searchParams.get("placement");
+        const placement = new URL(request.url ?? "/", "http://localhost").searchParams.get("placement");
         if (!["feed", "stories", "video_feed", "stores"].includes(placement)) {
           sendJson(response, 400, requestId, { error: "invalid_owned_ad_placement", requestId });
           return;
