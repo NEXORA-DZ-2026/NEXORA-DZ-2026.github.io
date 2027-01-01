@@ -134,3 +134,14 @@ The first PR run (run 78) provided real evidence:
 The next PR run (run 79) confirmed CLI setup succeeded and reported CLI version `3.8.0`, but the flag-check script itself failed because GNU grep interpreted a flag beginning with `--` as an option. The check was corrected to use `grep -Fq -- "$flag"`. A subsequent run for the latest correction has not yet been observed.
 
 No DB URL or age recipient was supplied to these checks. They did not connect to the live NEXORA project and did not export any data. The real export workflow remains unrun.
+
+
+### Successful compatibility validation (run 82)
+
+On the latest PR run, the backup CLI compatibility job completed successfully:
+- Supabase CLI setup succeeded with exact version `3.8.0`.
+- `supabase db dump --help` ran successfully.
+- Required flags `--remote`, `--role-only`, `--schema`, `--data-only`, `--use-copy`, and `--exclude` were detected.
+- The flag matcher was corrected to `grep -Fq --` so leading double-dash patterns are handled correctly.
+
+The Core Server job also passed on this run. The isolated PostgreSQL integration job was still running when this note was written. This validates CLI installation and option presence only, not a live remote export, archive integrity, encryption/decryption, or restore.
