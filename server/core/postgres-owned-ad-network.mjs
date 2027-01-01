@@ -32,6 +32,8 @@ export function createPostgresOwnedAdNetwork(pool,{now=()=>new Date()}={}){
    if(!c||c.status!=="approved_for_internal_distribution"||c.payment_status!=="paid")return Object.freeze({recorded:false,reason:"campaign_not_deliverable"});
    if(t<new Date(c.starts_at)||t>=new Date(c.ends_at))return Object.freeze({recorded:false,reason:"campaign_outside_paid_window"});
    if(!c.placements.includes(placement))return Object.freeze({recorded:false,reason:"placement_not_authorized"});
+   const duplicate=await db.query("SELECT 1 FROM nexora_core.owned_ad_impressions WHERE campaign_id=$1 AND viewer_id=$2 AND impression_day=$3::date LIMIT 1",[campaignId,viewerId,day]);
+   if(duplicate.rows?.[0])return Object.freeze({recorded:false,reason:"duplicate_daily_viewer_impression"});
    const counts=await db.query("SELECT count(*)::integer AS total,count(*) FILTER(WHERE viewer_id=$2)::integer AS viewer_total FROM nexora_core.owned_ad_impressions WHERE campaign_id=$1 AND impression_day=$3::date",[campaignId,viewerId,day]);
    if(counts.rows[0].total>=c.daily_impression_target)return Object.freeze({recorded:false,reason:"daily_campaign_target_reached"});
    if(counts.rows[0].viewer_total>=c.daily_frequency_cap)return Object.freeze({recorded:false,reason:"viewer_frequency_cap_reached"});
