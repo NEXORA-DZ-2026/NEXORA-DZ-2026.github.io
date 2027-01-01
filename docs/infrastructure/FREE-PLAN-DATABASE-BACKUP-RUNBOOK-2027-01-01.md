@@ -312,3 +312,16 @@ Core Server Checks run 111 on commit `5c82904e632acdaf88289614d5e719e14894bcc4` 
 - Cloudflare Pages build check run 121 remained pending at the time of final poll.
 
 The workflow is syntax-validated but has not been manually dispatched. No repository secrets were configured, no real project credentials were used, and no live Storage export or restore was performed.
+
+
+### Two-pass Storage consistency verification
+
+The Storage exporter now performs a second read-only verification pass before writing its manifest:
+- Re-lists bucket configuration and compares bucket names, public/private visibility, file-size limits, and allowed MIME types.
+- Re-enumerates the complete object path set and compares object count, IDs, update timestamps, and metadata.
+- Re-downloads each object and compares its SHA-256 with the first-pass export.
+- Refuses to write the final manifest if a bucket, object inventory, object metadata, or object bytes changed during the export.
+
+This doubles object-download traffic in the verification pass and is bounded by the configured total export limit for the first pass; the second pass is bounded by object count and object size through the same object inventory but may add up to another export's worth of traffic. A failed verification leaves no completion manifest, and the workflow's temporary staging directory is removed on exit.
+
+This is a consistency check, not a transactional point-in-time snapshot: a change could still occur immediately after its verification read. A strict point-in-time guarantee requires a storage write freeze or provider-supported snapshot semantics. The workflow remains manual-only and is not approved for live execution.
