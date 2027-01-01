@@ -161,3 +161,13 @@ A fresh review of the official `supabase/setup-cli` documentation and the actual
 Official reference: https://github.com/supabase/setup-cli/blob/main/README.md
 
 No backup export was run. No Supabase database connection secret or age recipient was configured or used. Do not treat any historical note above that says CLI 3.8.0 passed as current validation of the new `^3` workflow; the only verified successful PostgreSQL/core tests remain those recorded for run 78, while the CLI setup in that run failed.
+
+
+### Confirmed CLI compatibility and core integration (run 87)
+
+GitHub Actions run 87 for commit `33f568a98a351e5627fda25902401c192b937d15` completed these jobs successfully:
+- `backup-cli-compatibility`: installed Supabase CLI through `supabase/setup-cli@v3` with `version: ^3`; ran `supabase db dump --help`; verified `--remote`, `--role-only`, `--schema`, `--data-only`, `--use-copy`, and `--exclude`.
+- `core-server`: syntax checks and isolated server tests passed.
+- `postgres-integration`: real ephemeral PostgreSQL 16 persistence, restart, concurrent refresh, and replay behavior test passed.
+
+This confirms the CLI setup selector and presence of the required flags, not a successful connection to the live Supabase project. The encrypted export workflow was not run; no live database URL or age key was used. No restore was performed.
