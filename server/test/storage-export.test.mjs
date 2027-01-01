@@ -4,7 +4,8 @@ import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { exportStorageSnapshot } from "../core/storage-export.mjs";
+import { createServer } from "node:http";
+import { createSupabaseStorageRestClient, exportStorageSnapshot } from "../core/storage-export.mjs";
 
 function sha(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -119,4 +120,99 @@ test("requires a valid adapter and bounded pagination", async () => {
     () => exportStorageSnapshot({ client: fakeClient(), destination: "/tmp/unused", pageSize: 5000 }),
     /pageSize/,
   );
+});
+
+
+test("REST adapter authenticates requests, paginates by offset and downloads private object bytes", async () => {
+  const observed = [];
+  const server = createServer(async (req, res) => {
+    observed.push({ method: req.method, url: req.url, apikey: req.headers.apikey,
+      authorization: req.headers.authorization });
+    if (req.url === "/storage/v1/bucket") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify([{ name: "private", public: false }]));
+      return;
+    }
+    if (req.url === "/storage/v1/object/list/private") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const args = JSON.parse(body);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(args.offset === 0
+        ? [{ name: "dir", id: null }]
+        : []));
+      return;
+    }
+    if (req.url === "/storage/v1/object/list/private") {
+      res.writeHead(200).end("[]");
+      return;
+    }
+    if (req.url === "/storage/v1/object/private/dir/file%20one.bin") {
+      res.writeHead(200, { "content-type": "application/octet-stream" });
+      res.end(Buffer.from([9, 8, 7]));
+      return;
+    }
+    if (req.url === "/storage/v1/object/list/private/dir") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const args = JSON.parse(body);
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify(args.offset === 0
+        ? [{ name: "file one.bin", id: "obj-1", metadata: { size: 3 } }]
+        : []));
+      return;
+    }
+    res.writeHead(404).end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  const destination = await mkdtemp(path.join(os.tmpdir(), "nexora-storage-rest-"));
+  try {
+    const client = createSupabaseStorageRestClient({
+      projectUrl: `http://127.0.0.1:${address.port}`,
+      serviceKey: "synthetic-test-key",
+    });
+    const result = await exportStorageSnapshot({ client, destination, pageSize: 1 });
+    assert.equal(result.objectCount, 1);
+    const manifest = JSON.parse(await readFile(result.manifestPath, "utf8"));
+    assert.equal(manifest.objects[0].path, "dir/file one.bin");
+    assert.equal(manifest.objects[0].sha256, sha(Buffer.from([9, 8, 7])));
+    assert.ok(observed.length >= 4);
+    assert.ok(observed.every((entry) =>
+      entry.apikey === "synthetic-test-key" &&
+      entry.authorization === "Bearer synthetic-test-key"));
+    assert.ok(observed.every((entry) => !entry.url.includes("synthetic-test-key")));
+  } finally {
+    await rm(destination, { recursive: true, force: true });
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("REST adapter rejects non-HTTPS remote endpoints", () => {
+  assert.throws(() => createSupabaseStorageRestClient({
+    projectUrl: "http://example.com",
+    serviceKey: "synthetic",
+  }), /HTTPS/);
+});
+
+test("REST adapter does not expose response bodies or credentials in errors", async () => {
+  const server = createServer((_req, res) => {
+    res.writeHead(403).end("secret response body");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  try {
+    const client = createSupabaseStorageRestClient({
+      projectUrl: `http://127.0.0.1:${address.port}`,
+      serviceKey: "synthetic-secret",
+    });
+    await assert.rejects(() => client.listBuckets(), (error) => {
+      assert.equal(error.message, "Storage request failed with HTTP 403");
+      assert.equal(error.message.includes("synthetic-secret"), false);
+      assert.equal(error.message.includes("secret response body"), false);
+      return true;
+    });
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });
