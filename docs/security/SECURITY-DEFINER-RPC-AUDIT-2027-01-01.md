@@ -356,3 +356,39 @@ Inspected complete live definitions for six high-impact functions (not the full 
 - `nexora_marketplace_update_store`: requires authentication and updates only an active merchant row whose `user_id=auth.uid()`; input type and required fields are checked. No cross-account store update path was demonstrated.
 
 **Scope limitation:** this is static inspection of six definitions, not a complete audit of the 128 authenticated-executable SECURITY DEFINER functions, not proof of runtime behavior, and not a replacement for role-matrix tests. The functions all use an empty search_path in the inspected catalog. No function was invoked and no production object or data was changed.
+
+
+## 15. Additional authenticated RPC review: conversations, pages, stores, and ad metrics — read-only (2027-01-01)
+
+This follow-up inspected the complete live definitions and effective authenticated EXECUTE privileges for the selected functions below. It did not invoke any RPC or read application rows.
+
+### Conversations and messaging
+
+- `create_nexora_conversation(text,boolean,uuid[])` requires an authenticated caller, checks the accepted-friend relationship for every participant in a group, and enforces the recipient's `message_privacy='friends'` rule for one-to-one conversations. It inserts the creator and only the distinct supplied participant IDs. This is a positive authorization control.
+- The function does not impose an explicit maximum array length or maximum group size, and it does not enforce a canonical unique conversation between the same participants. Large participant arrays may cause avoidable work/large groups; repeated calls may create duplicate conversations. This is a resource/product-control gap, not evidence of cross-account access. Define product group limits and idempotency semantics before changing it.
+- `nexora_unsend_message(uuid)` requires authentication, selects only a message whose `sender_id=auth.uid()`, verifies conversation membership, then deletes that message's attachments and message row. The function's scope is consistent with sender-only unsend. Runtime tests must still verify both participants' views and storage-object cleanup; deleting attachment metadata does not by itself prove the underlying Storage objects are removed.
+
+### Page access and page administration
+
+- `nexora_grant_page_admin` and `nexora_revoke_page_admin` both require the caller to own the target page. Granting also rejects null/self target IDs. No page-owner authorization bypass was demonstrated in these definitions.
+- `nexora_page_permission` requires a signed-in caller and checks either page ownership or the exact requested capability flag on that caller's page-admin row.
+- `nexora_page_is_visible` returns true for a public page, its owner, or a page administrator holding any one of publish/edit/reply/delete capabilities. This means a limited page admin can pass the page-visibility helper even without a separate view permission. Whether all page administrators should be able to view a non-public page is a product authorization decision; if private pages can have restricted admins, the helper needs an explicit view capability and corresponding tests.
+- These are definition-level findings only. No private page was opened using a non-owner test account.
+
+### Stores and merchant privacy
+
+- `nexora_marketplace_public_stores` explicitly returns `NULL::text` for `whatsapp_phone`; it does not expose the merchant phone through this public projection. It returns public store profile/contact-link metadata and active stores only.
+- `nexora_marketplace_admin_stores` requires the delivery owner or active staff with `can_manage_merchants`. The phone field is returned only when the caller passes the delivery-owner check; authorized merchant staff receive NULL for that field.
+- `nexora_marketplace_update_store` and `nexora_marketplace_update_store_branding` update only the active merchant record where `user_id=auth.uid()`. The branding function validates nonnegative minimum order amount and basic URL schemes/length for selected fields. URL scheme validation is not equivalent to a full safe-URL policy, and the supplied WhatsApp phone is stored privately in the merchant row; public projection currently masks it.
+- No phone values or merchant rows were selected. No cross-account store update test was performed.
+
+### Promotion/ad analytics integrity
+
+- `nexora_ad_track_event(uuid,text)` requires authentication and a valid event type, accepts only active paid/free campaigns before their end time, and uses per-user deduplication windows (30 minutes for impression/visit, 5 minutes for click) before incrementing campaign counters.
+- The RPC does not establish that the caller was actually served the creative, saw it, clicked it, or visited the destination. A signed-in account can submit eligible event labels directly within the deduplication windows. Therefore, these counters are useful first-party activity telemetry but are not independently verified ad-delivery, click, or conversion evidence; a motivated account could inflate metrics over time. Treat this as a metric-integrity risk, not proof of observed fraud.
+- Stronger measurement requires server-issued impression/session tokens or trusted event ingestion tied to actual creative delivery, plus anomaly detection and campaign-owner reporting that labels unverified events accurately. Do not claim independently verified reach or conversions from these counters alone.
+
+### Verification boundary
+
+- All checks were read-only catalog/function-definition inspection. No RPC was invoked, no user/store/page/ad rows were selected, and no live schema, grants, RLS, function, campaign, or user data changed.
+- The review is still a sample of the authenticated-executable SECURITY DEFINER set. Runtime tests with separate owner/admin/member/merchant accounts and browser call-site mapping remain outstanding.
