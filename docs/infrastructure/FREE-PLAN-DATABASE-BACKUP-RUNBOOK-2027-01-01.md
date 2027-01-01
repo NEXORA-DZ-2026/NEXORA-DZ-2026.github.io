@@ -97,3 +97,9 @@ Security review:
 - The database URL is a highly privileged secret. Do not add it until branch protections and workflow review are satisfactory.
 - The workflow now installs the Supabase CLI v3 maintenance channel using `supabase/setup-cli@v3` with `version: v3.stable`, avoiding an unreviewed major-version jump to v4. This tracks the latest v3 stable patch rather than a fixed patch number; record the exact resolved version from a successful dry validation before enabling production exports.
 - Do not run the workflow until the workflow has been independently reviewed and the age decrypt/restore procedure is ready.
+
+
+### Official command alignment
+
+The workflow commands now follow Supabase's current Backup and Restore guide: role-only dump, schema dump, and data-only COPY dump excluding `storage.buckets_vectors` and `storage.vector_indexes`. The schema/data dumps no longer hard-limit output to `public,private`, so other user-created schemas are not silently omitted. This still excludes Supabase-managed schemas and extension-created schemas by design.
+Reference: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
