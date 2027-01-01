@@ -248,3 +248,49 @@ Storage, processed user media, or been deployed.
 
 This is a branch-only workflow change. It does not alter the current production
 Pages workflow until the PR is merged.
+
+
+## Photorealistic artist-style music-video production
+
+A music video generated from a creator's authorized song and personal reference photos must be directed as a complete live-action-style music-video production. It must not default to a static portrait, a talking-head animation, a single virtual stage, or one repeated background. The creative target is the visual language and production variety of a professionally directed artist music video, while remaining original and not copying a specific existing video.
+
+### Creative direction and scene coverage
+
+- **Treatment before generation:** analyze the song structure, lyrics, mood, tempo, genre, and emotional progression; propose a coherent visual concept, narrative, locations, wardrobe, color palette, shot list, and scene-to-lyric mapping. Let the creator approve or edit the treatment.
+- **Multiple real-world-style locations:** plan varied interior and exterior locations appropriate to the song (for example streets, rooftops, nature, rooms, roads, architectural spaces, performance spaces, and story locations). A stage or studio may be one scene, never the automatic setting for the entire clip.
+- **Artist performance plus narrative:** combine performance shots of the creator singing with acted story scenes, establishing shots, close-ups, moving camera shots, environmental details, transitions, and visual metaphors. The balance is selected by the treatment and song, not fixed to continuous lip-sync.
+- **Cinematic shot grammar:** use deliberate wide, medium, close-up, tracking, dolly, handheld-style, crane/drone-style and insert shots where appropriate; maintain spatial continuity, motivated camera movement, coherent eyelines, natural lighting, believable shadows/reflections, and intentional editing rhythm.
+- **Identity continuity:** use creator-provided photos and consented voice assets to preserve the creator's recognizable identity across scenes, outfits, lighting, camera angles, and generated shots. Do not silently alter facial identity or body appearance between shots.
+- **Performance realism:** generate natural singing gestures, breathing, facial micro-expressions, eye focus, body movement, and accurate lip-sync where the creator is visibly singing. Avoid lip-sync in shots where the artist is not meant to sing.
+- **Photorealism gate:** prioritize physically plausible motion, anatomy, skin texture, hair, fabric, lighting, contact, reflections, depth, and camera behavior. Detect common synthesis defects (identity drift, face/hand deformation, flicker, warped backgrounds, inconsistent objects, temporal jitter, unnatural mouth/teeth, and broken physics). Flag, regenerate, or route failed shots for creator review; never mark a clip complete just because rendering finished.
+- **Editing and finishing:** assemble a coherent multi-scene edit with intentional pacing, color grading, sound synchronization, transitions, titles/credits if requested, and platform-specific framing. Preserve the original song and master assets; every scene and edit remains replaceable.
+- **Originality and rights:** use only creator-authorized likeness/voice and rights-cleared locations, footage, samples, and assets. Aim for the quality conventions of professional music videos, not imitation of a named artist's identity, signature video, or protected footage.
+
+### Creator controls and outputs
+
+- Creator can choose narrative-led, performance-led, or balanced direction; locations and wardrobe themes; visual mood; scene count; realism target; and whether their likeness appears in every scene or selected scenes.
+- Provide storyboard/contact-sheet review before expensive full-resolution rendering, then per-scene regeneration and timeline editing.
+- Export a full-length master plus independent platform versions (YouTube landscape, TikTok/Shorts/Reels vertical, and other selected placements), trailers/teasers, clean version, and instrumental/alternate versions when requested.
+- Keep an immutable original song, original video master, scene source assets, edit-decision list, project versions, and checksums.
+
+### Acceptance tests before closing artist music-video production
+
+- Produce at least one complete original music video using a consenting creator's supplied reference photos and an authorized original song; test multiple locations and both narrative and performance scenes, not a single-stage montage.
+- Review the complete clip shot by shot for photorealism, identity consistency, natural motion, scene continuity, lighting, anatomy, object permanence, and visual defects; document failures and regeneration results.
+- Validate lip-sync against the actual vocal track in singing shots and verify deliberate absence of lip-sync in non-performance shots.
+- Confirm the final edit follows song sections and lyrical/emotional beats, with coherent pacing and professional finishing.
+- Export and validate the full master and independent vertical/landscape versions; check dimensions, codec, duration, audio sync, playback, and safe areas.
+- Test creator edits, scene replacement, re-render, version rollback, and preservation of the original song/photo/video assets.
+- Perform practical review on Android and supported desktop/mobile browsers. Do not claim YouTube/TikTok/Facebook/Instagram upload success unless upload validation was actually performed.
+
+### Delivery checklist
+
+- [ ] Implement song-aware treatment, narrative planning, shot lists, and storyboard approval.
+- [ ] Implement multi-location scene generation and continuity management.
+- [ ] Implement consented creator likeness conditioning and identity consistency.
+- [ ] Implement realistic performance generation and measurable lip-sync validation.
+- [ ] Implement photorealism defect evaluation, shot rejection, and regeneration workflow.
+- [ ] Implement editable multi-scene timeline, color finishing, and platform-specific exports.
+- [ ] Produce and review a real complete creator music video and pass all acceptance tests above.
+
+This feature is **specified, not implemented or validated**. No production music-video generator is currently registered or deployed. It remains open until a complete real creator music video passes the acceptance tests.
