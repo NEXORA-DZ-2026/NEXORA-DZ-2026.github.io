@@ -143,6 +143,7 @@ async function listProjects(){
  $("projectsList").innerHTML=rows.length?'<div class="panel"><strong>مشاريعك المحفوظة</strong>'+rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:9px 0"><span>'+esc(x.title)+'<br><small>'+esc(x.project_state)+' • '+esc(x.render_state)+'</small></span><button class="btn danger" data-project-delete="'+x.id+'">حذف</button></div>').join("")+'</div>':'لا توجد مشاريع محفوظة بعد.';
 }
 $("projectsList").addEventListener("click",async e=>{
+ const open=e.target.closest("[data-project-open]");if(open&&user){const r=await db.from("nexora_ai_video_projects").select("*").eq("id",open.dataset.projectOpen).eq("owner_id",user.id).single();if(r.error){$("projectsList").textContent="تعذر فتح المشروع: "+r.error.message;return}const p=r.data;$("projectTitle").value=p.title;$("videoBrief").value=p.brief;$("videoPlatform").value=p.target_platform;$("videoRatio").value=p.aspect_ratio;lastScript=p.script||"";$("scriptOutput").textContent=lastScript||"لا يوجد سيناريو محفوظ";status("scriptStatus","تم فتح المشروع المحفوظ. حالة الفيديو: "+p.render_state,"good");tab("studio");return}
  const b=e.target.closest("[data-project-delete]");if(!b||!user)return;
  if(!confirm("حذف هذا المشروع نهائياً؟"))return;
  const r=await db.from("nexora_ai_video_projects").delete().eq("id",b.dataset.projectDelete).eq("owner_id",user.id);
