@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA | معاينة الإعلان للجمهور</title>
+<style>
+:root{color-scheme:light;--blue:#1877f2;--violet:#7556d8;--ink:#171923;--muted:#707585;--line:#e7e8ef;--bg:#f4f5f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#171923;color:#fff;padding:18px max(16px,calc((100% - 1080px)/2));display:flex;align-items:center;gap:12px}
+.logo{width:42px;height:42px;border-radius:13px;background:var(--blue);display:grid;place-items:center;font-weight:900;font-size:23px}
+header small{display:block;color:#c7c9d2}.wrap{max-width:1080px;margin:22px auto;padding:0 16px}
+.notice{background:#fff5d8;border:1px solid #f0d78b;border-radius:12px;padding:10px 14px;margin-bottom:16px;color:#6b5210}
+h1{font-size:24px;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 18px}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:16px;box-shadow:0 5px 22px #17203a08}
+.controls{display:flex;flex-wrap:wrap;gap:8px}.controls button,.cta{border:1px solid var(--line);background:white;border-radius:10px;padding:9px 14px;font:inherit;cursor:pointer}
+.controls button[aria-pressed=true]{background:#eaf2ff;border-color:#8bb8ff;color:#0758bc;font-weight:700}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:16px;align-items:start}
+.preview{max-width:440px;margin:auto;border:1px solid var(--line);border-radius:22px;background:white;overflow:hidden;box-shadow:0 10px 32px #17203a12}
+.appbar{padding:10px 14px;background:#fafbfe;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.identity{display:flex;align-items:center;gap:10px;padding:13px 14px}.avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#7556d8,#1877f2);color:white;display:grid;place-items:center;font-weight:800}
+.identity small{display:block;color:var(--muted);font-size:12px}.sponsored{font-size:12px;color:#777}
+.creative{height:255px;position:relative;display:grid;place-items:center;text-align:center;padding:24px;color:white;background:radial-gradient(circle at 75% 20%,#a78bfa,transparent 28%),linear-gradient(135deg,#172554,#6d28d9 55%,#1877f2)}
+.creative .product{font-size:25px;font-weight:850;text-shadow:0 2px 12px #0005}.creative .desc{max-width:260px;margin-top:8px}
+.watermark{position:absolute;bottom:11px;left:12px;border:1px solid #ffffff80;background:#1015229c;color:white;border-radius:6px;padding:2px 7px;font-size:10px;letter-spacing:1px}
+.copy{padding:12px 14px}.copy strong{display:block;margin-bottom:4px}.copy p{margin:0;color:#5e6472;font-size:14px}
+.destination{background:#f6f7fb;border-top:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cta{background:var(--blue);color:white;border:0;font-weight:700;white-space:nowrap}
+.engage{padding:10px 14px;color:#777;font-size:12px;border-top:1px solid var(--line)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kpi{background:#f7f8fc;border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{display:block;font-size:20px}.kpi small{color:var(--muted)}
+.steps{display:grid;gap:9px}.step{display:flex;gap:10px;align-items:flex-start}.num{width:25px;height:25px;border-radius:50%;background:#eaf2ff;color:#0758bc;display:grid;place-items:center;font-weight:800;flex:none}
+footer{color:#858a98;text-align:center;padding:22px;font-size:12px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.preview{max-width:100%}.creative{height:225px}h1{font-size:21px}}
+</style></head>
+<body>
+<header><div class="logo">N</div><div><b>NEXORA</b><small>معاينة الإعلان كما يظهر للجمهور</small></div></header>
+<main class="wrap">
+<div class="notice"><b>معاينة تجريبية فقط:</b> التصميم والاسم والأرقام المعروضة أمثلة توضيحية، وليست إعلاناً منشوراً أو نتائج فعلية من أي منصة.</div>
+<h1>كيف سيظهر إعلانك للناس؟</h1><p class="sub">اختر نوع الترويج والمنصة لمشاهدة شكل تقريبي قبل موافقة صاحب المحتوى.</p>
+<section class="panel"><b>نوع المادة المروّجة</b><div class="controls" style="margin-top:9px" id="types">
+<button data-type="account" aria-pressed="true">حساب</button><button data-type="page" aria-pressed="false">صفحة</button><button data-type="post" aria-pressed="false">منشور / فيديو</button>
+</div><b style="display:block;margin-top:15px">مكان الظهور</b><div class="controls" style="margin-top:9px" id="platforms">
+<button data-platform="facebook" aria-pressed="true">Facebook</button><button data-platform="instagram" aria-pressed="false">Instagram</button><button data-platform="tiktok" aria-pressed="false">TikTok</button><button data-platform="youtube" aria-pressed="false">YouTube</button>
+</div></section>
+<div class="grid">
+<section class="panel"><b id="previewTitle">معاينة موجز Facebook</b><div class="preview" style="margin-top:12px">
+<div class="appbar"><span id="appName">Facebook</span><span>⋯</span></div>
+<div class="identity"><div class="avatar">N</div><div style="flex:1"><b id="accountName">اسم الحساب التجاري</b><small id="sponsorLine">محتوى ممول · Sponsored</small></div><span class="sponsored">متابعة</span></div>
+<div class="creative"><div><div class="product" id="creativeTitle">اكتشف عالمنا الجديد</div><div class="desc" id="creativeDesc">منتجات وخدمات مختارة وعروض مميزة. اضغط لمعرفة المزيد.</div></div><span class="watermark">NEXORA</span></div>
+<div class="copy"><strong id="bodyTitle">تابع الحساب ليصلك كل جديد</strong><p id="bodyCopy">شاهد أحدث المنتجات والخدمات والعروض من خلال صفحتنا الرسمية.</p></div>
+<div class="destination"><div><b id="destinationName">الحساب الرسمي</b><div style="font-size:12px;color:#777" id="destinationHint">زيارة الملف الشخصي</div></div><button class="cta" id="action">زيارة الحساب</button></div>
+<div class="engage">♡ إعجاب　 ◯ تعليق　 ↗ مشاركة <span style="float:left">إعلان توضيحي</span></div>
+</div></section>
+<aside class="panel"><b>ماذا سيحدث بعد النشر؟</b><div class="steps" style="margin:14px 0 18px">
+<div class="step"><span class="num">1</span><span>يراجع صاحب الحساب شكل الإعلان ويوافق على النسخة النهائية.</span></div>
+<div class="step"><span class="num">2</span><span>تُرسل الحملة إلى المنصة عبر حساب إعلاني مفوّض، إذا كان الربط الرسمي متاحاً.</span></div>
+<div class="step"><span class="num">3</span><span>تؤكد المنصة النشر وتوفر رابط الإعلان الفعلي إن كان متاحاً.</span></div>
+<div class="step"><span class="num">4</span><span>تُعرض الإحصائيات التي تسمح المنصة بمشاركتها، مع حالة الحملة وموعد انتهائها.</span></div>
+</div><b>شكل لوحة متابعة الحملة</b><div class="kpis" style="margin-top:10px">
+<div class="kpi"><b>—</b><small>الوصول الفعلي</small></div><div class="kpi"><b>—</b><small>المشاهدات الفعلية</small></div><div class="kpi"><b>—</b><small>النقرات الفعلية</small></div><div class="kpi"><b>—</b><small>زيارات الحساب</small></div>
+</div><p style="font-size:12px;color:#777;margin:10px 0 0">تظهر الأرقام بعد اتصال الحملة بالمنصة واستلام بياناتها؛ لا نعرض أرقاماً افتراضية على أنها حقيقية.</p></aside>
+</div>
+</main><footer>NEXORA · نموذج واجهة للمعاينة فقط · لا يوجد نشر أو اتصال إعلاني من هذه الصفحة</footer>
+<script>
+const state={type:"account",platform:"facebook"};
+const copy={
+account:{title:"اكتشف حسابنا",body:"تابع الحساب لتشاهد آخر الفيديوهات والمنشورات والعروض.",action:"زيارة الحساب",hint:"الانتقال إلى الملف الشخصي"},
+page:{title:"اكتشف صفحتنا",body:"تعرف على نشاطنا وخدماتنا وتابع أخبار الصفحة وعروضها.",action:"زيارة الصفحة",hint:"الانتقال إلى الصفحة"},
+post:{title:"شاهد المنشور",body:"شاهد المحتوى كاملاً وتفاعل معه وشاركه مع أصدقائك.",action:"مشاهدة الآن",hint:"فتح المنشور أو الفيديو"}
+};
+const platformNames={facebook:"Facebook",instagram:"Instagram",tiktok:"TikTok",youtube:"YouTube"};
+function render(){
+document.querySelectorAll("[data-type]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.type===state.type)));
+document.querySelectorAll("[data-platform]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.platform===state.platform)));
+const c=copy[state.type],p=platformNames[state.platform];
+document.getElementById("appName").textContent=p;
+document.getElementById("previewTitle").textContent="معاينة "+p;
+document.getElementById("accountName").textContent=state.type==="account"?"اسم الحساب التجاري":state.type==="page"?"اسم الصفحة التجارية":"اسم صاحب المنشور";
+document.getElementById("creativeTitle").textContent=c.title;
+document.getElementById("bodyTitle").textContent=c.title;
+document.getElementById("bodyCopy").textContent=c.body;
+document.getElementById("destinationName").textContent=state.type==="account"?"الحساب الرسمي":state.type==="page"?"الصفحة الرسمية":"المنشور الأصلي";
+document.getElementById("destinationHint").textContent=c.hint;
+document.getElementById("action").textContent=c.action;
+document.getElementById("sponsorLine").textContent="محتوى ممول · Sponsored";
+document.getElementById("creativeDesc").textContent=state.platform==="tiktok"?"فيديو عمودي مُعدّ لعرض الهاتف. "+c.body:state.platform==="youtube"?"معاينة إعلان فيديو على YouTube. "+c.body:c.body;
+}
+document.querySelectorAll("[data-type]").forEach(b=>b.addEventListener("click",()=>{state.type=b.dataset.type;render()}));
+document.querySelectorAll("[data-platform]").forEach(b=>b.addEventListener("click",()=>{state.platform=b.dataset.platform;render()}));
+render();
+</script></body></html>
