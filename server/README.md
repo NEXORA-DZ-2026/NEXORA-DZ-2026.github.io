@@ -110,3 +110,8 @@ GitHub Actions provisions a disposable PostgreSQL service for this test; it does
 use production credentials or Supabase. Fake-pool tests validate SQL contracts but
 are not evidence of real PostgreSQL concurrency behavior. Passing the real
 integration test is required before considering durable sessions for production.
+
+
+## Storage archive restore rehearsal
+
+The Storage export verifier also has a CI-only synthetic archive restore test. It creates a fixture export, packages it, extracts it into a separate empty temporary directory, and verifies restored object bytes plus the metadata/manifest relationship and SHA-256 values. This validates the archive/file round trip without connecting to Supabase. It is not a live Storage API restore and does not restore Supabase-managed ownership, original timestamps, policies, Auth, or Edge Functions.
