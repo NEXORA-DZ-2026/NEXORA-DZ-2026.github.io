@@ -92,3 +92,8 @@ production database connection, or alerting is configured. A trusted scheduler
 must invoke the worker repeatedly, monitor failures, and verify that expired ads
 are excluded from serving immediately based on `ends_at` even if status cleanup
 is delayed. Do not charge for impressions outside the paid time window.
+
+
+## Trusted viewability event API boundary — 2027-01-01
+
+Added `POST /v1/owned-ads/impressions` as a fail-closed event boundary. The authenticated viewer identity is taken from the verified principal; client-supplied viewer IDs, visibility ratios and durations are ignored. A configured `verifyOwnedAdViewability` adapter must validate the opaque proof token and return verified visibility measurements before the PostgreSQL impression adapter is called. Missing verifier configuration returns HTTP 503; invalid proof returns HTTP 422. This endpoint is not billable until a real anti-fraud verifier is implemented, configured and independently tested against replay, forged proofs, automation, multi-account abuse and cross-device cases. No client-only visibility event is accepted as billing evidence.

@@ -87,6 +87,7 @@ export function createNexoraServer({
   ownedAdNetwork = null,
   verifyOwnedAdPayment = null,
   verifyOwnedAdCreative = null,
+  verifyOwnedAdViewability = null,
 } = {}) {
   if (!rateLimiter || typeof rateLimiter.check !== "function") {
     throw new TypeError("A compatible rate limiter is required");
@@ -101,7 +102,7 @@ export function createNexoraServer({
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
 
     try {
-      if (["/v1/session/exchange", "/v1/session/refresh", "/v1/session/revoke", "/v1/owned-ads/campaigns"].includes(pathname) || pathname.startsWith("/v1/owned-ads/campaigns/")) {
+      if (["/v1/session/exchange", "/v1/session/refresh", "/v1/session/revoke", "/v1/owned-ads/campaigns", "/v1/owned-ads/impressions"].includes(pathname) || pathname.startsWith("/v1/owned-ads/campaigns/")) {
         // Use the transport peer address only; never trust caller-supplied forwarding headers.
         const peer = request.socket?.remoteAddress ?? "unknown";
         const limit = rateLimiter.check(`${pathname}:${peer}`);
@@ -271,6 +272,52 @@ export function createNexoraServer({
           tenantId: requestedTenantId,
           access: "granted",
         });
+        return;
+      }
+
+      if (pathname === "/v1/owned-ads/impressions") {
+        if (method !== "POST") {
+          methodNotAllowed(response, requestId, "POST");
+          return;
+        }
+        const principal = await authenticateRequestOrSession(request, sessionManager, verifyAccessToken);
+        if (!principal) {
+          sendJson(response, 401, requestId, { error: "unauthorized", requestId }, { "www-authenticate": "Bearer" });
+          return;
+        }
+        if (!ownedAdNetwork || typeof ownedAdNetwork.recordImpression !== "function" ||
+            typeof verifyOwnedAdViewability !== "function") {
+          sendJson(response, 503, requestId, { error: "owned_ad_viewability_verification_unavailable", requestId });
+          return;
+        }
+        const body = await readJsonBody(request);
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        if (typeof body.campaignId !== "string" || !uuidPattern.test(body.campaignId) ||
+            !["feed", "stories", "video_feed", "stores"].includes(body.placement) ||
+            typeof body.proofToken !== "string" || body.proofToken.length < 32 || body.proofToken.length > 4096) {
+          sendJson(response, 400, requestId, { error: "invalid_owned_ad_impression_request", requestId });
+          return;
+        }
+        const proof = await verifyOwnedAdViewability({
+          proofToken: body.proofToken,
+          campaignId: body.campaignId,
+          viewerId: principal.subject,
+          placement: body.placement,
+        });
+        if (!proof || proof.verified !== true ||
+            typeof proof.visibleRatio !== "number" || proof.visibleRatio < 0.5 || proof.visibleRatio > 1 ||
+            !Number.isSafeInteger(proof.visibleMs) || proof.visibleMs < 1000) {
+          sendJson(response, 422, requestId, { error: "trusted_viewability_proof_required", requestId });
+          return;
+        }
+        const result = await ownedAdNetwork.recordImpression({
+          campaignId: body.campaignId,
+          viewerId: principal.subject,
+          placement: body.placement,
+          visibleRatio: proof.visibleRatio,
+          visibleMs: proof.visibleMs,
+        });
+        sendJson(response, result.recorded ? 201 : 200, requestId, { impression: result, requestId });
         return;
       }
 
@@ -484,12 +531,13 @@ export function startNexoraServer({
   ownedAdNetwork,
   verifyOwnedAdPayment,
   verifyOwnedAdCreative,
+  verifyOwnedAdViewability,
 } = {}) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) {
     throw new TypeError("NEXORA_PORT must be an integer from 0 to 65535");
   }
 
-  const server = createNexoraServer({ verifyAccessToken, sessionManager, rateLimiter, auditLogger, ownedAdNetwork, verifyOwnedAdPayment, verifyOwnedAdCreative });
+  const server = createNexoraServer({ verifyAccessToken, sessionManager, rateLimiter, auditLogger, ownedAdNetwork, verifyOwnedAdPayment, verifyOwnedAdCreative, verifyOwnedAdViewability });
   server.listen(port, host);
   return server;
 }

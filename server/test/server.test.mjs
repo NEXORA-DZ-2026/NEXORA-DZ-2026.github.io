@@ -136,3 +136,74 @@ test("refresh endpoint rejects malformed opaque token before store access", asyn
     assert.equal(calls, 0);
   }, { sessionManager });
 });
+
+
+test("owned ad impression endpoint fails closed without a trusted viewability verifier", async () => {
+  const verifyAccessToken = async () => ({ sub: "viewer-1", tenant_id: "tenant-1", roles: ["member"] });
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/owned-ads/impressions`, {
+      method: "POST",
+      headers: { authorization: "Bearer verified-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        campaignId: "123e4567-e89b-42d3-a456-426614174011",
+        placement: "feed",
+        proofToken: "p".repeat(48),
+      }),
+    });
+    assert.equal(response.status, 503);
+    assert.equal((await response.json()).error, "owned_ad_viewability_verification_unavailable");
+  }, { verifyAccessToken });
+});
+
+test("owned ad impression endpoint records only server-verified viewability", async () => {
+  const calls = [];
+  const verifyAccessToken = async () => ({ sub: "123e4567-e89b-42d3-a456-426614174012", tenant_id: "tenant-1", roles: ["member"] });
+  const ownedAdNetwork = {
+    recordImpression: async (input) => { calls.push(input); return { recorded: true, impression: { id: 7 } }; },
+  };
+  const verifyOwnedAdViewability = async (input) => {
+    assert.equal(input.viewerId, "123e4567-e89b-42d3-a456-426614174012");
+    assert.equal(input.placement, "feed");
+    return { verified: true, visibleRatio: 0.8, visibleMs: 1200 };
+  };
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/owned-ads/impressions`, {
+      method: "POST",
+      headers: { authorization: "Bearer verified-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        campaignId: "123e4567-e89b-42d3-a456-426614174011",
+        placement: "feed",
+        proofToken: "p".repeat(48),
+        visibleRatio: 1,
+        visibleMs: 60000,
+        viewerId: "attacker-controlled",
+      }),
+    });
+    assert.equal(response.status, 201);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].viewerId, "123e4567-e89b-42d3-a456-426614174012");
+    assert.equal(calls[0].visibleRatio, 0.8);
+    assert.equal(calls[0].visibleMs, 1200);
+  }, { verifyAccessToken, ownedAdNetwork, verifyOwnedAdViewability });
+});
+
+test("owned ad impression endpoint rejects an unverified proof without writing", async () => {
+  let writes = 0;
+  const verifyAccessToken = async () => ({ sub: "123e4567-e89b-42d3-a456-426614174012", tenant_id: "tenant-1", roles: ["member"] });
+  const ownedAdNetwork = { recordImpression: async () => { writes += 1; return { recorded: true }; } };
+  const verifyOwnedAdViewability = async () => ({ verified: false, visibleRatio: 1, visibleMs: 5000 });
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/owned-ads/impressions`, {
+      method: "POST",
+      headers: { authorization: "Bearer verified-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        campaignId: "123e4567-e89b-42d3-a456-426614174011",
+        placement: "feed",
+        proofToken: "p".repeat(48),
+      }),
+    });
+    assert.equal(response.status, 422);
+    assert.equal((await response.json()).error, "trusted_viewability_proof_required");
+    assert.equal(writes, 0);
+  }, { verifyAccessToken, ownedAdNetwork, verifyOwnedAdViewability });
+});
