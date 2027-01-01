@@ -37,7 +37,8 @@ jobs:
             exit 1
           fi
 
-      - name: Install pinned Supabase CLI v3
+      # Keep this exact CLI version aligned with the secret-free compatibility job.
+      - name: Install pinned Supabase CLI v3.8.0
         uses: supabase/setup-cli@v3
         with:
           version: 3.8.0
