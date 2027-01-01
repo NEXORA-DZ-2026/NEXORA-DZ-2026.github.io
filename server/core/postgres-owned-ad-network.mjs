@@ -44,6 +44,29 @@ export function createPostgresOwnedAdNetwork(pool,{now=()=>new Date()}={}){
    return r.rows[0]?Object.freeze({recorded:true,impression:Object.freeze(r.rows[0]),dailyTotal:counts.rows[0].total+1}):Object.freeze({recorded:false,reason:"duplicate_daily_viewer_impression"});
   });
  }
+ async function selectCampaign({viewerId,placement}) {
+  uuid(viewerId,"viewer ID");
+  if(!["feed","stories","video_feed","stores"].includes(placement)) throw new TypeError("Invalid placement");
+  const at=now();
+  const day=at.toISOString().slice(0,10);
+  return tx(async db=>{
+   const r=await db.query(`SELECT c.id,c.creative,c.placements,c.starts_at,c.ends_at
+    FROM nexora_core.owned_ad_campaigns c
+    WHERE c.status='approved_for_internal_distribution'
+      AND c.payment_status='paid'
+      AND c.starts_at <= $1 AND c.ends_at > $1
+      AND c.placements @> $2::jsonb
+      AND (SELECT count(*) FROM nexora_core.owned_ad_impressions i
+           WHERE i.campaign_id=c.id AND i.impression_day=$3::date) < c.daily_impression_target
+      AND (SELECT count(*) FROM nexora_core.owned_ad_impressions i
+           WHERE i.campaign_id=c.id AND i.viewer_id=$4 AND i.impression_day=$3::date) < c.daily_frequency_cap
+    ORDER BY c.created_at ASC,c.id ASC
+    LIMIT 1
+    FOR UPDATE OF c SKIP LOCKED`,[at,JSON.stringify([placement]),day,viewerId]);
+   const row=r.rows?.[0];
+   return row?Object.freeze({campaignId:row.id,creative:Object.freeze(row.creative),placement,startsAt:row.starts_at,endsAt:row.ends_at}):null;
+  });
+ }
  async function listCampaigns({ownerId}) {
   uuid(ownerId,"owner ID");
   const r=await pool.query(`SELECT id,status,placements,starts_at,ends_at,daily_frequency_cap,daily_impression_target,created_at,updated_at FROM nexora_core.owned_ad_campaigns WHERE owner_id=$1 ORDER BY created_at DESC LIMIT 100`,[ownerId]);
@@ -96,5 +119,5 @@ export function createPostgresOwnedAdNetwork(pool,{now=()=>new Date()}={}){
   });
  }
  async function getRevenueSummary({ownerId}){uuid(ownerId,"owner ID");const r=await pool.query(`SELECT l.currency,count(*)::integer AS campaign_count,COALESCE(sum(l.gross_campaign_revenue_minor_units),0)::bigint AS gross_campaign_revenue_minor_units,COALESCE(sum(l.creator_payout_minor_units),0)::bigint AS creator_payout_minor_units,COALESCE(sum(l.nexora_net_revenue_minor_units),0)::bigint AS nexora_net_revenue_minor_units,COALESCE(sum(l.external_platform_spend_minor_units),0)::bigint AS external_platform_spend_minor_units FROM nexora_core.owned_ad_campaigns c JOIN nexora_core.owned_ad_revenue_ledger l ON l.campaign_id=c.id WHERE c.owner_id=$1 GROUP BY l.currency ORDER BY l.currency`,[ownerId]);const byCurrency=r.rows.map(row=>Object.freeze(row));return Object.freeze({campaign_count:byCurrency.reduce((total,row)=>total+Number(row.campaign_count),0),by_currency:Object.freeze(byCurrency)})}
- return Object.freeze({createCampaign,recordImpression,listCampaigns,updateCampaignStatus,getCampaignAnalytics,expireCampaigns,getRevenueSummary});
+ return Object.freeze({createCampaign,recordImpression,selectCampaign,listCampaigns,updateCampaignStatus,getCampaignAnalytics,expireCampaigns,getRevenueSummary});
 }

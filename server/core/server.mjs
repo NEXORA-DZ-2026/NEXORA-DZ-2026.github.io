@@ -102,7 +102,7 @@ export function createNexoraServer({
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
 
     try {
-      if (["/v1/session/exchange", "/v1/session/refresh", "/v1/session/revoke", "/v1/owned-ads/campaigns", "/v1/owned-ads/impressions"].includes(pathname) || pathname.startsWith("/v1/owned-ads/campaigns/")) {
+      if (["/v1/session/exchange", "/v1/session/refresh", "/v1/session/revoke", "/v1/owned-ads/campaigns", "/v1/owned-ads/impressions", "/v1/owned-ads/selection"].includes(pathname) || pathname.startsWith("/v1/owned-ads/campaigns/")) {
         // Use the transport peer address only; never trust caller-supplied forwarding headers.
         const peer = request.socket?.remoteAddress ?? "unknown";
         const limit = rateLimiter.check(`${pathname}:${peer}`);
@@ -272,6 +272,30 @@ export function createNexoraServer({
           tenantId: requestedTenantId,
           access: "granted",
         });
+        return;
+      }
+
+      if (pathname === "/v1/owned-ads/selection") {
+        if (method !== "GET") {
+          methodNotAllowed(response, requestId, "GET");
+          return;
+        }
+        const principal = await authenticateRequestOrSession(request, sessionManager, verifyAccessToken);
+        if (!principal) {
+          sendJson(response, 401, requestId, { error: "unauthorized", requestId }, { "www-authenticate": "Bearer" });
+          return;
+        }
+        if (!ownedAdNetwork || typeof ownedAdNetwork.selectCampaign !== "function") {
+          sendJson(response, 503, requestId, { error: "owned_ad_selection_unavailable", requestId });
+          return;
+        }
+        const placement = url.searchParams.get("placement");
+        if (!["feed", "stories", "video_feed", "stores"].includes(placement)) {
+          sendJson(response, 400, requestId, { error: "invalid_owned_ad_placement", requestId });
+          return;
+        }
+        const ad = await ownedAdNetwork.selectCampaign({ viewerId: principal.subject, placement });
+        sendJson(response, 200, requestId, { ad, billable: false, requestId });
         return;
       }
 

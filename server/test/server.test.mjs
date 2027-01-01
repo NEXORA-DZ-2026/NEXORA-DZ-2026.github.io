@@ -207,3 +207,23 @@ test("owned ad impression endpoint rejects an unverified proof without writing",
     assert.equal(writes, 0);
   }, { verifyAccessToken, ownedAdNetwork, verifyOwnedAdViewability });
 });
+
+
+test("owned ad selection requires authentication and an authorized placement", async () => {
+  const verifyAccessToken = async () => ({ sub: "123e4567-e89b-42d3-a456-426614174012", tenant_id: "tenant-1", roles: ["member"] });
+  const selected = [];
+  const ownedAdNetwork = { selectCampaign: async (input) => { selected.push(input); return null; } };
+  await withServer(async (baseUrl) => {
+    const denied = await fetch(`${baseUrl}/v1/owned-ads/selection?placement=feed`);
+    assert.equal(denied.status, 401);
+    const invalid = await fetch(`${baseUrl}/v1/owned-ads/selection?placement=unknown`, { headers: { authorization: "Bearer verified-token" } });
+    assert.equal(invalid.status, 400);
+    assert.equal(selected.length, 0);
+    const response = await fetch(`${baseUrl}/v1/owned-ads/selection?placement=stories`, { headers: { authorization: "Bearer verified-token" } });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.ad, null);
+    assert.equal(body.billable, false);
+    assert.deepEqual(selected, [{ viewerId: "123e4567-e89b-42d3-a456-426614174012", placement: "stories" }]);
+  }, { verifyAccessToken, ownedAdNetwork });
+});
