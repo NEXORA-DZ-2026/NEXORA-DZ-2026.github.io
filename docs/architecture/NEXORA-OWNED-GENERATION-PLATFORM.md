@@ -219,3 +219,20 @@ separate rendition asset.
 The queue adapter is backend infrastructure only. It is not connected to an API
 route or a running worker and has not processed user media. No production schema,
 credentials, buckets, or deployments were changed.
+
+
+### One-job video worker orchestration slice
+
+- [x] Add a one-job processor that consumes the durable queue lease.
+- [x] Download through an injected Storage adapter and verify source SHA-256 before rendering.
+- [x] Render independent target files, upload each as a new non-upserted object, and persist an output manifest.
+- [x] Renew leases during work; stop publishing when the lease is lost.
+- [x] Preserve successful outputs when another rendition upload fails and record partial completion.
+- [x] Remove uploaded objects when completion cannot be committed.
+- [ ] Pass worker unit tests and a real-FFmpeg worker integration smoke test in CI.
+- [ ] Implement the production private Storage adapter and provision a private output bucket after review.
+- [ ] Deploy a least-privilege worker with quotas, monitoring, retries and operational controls.
+- [ ] Validate creator media, visual framing, Android playback and edit/re-export flows.
+
+The worker is an isolated development processor. It has not accessed NEXORA
+Storage, processed user media, or been deployed.
