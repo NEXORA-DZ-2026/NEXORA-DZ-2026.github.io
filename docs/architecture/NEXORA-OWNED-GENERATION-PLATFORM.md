@@ -294,3 +294,54 @@ A music video generated from a creator's authorized song and personal reference 
 - [ ] Produce and review a real complete creator music video and pass all acceptance tests above.
 
 This feature is **specified, not implemented or validated**. No production music-video generator is currently registered or deployed. It remains open until a complete real creator music video passes the acceptance tests.
+
+
+## Artist audience analytics for songs and music videos
+
+Every released song and music video must have an artist-facing analytics dashboard in NEXORA. The dashboard distinguishes actual plays/views from unique listeners/viewers and must never present an estimate as a verified person count.
+
+### Core performance metrics
+
+- Total valid plays and views, unique listeners/viewers where measurable, repeat plays, and returning audience.
+- Listening/viewing time, average consumption duration, completion rate, early drop-off points, and retention curve.
+- Engagement: likes/reactions, comments, shares, saves, follows/subscriptions, profile visits, and clicks where the source platform provides those metrics.
+- Discovery: traffic sources, search/discovery/referral, embedded playback, campaign attribution, and platform/device breakdown where available.
+- Geography and audience segments only at aggregate levels and subject to minimum cohort thresholds; never expose sensitive inferred attributes.
+- Performance over selectable periods, comparisons between releases, and trend charts with metric definitions and data freshness timestamps.
+
+### What the artist can see about individual people
+
+- For NEXORA-hosted playback, show named accounts only for interactions or audience activity that the person’s privacy settings and the platform’s disclosed product rules explicitly permit. Examples include public comments, reactions, follows, or an explicit opt-in fan activity feature.
+- Do not create a hidden list of everyone who listened to a song or watched a video. Do not expose private listening/viewing history, online status, precise location, or personal identity without a clear user-facing consent and lawful product basis.
+- For YouTube, TikTok, Facebook, Instagram, and other external platforms, display only the aggregate or account-level analytics those platforms officially provide to the connected account. Do not claim NEXORA can identify individual viewers/listeners when the platform does not provide that information.
+- Clearly label unavailable metrics, estimated values, sampled data, delayed reporting, and differences between platform definitions. Never fabricate people, views, or engagement.
+
+### Data architecture and safeguards
+
+- Record first-party playback events with consent-aware pseudonymous identifiers, deduplication, bot/invalid-traffic filtering, retention limits, and auditable metric definitions.
+- Keep raw event access restricted; expose only the minimum aggregate data needed for artist dashboards.
+- Apply aggregation thresholds to small cohorts, rate limits, access controls, export controls, and deletion/retention policies.
+- Separate first-party NEXORA metrics from imported third-party platform metrics; preserve source, collection time, API version, attribution window, and metric definition.
+- Integrate external accounts only through official supported authorization and APIs, with revocation and token protection. No scraping or credential collection.
+- Provide an artist export/report and a clear explanation of what is measured versus unavailable.
+
+### Acceptance tests before closing artist analytics
+
+- Verify unique listener/viewer counts separately from total plays/views using controlled test accounts and repeated playback.
+- Verify deduplication, bot filtering, retention calculations, completion/drop-off calculations, time windows, and timezone boundaries against known test events.
+- Verify permissions: a creator cannot see private viewer identities or another creator's analytics; named activity appears only when explicitly permitted.
+- Verify external platform dashboards show only metrics returned by official APIs and correctly label unavailable identity-level data.
+- Verify revocation, deletion/retention, aggregation thresholds, audit logging, and export permissions.
+- Compare dashboard totals with controlled source events and document known discrepancies and reporting delays.
+- Test responsive dashboard behavior on Android and desktop browsers.
+
+### Delivery checklist
+
+- [ ] Implement first-party event collection, consent, deduplication, and invalid-traffic filtering.
+- [ ] Implement artist dashboards for songs and music videos with unique/total counts, retention, engagement, sources, and time filters.
+- [ ] Implement privacy-safe named activity limited to explicitly permitted interactions; no covert viewer/listener lists.
+- [ ] Integrate official external-platform analytics where supported and document each API's metric limits.
+- [ ] Implement exports, data freshness, metric definitions, retention, deletion, and access audits.
+- [ ] Pass controlled analytics, privacy, security, and Android usability acceptance tests.
+
+This analytics feature is **specified, not implemented or validated**. No claim is made that NEXORA can currently identify individual listeners/viewers or retrieve external-platform analytics. It remains open until the first-party dashboard and supported official integrations pass the acceptance tests.
