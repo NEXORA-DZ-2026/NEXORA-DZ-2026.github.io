@@ -133,7 +133,7 @@ export function createNexoraServer({
           return;
         }
 
-        const session = sessionManager.createSession(principalToClaims(auth.principal));
+        const session = await sessionManager.createSession(principalToClaims(auth.principal));
         sendJson(response, 201, requestId, session);
         return;
       }
@@ -145,7 +145,7 @@ export function createNexoraServer({
         }
 
         const body = await readJsonBody(request);
-        const result = sessionManager.refreshSession(body.refreshToken);
+        const result = await sessionManager.refreshSession(body.refreshToken);
         if (!result.ok) {
           sendJson(response, 401, requestId, {
             error: "invalid_refresh_token",
@@ -167,7 +167,7 @@ export function createNexoraServer({
         const token = typeof bearer === "string" && bearer.startsWith("Bearer ")
           ? bearer.slice(7)
           : null;
-        const auth = sessionManager.authenticateAccessToken(token);
+        const auth = await sessionManager.authenticateAccessToken(token);
         if (!auth) {
           sendJson(response, 401, requestId, {
             error: "unauthorized",
@@ -176,7 +176,7 @@ export function createNexoraServer({
           return;
         }
 
-        sessionManager.revokeSession(auth.sessionId);
+        await sessionManager.revokeSession(auth.sessionId);
         sendJson(response, 200, requestId, { revoked: true, requestId });
         return;
       }
@@ -256,7 +256,7 @@ async function authenticateSessionOrProvider(request, sessionManager, verifyAcce
   const header = request.headers?.authorization;
   if (typeof header === "string" && header.startsWith("Bearer ")) {
     const token = header.slice(7);
-    const principal = sessionManager.authenticateAccessToken(token);
+    const principal = await sessionManager.authenticateAccessToken(token);
     if (principal) return principal;
   }
   const auth = await authenticateRequest(request, verifyAccessToken);
