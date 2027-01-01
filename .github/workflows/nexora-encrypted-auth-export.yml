@@ -58,10 +58,11 @@ jobs:
           export PGURI="$SUPABASE_DB_URL"
           unset SUPABASE_DB_URL
           if ! docker run --rm \
+            --user "$(id -u):$(id -g)" \
             -e PGURI \
             -v "$work/auth:/backup" \
             postgres:17 \
-            bash -ceu 'pg_dump --dbname="$PGURI" --schema=auth --no-owner --no-privileges --format=plain --file=/backup/auth-schema.sql' \
+            bash -ceu 'pg_dump --dbname="$PGURI" --schema=auth --no-owner --format=plain --file=/backup/auth-schema.sql' \
             > "$work/pg_dump.stdout" 2> "$work/pg_dump.stderr"; then
             echo "::error::Auth schema export failed. Sensitive database details were withheld."
             exit 1
