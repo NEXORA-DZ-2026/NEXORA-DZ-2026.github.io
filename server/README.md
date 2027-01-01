@@ -270,3 +270,12 @@ perform AI subject tracking, subtitle/safe-area adaptation, creator timeline
 editing, or platform publishing. Unit tests use fake Storage and renderer
 adapters; a real-media worker integration smoke test and Android playback
 remain required.
+
+
+The Core Server CI workflow also runs
+`server/test/video-rendition-worker-smoke.test.mjs` with actual FFmpeg binaries.
+It generates a synthetic audiovisual master, uses a local fake private-Storage
+adapter to transfer bytes, invokes the worker orchestration for portrait and
+landscape outputs, verifies MP4 containers and the stored result manifest, and
+checks that the source master remains byte-identical. This is a CI integration
+test with a fake Storage boundary; it is not a live Supabase Storage test.
