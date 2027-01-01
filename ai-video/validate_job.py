@@ -23,7 +23,12 @@ def load_presets() -> dict[str, Any]:
         return json.load(handle)
 
 
-def validate_job(job: dict[str, Any]) -> list[str]:
+def validate_job(
+    job: dict[str, Any],
+    *,
+    authenticated_user_id: str | None = None,
+    owner_user_id: str | None = None,
+) -> list[str]:
     errors: list[str] = []
     if not isinstance(job, dict):
         return ["job must be an object"]
@@ -43,6 +48,10 @@ def validate_job(job: dict[str, Any]) -> list[str]:
 
     scan_keys(job)
 
+    if not authenticated_user_id or not owner_user_id:
+        errors.append("server-authenticated owner context is required")
+    elif authenticated_user_id != owner_user_id:
+        errors.append("authenticated user is not the platform owner")
     if job.get("actor_role") != "owner":
         errors.append("owner authorization is required")
     if not isinstance(job.get("project_id"), str) or not SAFE_ID.fullmatch(job["project_id"]):
