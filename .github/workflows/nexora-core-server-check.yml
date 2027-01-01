@@ -95,7 +95,7 @@ jobs:
           supabase --version
           supabase db dump --help > dump-help.txt
           for flag in --remote --role-only --schema --data-only --use-copy --exclude; do
-            if ! grep -Fq "$flag" dump-help.txt; then
+            if ! grep -Fq -- "$flag" dump-help.txt; then
               echo "::error::Supabase CLI db dump is missing expected flag: $flag"
               exit 1
             fi
