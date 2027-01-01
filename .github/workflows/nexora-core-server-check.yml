@@ -99,3 +99,32 @@ jobs:
             fi
           done
           echo "Supabase CLI v3 dump flag compatibility verified."
+
+  backup-encryption-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install age
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Verify archive encryption, checksum, and decryption with an ephemeral test key
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          age-keygen -o "$work/test-identity.txt" 2> "$work/keygen.log"
+          recipient="$(age-keygen -y "$work/test-identity.txt")"
+          mkdir "$work/source"
+          printf 'NEXORA backup encryption test only\\n' > "$work/source/fixture.txt"
+          tar -czf "$work/test.tar.gz" -C "$work/source" fixture.txt
+          age --encrypt --recipient "$recipient" --output "$work/test.tar.gz.age" "$work/test.tar.gz"
+          sha256sum "$work/test.tar.gz.age" > "$work/test.tar.gz.age.sha256"
+          (cd "$work" && sha256sum --check test.tar.gz.age.sha256)
+          age --decrypt --identity "$work/test-identity.txt" --output "$work/restored.tar.gz" "$work/test.tar.gz.age"
+          mkdir "$work/restored"
+          tar -xzf "$work/restored.tar.gz" -C "$work/restored"
+          cmp "$work/source/fixture.txt" "$work/restored/fixture.txt"
+          echo "Ephemeral age encryption/decryption and checksum round-trip passed."
