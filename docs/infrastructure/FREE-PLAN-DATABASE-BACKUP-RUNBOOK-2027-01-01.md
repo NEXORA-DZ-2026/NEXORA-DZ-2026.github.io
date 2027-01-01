@@ -252,3 +252,16 @@ Critical boundary:
 - The REST test server is synthetic. No live NEXORA Supabase request, bucket enumeration, object download, or restore was performed.
 - The export engine is not yet wired into the manual encrypted export workflow. Do not run it against production until a reviewed workflow includes explicit user confirmation, a server-side secret, disk-space checks, safe failure cleanup, encrypted-only artifact upload, and a tested offline decryption/restore path.
 - The DB dump and Storage export are still separate pieces. Complete recovery must also include and validate Storage bucket/object metadata, Auth/provider settings, Edge Functions, project settings, and migration source recovery.
+
+
+### Final CI outcome for Storage export implementation
+
+Final status check for run 101 on head `cc9e7d7ceeb6a18d4921d01285497002f426450f`:
+- `core-server`: success; 71 tests, 70 passed, 0 failed, 1 skipped. All Storage export and local REST fixture tests passed.
+- `postgres-integration`: success against isolated PostgreSQL 16.
+- `backup-encryption-roundtrip`: success.
+- `backup-cli-compatibility`: success.
+- NEXORA validation run 901: success.
+- Cloudflare Pages build run 111 was still pending with no jobs reported at this final poll; do not count it as passed.
+
+This confirms the export engine's synthetic test coverage and the independent CI checks. It still does not confirm a live-project export or restore, and no production secrets were configured or used.
