@@ -383,3 +383,20 @@ Important restore boundary:
 References:
 - https://supabase.com/docs/guides/storage/schema/design
 - https://supabase.com/docs/guides/storage/security/ownership
+
+
+### Storage export consistency gate
+
+A second verification module and CLI step have been added:
+- `server/core/storage-export-verify.mjs`
+- `server/scripts/verify-storage-export.mjs`
+
+Before encryption, the workflow now compares the PostgreSQL metadata snapshot with the REST export:
+- bucket IDs, names, public visibility, size limits, and allowed MIME types;
+- exact current object path set and row count;
+- object IDs, timestamps, and Storage metadata.
+- refuses archived objects, delete markers, or any bucket with versioning enabled until version-aware file export is implemented.
+
+The PostgreSQL driver installation is now a separate workflow step with no database URL or service-role secret in its environment, and npm lifecycle scripts are disabled during installation. Secrets are scoped only to the actual export step.
+
+Synthetic tests cover metadata pagination, read-only transaction behavior, rollback on read failure, metadata/REST consistency, and refusal of versioned or archived data. These tests do not replace a disposable Supabase end-to-end export/restore drill.
