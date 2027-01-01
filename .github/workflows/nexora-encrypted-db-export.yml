@@ -56,9 +56,18 @@ jobs:
           set +x
           supabase --version
           mkdir -p backup-work
-          supabase db dump --remote="$SUPABASE_DB_URL" -f backup-work/roles.sql --role-only
-          supabase db dump --remote="$SUPABASE_DB_URL" -f backup-work/schema.sql
-          supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes" -f backup-work/data.sql
+          if ! supabase db dump --remote="$SUPABASE_DB_URL" -f backup-work/roles.sql --role-only > /dev/null 2>backup-work/roles.stderr; then
+            echo "::error::Role export failed; detailed CLI output was withheld to avoid credential disclosure."
+            exit 1
+          fi
+          if ! supabase db dump --remote="$SUPABASE_DB_URL" -f backup-work/schema.sql > /dev/null 2>backup-work/schema.stderr; then
+            echo "::error::Schema export failed; detailed CLI output was withheld to avoid credential disclosure."
+            exit 1
+          fi
+          if ! supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes" -f backup-work/data.sql > /dev/null 2>backup-work/data.stderr; then
+            echo "::error::Data export failed; detailed CLI output was withheld to avoid credential disclosure."
+            exit 1
+          fi
           test -s backup-work/roles.sql
           test -s backup-work/schema.sql
           test -s backup-work/data.sql
