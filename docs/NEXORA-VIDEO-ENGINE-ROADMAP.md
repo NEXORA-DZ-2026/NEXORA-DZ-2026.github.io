@@ -117,7 +117,7 @@ The existing `nexora-video-sync` Supabase Edge Function imports public YouTube f
 - `workers/nexora-video/tests/test_worker_contract.py`
 - `.github/workflows/nexora-video-worker-check.yml`
 
-The two migrations are applied to the connected Supabase project. The first migration depends on the existing `nexora_ai_video_projects` foundation table, which predates this feature branch and is not yet reconstructed as a checked-in baseline migration. The worker's static checks do not prove GPU inference or a successful MP4 render.
+The two migrations are applied to the connected Supabase project. Database checks verified the private bucket, RLS and grants; a temporary test job successfully traversed all seven lifecycle events and was removed; a second temporary job was claimed, had its lease expired, and was successfully reclaimed by a second worker with the attempt count incremented. No test jobs remain. The first migration depends on the existing `nexora_ai_video_projects` foundation table, which predates this feature branch and is not yet reconstructed as a checked-in baseline migration. The worker's static checks do not prove GPU inference or a successful MP4 render.
 
 
 ## Render API
