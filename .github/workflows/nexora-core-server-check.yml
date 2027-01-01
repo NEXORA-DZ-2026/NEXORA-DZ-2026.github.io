@@ -1,0 +1,38 @@
+name: NEXORA Core Server Checks
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/nexora-core-server-check.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "server/**"
+      - ".github/workflows/nexora-core-server-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core-server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Syntax-check server modules
+        run: |
+          node --check server/index.mjs
+          node --check server/core/server.mjs
+          node --check server/test/server.test.mjs
+
+      - name: Run isolated server tests
+        run: node --test server/test/*.test.mjs
