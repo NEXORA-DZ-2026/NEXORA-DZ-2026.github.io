@@ -9,17 +9,27 @@ const databaseUrl = process.env.NEXORA_TEST_DATABASE_URL;
 test("real PostgreSQL: survives manager restart and serializes concurrent refresh replay", {
   skip: !databaseUrl ? "Set NEXORA_TEST_DATABASE_URL to a dedicated disposable nexora_test database" : false,
 }, async () => {
+  const parsedDatabaseUrl = new URL(databaseUrl);
+  assert.ok(
+    ["127.0.0.1", "localhost", "::1"].includes(parsedDatabaseUrl.hostname),
+    "Refusing to run integration tests against any non-local PostgreSQL host",
+  );
+  assert.equal(
+    decodeURIComponent(parsedDatabaseUrl.pathname.slice(1)),
+    "nexora_test",
+    "Refusing to run integration tests unless the database name is exactly nexora_test",
+  );
+
   const { Pool } = await import("pg");
   const pool = new Pool({ connectionString: databaseUrl, max: 8 });
   let sessionId;
 
   try {
     const identity = await pool.query("SELECT current_database() AS name");
-    const databaseName = identity.rows[0]?.name ?? "";
-    assert.match(
-      databaseName,
-      /nexora_test/i,
-      "Refusing to run integration migration unless database name contains nexora_test",
+    assert.equal(
+      identity.rows?.[0]?.name,
+      "nexora_test",
+      "Refusing to run integration migration unless connected to the exact disposable test database",
     );
 
     const migration = await readFile(
