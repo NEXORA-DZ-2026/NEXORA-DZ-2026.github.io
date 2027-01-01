@@ -171,3 +171,31 @@ Additional definitions, table indexes, and triggers were inspected after the fir
 - This is static function/policy/grant inspection only. No merchant order, stock, campaign, promotion, or ad event was created or changed.
 - No two-account runtime isolation test, concurrency test, or event-abuse simulation has been run against production.
 - No production schema, RLS, grants, function, or data was modified.
+
+
+## 12. Delivery, courier, staff, and payment authorization review — read-only
+
+### Delivery and courier boundaries
+
+- Courier assignment is owner-only in `nexora_assign_delivery_courier`; the staff variant requires active staff with `can_assign_couriers`. Both lock the order and courier, require an active/online courier with recent heartbeat and location, and reject a courier who already has another active assignment. A unique index on `nexora_delivery_assignments(order_id)` enforces one current assignment row per order.
+- Courier order-detail lookup requires an active courier and filters assignments to `c.user_id=auth.uid()`. For a not-yet-accepted assignment it returns a reduced JSON projection; for later stages it removes customer/recipient names unless `can_view_customer_names` is enabled.
+- Courier delivery reporting requires the caller's own active assignment and an order in `in_transit`, then delegates the transition to the delivery status function. Return receipt reporting likewise requires the courier's own active assignment in `return_in_progress`; owner return completion requires the courier's return-received event.
+- Staff price-setting and courier assignment are permission-gated by active staff flags (`can_manage_prices`, `can_assign_couriers`). Cash confirmation and BaridiMob verification require their dedicated flags plus order view/manage permission. Complaint viewing requires `can_manage_complaints`.
+- Delivery order/detail/assignment/staff/complaint/event RLS policies inspected here include separate RESTRICTIVE verification gates and PERMISSIVE ownership/participant policies. In particular, the payout table has an owner-only PERMISSIVE SELECT policy and a RESTRICTIVE verification gate; no general client write policy was observed in the policy listing. Do not mistake the restrictive verification gate for the row-ownership policy.
+- Courier payout summary is computed for the signed-in courier only and requires `can_view_own_delivery_history`. The owner summary and payout-recording RPCs explicitly require `nexora_is_delivery_owner()`.
+
+### Financial controls and gaps
+
+- `nexora_owner_record_courier_payout` locks the courier row before calculating delivered earnings and prior payouts, preventing concurrent payout calls for that courier from exceeding the computed outstanding balance. It requires an active courier, positive amount, and non-empty transfer reference.
+- However, the inspected indexes do not show a UNIQUE constraint/index on `nexora_delivery_courier_payouts.transfer_reference`; the same transfer reference could therefore be recorded more than once if the owner submits it again. The function does not perform a duplicate-reference lookup. This is a ledger-integrity gap; investigate transfer-reference normalization and provider semantics before designing a unique constraint.
+- `nexora_submit_baridimob_payment` locks the caller's own order, checks allowed order/payment states, checks the configured payer, and transitions to pending verification. The inspected indexes do not show a UNIQUE constraint/index on `nexora_delivery_orders.payment_reference`, and the function does not check whether the same reference is already attached to another order. This permits duplicate reference submissions across orders pending manual verification; it does not itself mark a payment as paid.
+- `nexora_verify_baridimob_payment` is owner-only or requires active staff with `can_verify_baridimob` and order view/manage permission. It locks the order and only processes BaridiMob payments in `pending_verification`; approval additionally requires service fee and courier earning to be set, then marks payment paid and invokes automatic dispatch. This is a manual trust boundary: the database does not independently verify the transfer with BaridiMob.
+- Cash collection is split into courier reporting (`pending` to `courier_collected`) and owner/authorized staff confirmation (`received`, payment marked paid). Both require eligible delivery/payment state and use row locks/state predicates to avoid repeated transitions.
+
+### Verification limits and next remediation candidates
+
+- No live payout, cash, payment-reference, delivery, or return operation was executed. No synthetic rows were inserted.
+- No two-account runtime RLS test, concurrent payout test, duplicate-reference simulation, or courier-device test has been run.
+- Candidate fixes for a separate reviewed migration: unique/normalized reference protection for BaridiMob submissions and payout ledger entries, with a duplicate-resolution process for any historical collisions; do not apply blindly.
+- Confirm with the payment provider/business process whether a transfer reference is globally unique, unique per sender, or unique only within a time window before enforcing a database uniqueness rule.
+- No production schema, policy, grant, function, order, payment, payout, or user data was changed.
