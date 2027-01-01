@@ -462,7 +462,7 @@ Current status: Auth user export/import, Auth provider configuration recovery, s
 
 The NEXORA core-server session exchange currently requires verified `tenant_id` and `roles` claims. These are application-specific claims and must not be assumed to exist in every Supabase-issued access token. Supabase documents that authorization-grade metadata belongs in trusted `app_metadata`, not user-editable `user_metadata`; it also documents custom access-token hooks as the mechanism for adding trusted claims:
 - https://supabase.com/docs/guides/auth/managing-user-data
-- https://supabase.com/docs/guides/auth/auth-hooks
+- https://supabase.com/docs/guides/auth/auth-hooks/custom-access-token-hook
 
 Before connecting the core server to real NEXORA sessions, define and test the claim contract against the actual token issuer. A trusted server-side mapping or reviewed access-token hook must supply the tenant and role claims, and tests must prove that users cannot self-assign them through user metadata. Do not enable a production hook or alter Auth settings as part of this PR. This integration gate remains OPEN.
 
