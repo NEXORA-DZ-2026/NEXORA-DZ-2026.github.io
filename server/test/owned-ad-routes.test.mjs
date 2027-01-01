@@ -69,3 +69,45 @@ test("revenue endpoint is owner-only and unavailable fails closed", async () => 
     assert.equal(response.status, 503);
   });
 });
+
+test("campaign list, status transitions and analytics are scoped to authenticated owner", async () => {
+  const calls = [];
+  const network = {
+    async listCampaigns({ ownerId }) { calls.push(["list", ownerId]); return [{ id: "campaign-01", status: "paused" }]; },
+    async updateCampaignStatus(args) { calls.push(["update", args]); return args.ownerId === userId ? { id: args.campaignId, status: args.status } : null; },
+    async getCampaignAnalytics(args) { calls.push(["analytics", args]); return args.ownerId === userId ? { recorded_impressions: 12 } : null; },
+  };
+  await withServer({ ownedAdNetwork: network }, async (base) => {
+    const listed = await fetch(base + "/v1/owned-ads/campaigns", { headers: auth() });
+    assert.equal(listed.status, 200);
+    assert.equal((await listed.json()).campaigns[0].id, "campaign-01");
+    const paused = await fetch(base + "/v1/owned-ads/campaigns/123e4567-e89b-42d3-a456-426614174099/status", {
+      method: "PATCH", headers: auth(), body: JSON.stringify({ status: "paused" }),
+    });
+    assert.equal(paused.status, 200);
+    const invalid = await fetch(base + "/v1/owned-ads/campaigns/123e4567-e89b-42d3-a456-426614174099/status", {
+      method: "PATCH", headers: auth(), body: JSON.stringify({ status: "running" }),
+    });
+    assert.equal(invalid.status, 400);
+    const stats = await fetch(base + "/v1/owned-ads/campaigns/123e4567-e89b-42d3-a456-426614174099/analytics", { headers: auth() });
+    assert.equal(stats.status, 200);
+    assert.equal((await stats.json()).analytics.recorded_impressions, 12);
+    assert.equal(calls.length, 3);
+  });
+});
+
+test("campaign management refuses cross-owner access and invalid transitions", async () => {
+  const network = {
+    async listCampaigns() { return []; },
+    async updateCampaignStatus() { return null; },
+    async getCampaignAnalytics() { return null; },
+  };
+  await withServer({ ownedAdNetwork: network }, async (base) => {
+    const response = await fetch(base + "/v1/owned-ads/campaigns/123e4567-e89b-42d3-a456-426614174000/status", {
+      method: "PATCH", headers: auth(), body: JSON.stringify({ status: "cancelled" }),
+    });
+    assert.equal(response.status, 404);
+    const analytics = await fetch(base + "/v1/owned-ads/campaigns/123e4567-e89b-42d3-a456-426614174000/analytics", { headers: auth() });
+    assert.equal(analytics.status, 404);
+  });
+});

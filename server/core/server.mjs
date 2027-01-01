@@ -101,7 +101,7 @@ export function createNexoraServer({
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
 
     try {
-      if (["/v1/session/exchange", "/v1/session/refresh", "/v1/session/revoke", "/v1/owned-ads/campaigns"].includes(pathname)) {
+      if (["/v1/session/exchange", "/v1/session/refresh", "/v1/session/revoke", "/v1/owned-ads/campaigns"].includes(pathname) || pathname.startsWith("/v1/owned-ads/campaigns/")) {
         // Use the transport peer address only; never trust caller-supplied forwarding headers.
         const peer = request.socket?.remoteAddress ?? "unknown";
         const limit = rateLimiter.check(`${pathname}:${peer}`);
@@ -341,6 +341,82 @@ export function createNexoraServer({
         });
         await auditLogger.record({ event: "owned_ad_campaign_create", outcome: "success", requestId });
         sendJson(response, 201, requestId, { campaign: created, paymentStatus: "paid", requestId });
+        return;
+      }
+
+
+      if (pathname === "/v1/owned-ads/campaigns" && method === "GET") {
+        const principal = await authenticateRequestOrSession(request, sessionManager, verifyAccessToken);
+        if (!principal) {
+          sendJson(response, 401, requestId, { error: "unauthorized", requestId }, { "www-authenticate": "Bearer" });
+          return;
+        }
+        if (!ownedAdNetwork || typeof ownedAdNetwork.listCampaigns !== "function") {
+          sendJson(response, 503, requestId, { error: "owned_ad_campaign_listing_unavailable", requestId });
+          return;
+        }
+        const campaigns = await ownedAdNetwork.listCampaigns({ ownerId: principal.subject });
+        sendJson(response, 200, requestId, { campaigns, requestId });
+        return;
+      }
+
+      const campaignStatusMatch = /^\\/v1\\/owned-ads\\/campaigns\\/([0-9a-f-]{36})\\/status$/.exec(pathname);
+      if (campaignStatusMatch) {
+        if (method !== "PATCH") {
+          methodNotAllowed(response, requestId, "PATCH");
+          return;
+        }
+        const principal = await authenticateRequestOrSession(request, sessionManager, verifyAccessToken);
+        if (!principal) {
+          await auditLogger.record({ event: "owned_ad_campaign_update", outcome: "denied", requestId });
+          sendJson(response, 401, requestId, { error: "unauthorized", requestId }, { "www-authenticate": "Bearer" });
+          return;
+        }
+        if (!ownedAdNetwork || typeof ownedAdNetwork.updateCampaignStatus !== "function") {
+          sendJson(response, 503, requestId, { error: "owned_ad_campaign_management_unavailable", requestId });
+          return;
+        }
+        const body = await readJsonBody(request);
+        if (!["paused", "cancelled", "approved_for_internal_distribution"].includes(body.status)) {
+          sendJson(response, 400, requestId, { error: "invalid_campaign_status", requestId });
+          return;
+        }
+        const campaign = await ownedAdNetwork.updateCampaignStatus({
+          ownerId: principal.subject, campaignId: campaignStatusMatch[1], status: body.status,
+        });
+        if (!campaign) {
+          await auditLogger.record({ event: "owned_ad_campaign_update", outcome: "denied", requestId });
+          sendJson(response, 404, requestId, { error: "campaign_not_found_or_transition_not_allowed", requestId });
+          return;
+        }
+        await auditLogger.record({ event: "owned_ad_campaign_update", outcome: "success", requestId });
+        sendJson(response, 200, requestId, { campaign, requestId });
+        return;
+      }
+
+      const campaignAnalyticsMatch = /^\\/v1\\/owned-ads\\/campaigns\\/([0-9a-f-]{36})\\/analytics$/.exec(pathname);
+      if (campaignAnalyticsMatch) {
+        if (method !== "GET") {
+          methodNotAllowed(response, requestId, "GET, HEAD");
+          return;
+        }
+        const principal = await authenticateRequestOrSession(request, sessionManager, verifyAccessToken);
+        if (!principal) {
+          sendJson(response, 401, requestId, { error: "unauthorized", requestId }, { "www-authenticate": "Bearer" });
+          return;
+        }
+        if (!ownedAdNetwork || typeof ownedAdNetwork.getCampaignAnalytics !== "function") {
+          sendJson(response, 503, requestId, { error: "owned_ad_campaign_analytics_unavailable", requestId });
+          return;
+        }
+        const analytics = await ownedAdNetwork.getCampaignAnalytics({
+          ownerId: principal.subject, campaignId: campaignAnalyticsMatch[1],
+        });
+        if (!analytics) {
+          sendJson(response, 404, requestId, { error: "campaign_not_found", requestId });
+          return;
+        }
+        sendJson(response, 200, requestId, { analytics, requestId });
         return;
       }
 
