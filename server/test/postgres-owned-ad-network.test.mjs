@@ -78,3 +78,25 @@ test("rejects non-viewable impressions and excess payouts before SQL", async () 
   }), /exceeds/);
   assert.equal(p.calls.length, 0);
 });
+
+test("expires only due campaigns in a bounded, skip-locked transaction", async () => {
+  const p = fakePool();
+  const network = createPostgresOwnedAdNetwork(p);
+  await network.expireCampaigns({ limit: 25, at: new Date("2027-01-05T10:00:00Z") });
+  const expiry = p.calls.find((call) => call.sql.includes("WITH due AS"));
+  assert.ok(expiry);
+  assert.equal(expiry.values[1], 25);
+  assert.equal(expiry.values[0].toISOString(), "2027-01-05T10:00:00.000Z");
+  assert.match(expiry.sql, /FOR UPDATE SKIP LOCKED/);
+  assert.match(expiry.sql, /ends_at <= \$1/);
+  assert.ok(p.calls.some((call) => call.sql === "BEGIN"));
+  assert.ok(p.calls.some((call) => call.sql === "COMMIT"));
+});
+
+test("rejects invalid expiry bounds before opening a transaction", async () => {
+  const p = fakePool();
+  const network = createPostgresOwnedAdNetwork(p);
+  await assert.rejects(() => network.expireCampaigns({ limit: 1001 }), /batch limit/);
+  await assert.rejects(() => network.expireCampaigns({ at: "invalid" }), /timestamp/);
+  assert.equal(p.calls.length, 0);
+});

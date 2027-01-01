@@ -76,3 +76,19 @@ CI for commit `e77d0011a3fdb839b4e0e57a5d429afcc41b7c8b` passed:
 - No end-to-end tests against the live app, production identity provider, production database or real payment provider have been run.
 
 No production data, database, payment account, external platform account or live deployment was changed by this work.
+
+
+## Bounded campaign expiry worker — 2027-01-01
+
+The PostgreSQL adapter now exposes `expireCampaigns({limit, at})`. It atomically
+claims due active campaigns in a bounded batch using `FOR UPDATE SKIP LOCKED`,
+changes their state to `completed`, and returns only minimal campaign metadata.
+The worker helper `runOwnedAdCampaignExpiryWorker` performs one pass and reports
+whether another batch may remain. Tests cover bounded selection, transaction
+boundaries and invalid inputs.
+
+**This is not a deployed scheduler.** No cron, hosted scheduler, process supervisor,
+production database connection, or alerting is configured. A trusted scheduler
+must invoke the worker repeatedly, monitor failures, and verify that expired ads
+are excluded from serving immediately based on `ends_at` even if status cleanup
+is delayed. Do not charge for impressions outside the paid time window.

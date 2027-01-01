@@ -75,6 +75,26 @@ export function createPostgresOwnedAdNetwork(pool,{now=()=>new Date()}={}){
    GROUP BY c.id,l.gross_campaign_revenue_minor_units,l.creator_payout_minor_units,l.nexora_net_revenue_minor_units,l.external_platform_spend_minor_units,l.currency`,[campaignId,ownerId]);
   return r.rows[0]?Object.freeze(r.rows[0]):null;
  }
+ async function expireCampaigns({limit=100,at=now()}={}) {
+  if(!Number.isSafeInteger(limit)||limit<1||limit>1000)throw new TypeError("Invalid campaign expiry batch limit");
+  const cutoff=at instanceof Date?at:new Date(at);
+  if(!Number.isFinite(cutoff.getTime()))throw new TypeError("Invalid campaign expiry timestamp");
+  return tx(async db=>{
+   const r=await db.query(`WITH due AS (
+    SELECT id FROM nexora_core.owned_ad_campaigns
+    WHERE status='approved_for_internal_distribution' AND ends_at <= $1
+    ORDER BY ends_at,id
+    LIMIT $2
+    FOR UPDATE SKIP LOCKED
+   )
+   UPDATE nexora_core.owned_ad_campaigns c
+   SET status='completed',updated_at=$1
+   FROM due
+   WHERE c.id=due.id
+   RETURNING c.id,c.owner_id,c.status,c.ends_at,c.updated_at`,[cutoff,limit]);
+   return Object.freeze(r.rows.map(row=>Object.freeze(row)));
+  });
+ }
  async function getRevenueSummary({ownerId}){uuid(ownerId,"owner ID");const r=await pool.query(`SELECT count(*)::integer AS campaign_count,COALESCE(sum(l.gross_campaign_revenue_minor_units),0)::bigint AS gross_campaign_revenue_minor_units,COALESCE(sum(l.creator_payout_minor_units),0)::bigint AS creator_payout_minor_units,COALESCE(sum(l.nexora_net_revenue_minor_units),0)::bigint AS nexora_net_revenue_minor_units,COALESCE(sum(l.external_platform_spend_minor_units),0)::bigint AS external_platform_spend_minor_units FROM nexora_core.owned_ad_campaigns c JOIN nexora_core.owned_ad_revenue_ledger l ON l.campaign_id=c.id WHERE c.owner_id=$1`,[ownerId]);return Object.freeze(r.rows[0])}
- return Object.freeze({createCampaign,recordImpression,listCampaigns,updateCampaignStatus,getCampaignAnalytics,getRevenueSummary});
+ return Object.freeze({createCampaign,recordImpression,listCampaigns,updateCampaignStatus,getCampaignAnalytics,expireCampaigns,getRevenueSummary});
 }
