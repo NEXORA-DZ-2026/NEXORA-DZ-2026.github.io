@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "profiles": {
+    "tiktok": {
+      "container": "mp4",
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "pixel_format": "yuv420p",
+      "aspect_ratio": "9:16"
+    },
+    "instagram_reels": {
+      "container": "mp4",
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "pixel_format": "yuv420p",
+      "aspect_ratio": "9:16"
+    },
+    "facebook_reels": {
+      "container": "mp4",
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "pixel_format": "yuv420p",
+      "aspect_ratio": "9:16"
+    },
+    "youtube_shorts": {
+      "container": "mp4",
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30,
+      "pixel_format": "yuv420p",
+      "aspect_ratio": "9:16"
+    }
+  }
+}
