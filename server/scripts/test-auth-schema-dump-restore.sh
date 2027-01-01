@@ -21,7 +21,7 @@ $$;
 SQL
 
 cat > "$work/source.sql" <<'SQL'
-CREATE SCHEMA auth AUTHORIZATION supabase_auth_admin;
+CREATE SCHEMA auth;
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY,
   email text UNIQUE NOT NULL,
