@@ -5,6 +5,7 @@ const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const RENDER_ENABLED = Deno.env.get("NEXORA_VIDEO_RENDER_ENABLED") === "true";
 const WORKER_READY = Deno.env.get("NEXORA_VIDEO_WORKER_READY") === "true";
+const QUOTAS_READY = Deno.env.get("NEXORA_VIDEO_QUOTAS_READY") === "true";
 const MODEL_ID = Deno.env.get("NEXORA_VIDEO_MODEL_ID") ?? "zai-org/CogVideoX-2b";
 const OWNER_ID = "3ec455f7-810c-42db-a51c-534393ba2856";
 const ORIGIN = "https://nexora-dz-2026.github.io";
@@ -80,10 +81,11 @@ Deno.serve(async (req: Request) => {
   if (action === "capabilities") {
     return json({
       engine: "NEXORA Video Engine",
-      render_enabled: RENDER_ENABLED && WORKER_READY,
+      render_enabled: RENDER_ENABLED && WORKER_READY && QUOTAS_READY,
+      quota_ready: QUOTAS_READY,
       worker_ready: WORKER_READY,
       model: MODEL_ID,
-      model_status: RENDER_ENABLED && WORKER_READY ? "enabled" : "not_connected",
+      model_status: RENDER_ENABLED && WORKER_READY && QUOTAS_READY ? "enabled" : "not_connected",
       task: "text_to_video",
       max_clip_seconds: 6,
       prompt_language: "English",
@@ -134,8 +136,8 @@ Deno.serve(async (req: Request) => {
   }
 
   if (action === "create") {
-    if (!RENDER_ENABLED || !WORKER_READY) {
-      return json({ error: "render_worker_unavailable", message: "NEXORA Video Engine GPU worker is not connected; no render request was queued." }, 503);
+    if (!RENDER_ENABLED || !WORKER_READY || !QUOTAS_READY) {
+      return json({ error: "render_worker_unavailable", message: "NEXORA Video Engine is not fully enabled (GPU worker and quotas must both be verified); no render request was queued." }, 503);
     }
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     const projectId = typeof body.project_id === "string" ? body.project_id : null;
