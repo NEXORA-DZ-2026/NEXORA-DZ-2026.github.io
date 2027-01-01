@@ -92,3 +92,27 @@ Recommended next step: map the origin of these ACLs (including `pg_default_acl` 
 - `pg_default_acl` contains default table privileges for both `postgres` and `supabase_admin` in `public` that include `TRUNCATE`, `TRIGGER`, and `REFERENCES` for `anon` and `authenticated` (alongside other role-specific grants). This explains why the broad ACLs appear repeatedly on tables; the default ACL affects newly created tables for those owners.
 - A catalog scan of `public` SECURITY DEFINER functions executable by `anon` or `authenticated`, searching their definitions for `TRUNCATE`, dynamic `EXECUTE`, or `format(`, returned no matches. This is a bounded text scan, not proof that no indirect or obfuscated privileged path exists.
 - No SQL execution as `anon` or `authenticated` was attempted. No privilege was revoked and no default ACL was changed. Any cleanup must be staged after confirming Supabase platform dependencies and testing new-table defaults.
+
+
+## Exposed views and SECURITY DEFINER/RPC follow-up — 2027-01-01
+
+A further read-only catalog pass inspected exposed views and SECURITY DEFINER functions in `public` and `private`:
+
+- Three client-readable views were found: `public.nexora_ai_eval_dashboard`, `public.nexora_ai_model_readiness`, and `public.nexora_chat_messages_safe`. All three have `security_invoker=true`, so their underlying access is evaluated with the invoking user's privileges. Their view definitions and underlying table policies still need a column-by-column privacy review.
+- The catalog returned a large set of SECURITY DEFINER functions executable by `authenticated`, plus five callable by `anon`: `nexora_public_submit_recipient_baridimob_payment`, `nexora_public_track_delivery_parcel`, `nexora_public_track_merchant_parcel`, `nexora_public_track_purchase`, and `nexora_record_app_install`.
+- The public tracking functions accept tracking codes matching high-entropy hexadecimal formats and return limited order status/payment metadata and (for purchase tracking) selected event timestamps. They do not return customer names, phone numbers, or delivery addresses in the inspected definitions. This is intentional public-by-code access, but should be rate-limited and monitored against enumeration/abuse.
+- The anonymous recipient-payment RPC locks the matched order, validates its tracking-code format, eligible status, BaridiMob method, recipient-pays condition, and payment state before recording a pending reference and notifying owner/authorized staff. It does not enforce cross-order uniqueness of the submitted payment reference; prior read-only data inspection found no existing non-empty references or duplicate groups. Confirm BaridiMob reference semantics before introducing a uniqueness rule.
+- `nexora_record_app_install` accepts a caller-supplied UUID and platform and inserts it with conflict-ignore. No authentication, per-IP/user rate limit, or attestation check appears in its function body; this creates a potential anonymous install-counter pollution/DoS vector. No abuse test was performed.
+- The most important privacy issue found in this pass is `public.nexora_can_view_story`: its current body permits the hard-coded owner, the story owner, or any authenticated user when `p_visibility='public'`. It does not enforce accepted-friend visibility for `friends` stories, nor a private/audience-restricted branch. Any story SELECT policy relying on this helper may therefore fail to enforce the intended friends/private story audience. This is a confirmed helper-logic defect from the live function definition; actual exposure still depends on each table's effective permissive/restrictive policies and grants. No story rows were read and no cross-account access was attempted.
+- `nexora_profile_details` checks authentication and `nexora_can_view_profile`, then applies per-field visibility flags. `nexora_delivery_courier_history` requires owner or active staff with history permission before returning history; its optional courier ID filter is therefore scoped behind that role check. `nexora_courier_get_assigned_order_details` filters results to assignments belonging to the caller's active courier record.
+- The inspected owner-only RPCs `nexora_owner_private_summary`, `nexora_owner_verified_members`, `nexora_owner_view_delivery_complaints`, and `nexora_owner_view_live_courier_locations` contain explicit owner or owner/permission checks. These are source-level observations, not adversarial runtime tests.
+
+### Required follow-up
+
+1. Correct `nexora_can_view_story` in an isolated migration/test first: explicitly model owner, public, accepted-friends, and private visibility, with owner exception handled deliberately.
+2. Add two-user RLS/RPC regression tests for story reads and ensure the policy predicate cannot be bypassed through another permissive policy.
+3. Add rate limiting/abuse controls to anonymous tracking and install-registration endpoints; consider server-side install attestation before counting installs.
+4. Review all remaining SECURITY DEFINER function bodies, not only the selected high-impact subset, and test each sensitive RPC with owner, authorized staff, unrelated authenticated user, and anonymous identities.
+5. Review the three invoker views' SQL definitions and verify that exposed columns are safe for their intended audience.
+
+No production function, view, policy, grant, row, Auth setting, or Storage object was changed. No live RPC was invoked for a write, no user data was queried, and no cross-account access test was performed.
