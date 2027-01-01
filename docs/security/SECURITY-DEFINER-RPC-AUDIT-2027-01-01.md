@@ -83,3 +83,29 @@ These sampled functions have useful in-function authorization checks. This is no
 - No client source call sites were changed or assumed.
 - No external gateway/edge rate-limit configuration was proven in this pass.
 - The 159 SECURITY DEFINER inventory is a first-pass index; 130 authenticated-executable functions remain to be reviewed individually.
+
+
+## 7. Follow-up authenticated RPC and ledger checks — read-only
+
+Additional definitions, table indexes, and triggers were inspected after the first pass.
+
+### Courier data and state transitions
+
+- `nexora_courier_get_assigned_order_details(uuid[])` requires an authenticated active courier and filters returned rows by the courier's own `user_id` and active assignment. While the assignment/order is still `assigned`, it returns a reduced JSON projection; later states return the detail row with customer-name fields removed unless `can_view_customer_names` is enabled. This is a useful object-scope check in the function body; it still needs runtime tests using two distinct courier identities and forged order UUIDs.
+- `nexora_courier_report_delivery(uuid)` requires the caller to map to an active courier and locks only an `in_transit` assignment belonging to that courier before delegating the delivered transition. The database function enforces courier-to-order ownership; runtime tests are still needed for replay and invalid-state transitions.
+- `nexora_assign_delivery_courier(uuid,uuid)` checks the owner helper, locks the order and selected courier, requires a recent active/online courier location, and rejects couriers with another active assignment.
+- `nexora_owner_review_courier_application(uuid,text)` checks the delivery-owner helper and locks a pending application before review.
+- `nexora_owner_record_courier_payout(uuid,numeric,text,text)` checks the delivery-owner helper and locks the courier row to serialize payout calculations. The current payout table indexes include the primary key and courier lookup index, but no unique index on `transfer_reference`; repeated references are therefore not blocked by a database uniqueness constraint in the inspected catalog. Add a normalized duplicate-reference guard/constraint only after confirming legitimate BaridiMob reference semantics and historical data.
+
+### Public payment and install controls
+
+- `nexora_public_submit_recipient_baridimob_payment(text,text)` validates tracking code/reference shape, locks the target order, checks payment method, status, payer, and existing payment state, then moves the payment to pending verification. Its body does not check whether the same reference is already recorded against another order. The inspected order indexes include tracking-code uniqueness but no unique index on `payment_reference`. This is a duplicate-reference control gap; no payment misuse was demonstrated.
+- `nexora_record_app_install(uuid,text)` inserts arbitrary non-null UUIDs and normalizes platform values, using the primary-key conflict to deduplicate a repeated UUID. No per-IP/device rate control or attestation exists in the function. An AFTER INSERT trigger also sends an owner notification for every newly accepted UUID, so high-volume unique UUID submissions could inflate both installation metrics and notification volume unless a trusted upstream limit exists.
+- `nexora_public_track_purchase(text)` accepts `NXP-` followed by 16 hex characters, whereas current merchant creation produces 24 hex characters and the dedicated merchant tracker accepts the 24-character form. This remains a confirmed API contract mismatch.
+
+### Scope and validation limits
+
+- The review is static catalog inspection; no production RPC was invoked with forged identities, and no live data was modified.
+- The Supabase security advisor currently reports 5 anonymous-callable and 128 authenticated-callable SECURITY DEFINER findings, plus the existing Auth warnings for leaked-password protection and phone OTP length. These are advisor findings, not proof that every callable function is exploitable.
+- The current PR head `40ce63aae3a6b1f362b8ea46a667f51543e69d63` has successful GitHub Actions results for NEXORA validation, Core Server Checks, and Cloudflare Pages build check. These CI results do not test the live database RPCs or prove production deployment.
+- No function, grant, index, trigger, RLS policy, Auth setting, Storage setting, or production data was changed.
