@@ -168,9 +168,16 @@ class MainActivity : Activity() {
     }
 
     private fun routeUrl(uri: Uri): Boolean {
-        val host = uri.host?.lowercase() ?: return true
+        val scheme = uri.scheme?.lowercase() ?: return true
+        val host = uri.host?.lowercase()
         val internalHost = host == NEXORA_HOST || host == SUPABASE_HOST
-        if (uri.scheme == "https" && internalHost) return false
+
+        // Keep only the official HTTPS app and its Supabase endpoint inside WebView.
+        if (scheme == "https" && internalHost) return false
+
+        // Hand common user actions to Android (phone, email, SMS, maps, and web links).
+        // Reject unknown schemes rather than passing arbitrary intents to other apps.
+        if (scheme !in setOf("https", "http", "mailto", "tel", "sms", "geo")) return true
 
         return try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
