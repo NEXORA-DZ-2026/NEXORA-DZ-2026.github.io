@@ -363,7 +363,7 @@ A read-only metadata exporter has been added on the architecture branch:
 - `server/scripts/export-storage-metadata.mjs`
 - `server/test/storage-metadata-export.test.mjs`
 
-It reads `storage.buckets`, `storage.objects`, and `storage.migrations` through a PostgreSQL connection in one `REPEATABLE READ READ ONLY` transaction. Rows are serialized as JSON without changing the managed schema or records. The export is paginated, bounded by a maximum row count, written atomically, and rolled back on query failure. The workflow now requires a separate `SUPABASE_DB_URL` GitHub secret and includes this metadata file in the encrypted archive. The PostgreSQL client is pinned to `pg@8.16.3`.
+It reads `storage.buckets`, `storage.objects`, and `storage.migrations` through a PostgreSQL connection in one `REPEATABLE READ READ ONLY` transaction. Rows are serialized as JSON without changing the managed schema or records. The export is paginated, bounded by a maximum row count, written atomically, and rolled back on query failure. The workflow now requires a separate `SUPABASE_DB_URL` GitHub secret and includes this metadata file in the encrypted archive. The PostgreSQL client is pinned to `pg@8.23.1`.
 
 Live read-only inventory on 2027-01-01:
 - `storage.buckets`: 8 rows.
