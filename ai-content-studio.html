@@ -120,7 +120,7 @@ $("makeScript").addEventListener("click",()=>{
  const targets=$("videoPlatform").value,ratio=$("videoRatio").value;
  const title=$("projectTitle").value.trim()||"مشروع فيديو NEXORA";
  const duration=targets==="YouTube"?120:targets==="Facebook"?60:45;
- const points=brief.split(/[.!؟؛\\n]+/).map(x=>x.trim()).filter(Boolean);
+ const points=brief.split(/[.!؟؛\n]+/).map(x=>x.trim()).filter(Boolean);
  const scenes=[
   ["المقدمة والخطّاف","لقطة افتتاحية جذابة تعرض الفكرة الأساسية."],
   ["تقديم الموضوع","تعريف سريع بما سيشاهده الجمهور ولماذا يهمه."],
@@ -142,7 +142,8 @@ $("makeScript").addEventListener("click",()=>{
 $("saveProject").addEventListener("click",async()=>{
  if(!user){status("scriptStatus","سجّل الدخول لحفظ المشروع في حسابك.","warn");return}
  if(!lastScript){status("scriptStatus","أنشئ السيناريو أولاً ثم احفظ المشروع.","warn");return}
- const rawTitle=$("projectTitle").value.trim()||$("videoBrief").value.trim().slice(0,120)||"مشروع فيديو جديد";\n const title=rawTitle.length<2?"مشروع فيديو جديد":rawTitle.slice(0,140);
+ const rawTitle=$("projectTitle").value.trim()||$("videoBrief").value.trim().slice(0,120)||"مشروع فيديو جديد";
+ const title=rawTitle.length<2?"مشروع فيديو جديد":rawTitle.slice(0,140);
  const payload={owner_id:user.id,title,brief:$("videoBrief").value.trim(),script:lastScript,target_platform:$("videoPlatform").value,aspect_ratio:$("videoRatio").value,project_state:"storyboard_ready",render_state:"not_connected",updated_at:new Date().toISOString()};
  const r=await db.from("nexora_ai_video_projects").insert(payload).select("id").single();
  if(r.error){status("scriptStatus","تعذر حفظ المشروع: "+r.error.message,"warn");return}
