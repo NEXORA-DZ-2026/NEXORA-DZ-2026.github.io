@@ -28,7 +28,7 @@
 <div class="field"><label for="videoPlatform">المنصة المستهدفة</label><select id="videoPlatform"><option value="TikTok + Instagram Reels">TikTok وInstagram Reels</option><option value="YouTube Shorts">YouTube Shorts</option><option value="Facebook">Facebook</option><option value="YouTube">YouTube فيديو أفقي</option><option value="all">كل المنصات</option></select></div>
 <div class="field"><label for="videoRatio">نسبة العرض</label><select id="videoRatio"><option value="9:16">عمودي 9:16</option><option value="16:9">أفقي 16:9</option><option value="1:1">مربع 1:1</option><option value="4:5">عمودي 4:5</option></select></div>
 </div>
-<div class="actions"><button class="btn primary" id="makeScript">إعداد السيناريو بالذكاء الاصطناعي</button><button class="btn ghost" id="copyScript">نسخ السيناريو</button></div>
+<div class="field"><label for="projectTitle">اسم مشروع الفيديو</label><input id="projectTitle" maxlength="140" placeholder="مثلاً: فيديو تعريفي شامل بمنصة NEXORA"></div><div class="actions"><button class="btn primary" id="makeScript">إعداد السيناريو بالذكاء الاصطناعي</button><button class="btn ghost" id="copyScript">نسخ السيناريو</button></div><div class="actions"><button class="btn secondary" id="saveProject">حفظ المشروع في حسابي</button><button class="btn ghost" id="loadProjects">مشاريعي المحفوظة</button><button class="btn ghost" id="exportProject">تصدير خطة المشروع JSON</button></div><div id="projectsList" class="small"></div>
 <div id="scriptStatus" class="status warn">اكتب وصف الفيديو ثم اضغط إعداد السيناريو. يتطلب ذلك تسجيل الدخول وتوفر خدمة NEXORA AI.</div>
 <div id="scriptOutput" class="output">سيظهر السيناريو هنا…</div>
 <div class="status warn"><strong>توليد الفيديو النهائي:</strong> غير مفعّل حالياً. لن يظهر زر توليد قابل للتنفيذ حتى يتم ربط نموذج فيديو حقيقي واختباره، بما في ذلك إخراج MP4 والصوت والمشاهد والشعار.</div>
@@ -123,6 +123,35 @@ $("makeScript").addEventListener("click",async()=>{
   const response=await fetch(SUPABASE_URL+"/functions/v1/nexora-ai-chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"apikey":SUPABASE_KEY},body:JSON.stringify({messages:[{role:"user",content:"أنت مساعد إنتاج فيديو في NEXORA. أعد خطة إنتاج عملية باللغة العربية لهذا الطلب، مع: الفكرة، الجمهور، المدة المقترحة، المشاهد مرقمة ولكل مشهد الوصف البصري والحركة والنص الظاهر والتعليق الصوتي ومدته، الموسيقى والمؤثرات، الانتقالات، ثم قائمة فحص قبل التصدير. لا تدّع أنك أنشأت فيديو. لا تخترع مزايا للمنصة لم يذكرها المستخدم. اجعل شعار NEXORA صغيراً وواضحاً ضمن مساحة آمنة في كل مشهد. المنصة المستهدفة: "+$("videoPlatform").value+"؛ نسبة العرض: "+$("videoRatio").value+". طلب المستخدم: "+brief}]})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"تعذر إعداد السيناريو");lastScript=result.reply||"";if(!lastScript)throw new Error("لم يصل سيناريو من الخدمة");$("scriptOutput").textContent=lastScript;status("scriptStatus","تم إعداد السيناريو النصي. لم يتم إنشاء ملف فيديو.","good");
  }catch(err){status("scriptStatus","تعذر إعداد السيناريو: "+err.message,"warn")}finally{$("makeScript").disabled=false;$("makeScript").textContent="إعداد السيناريو بالذكاء الاصطناعي"}
+});
+
+$("saveProject").addEventListener("click",async()=>{
+ if(!user){status("scriptStatus","سجّل الدخول لحفظ المشروع في حسابك.","warn");return}
+ if(!lastScript){status("scriptStatus","أنشئ السيناريو أولاً ثم احفظ المشروع.","warn");return}
+ const title=$("projectTitle").value.trim()||$("videoBrief").value.trim().slice(0,120)||"مشروع فيديو جديد";
+ const payload={owner_id:user.id,title,brief:$("videoBrief").value.trim(),script:lastScript,target_platform:$("videoPlatform").value,aspect_ratio:$("videoRatio").value,project_state:"storyboard_ready",render_state:"not_connected",updated_at:new Date().toISOString()};
+ const r=await db.from("nexora_ai_video_projects").insert(payload).select("id").single();
+ if(r.error){status("scriptStatus","تعذر حفظ المشروع: "+r.error.message,"warn");return}
+ status("scriptStatus","تم حفظ مشروع الفيديو وخطة المشاهد في حسابك. لم يتم إنشاء MP4.","good");await listProjects();
+});
+$("loadProjects").addEventListener("click",listProjects);
+async function listProjects(){
+ if(!user){$("projectsList").textContent="سجّل الدخول لعرض مشاريعك.";return}
+ const r=await db.from("nexora_ai_video_projects").select("id,title,project_state,render_state,updated_at").eq("owner_id",user.id).order("updated_at",{ascending:false}).limit(30);
+ if(r.error){$("projectsList").textContent="تعذر تحميل المشاريع: "+r.error.message;return}
+ const rows=r.data||[];
+ $("projectsList").innerHTML=rows.length?'<div class="panel"><strong>مشاريعك المحفوظة</strong>'+rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:9px 0"><span>'+esc(x.title)+'<br><small>'+esc(x.project_state)+' • '+esc(x.render_state)+'</small></span><button class="btn danger" data-project-delete="'+x.id+'">حذف</button></div>').join("")+'</div>':'لا توجد مشاريع محفوظة بعد.';
+}
+$("projectsList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-project-delete]");if(!b||!user)return;
+ if(!confirm("حذف هذا المشروع نهائياً؟"))return;
+ const r=await db.from("nexora_ai_video_projects").delete().eq("id",b.dataset.projectDelete).eq("owner_id",user.id);
+ if(r.error){$("projectsList").textContent="تعذر حذف المشروع: "+r.error.message;return}await listProjects();
+});
+$("exportProject").addEventListener("click",()=>{
+ if(!lastScript){status("scriptStatus","لا توجد خطة لتصديرها.","warn");return}
+ const data={title:$("projectTitle").value.trim(),brief:$("videoBrief").value,target_platform:$("videoPlatform").value,aspect_ratio:$("videoRatio").value,script:lastScript,render_state:"not_connected",exported_at:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexora-video-project.json";a.click();URL.revokeObjectURL(url);status("scriptStatus","تم تصدير خطة المشروع بصيغة JSON، وليس فيديو MP4.","good");
 });
 $("copyScript").addEventListener("click",async()=>{if(!lastScript){status("scriptStatus","لا يوجد سيناريو لنسخه بعد.","warn");return}try{await navigator.clipboard.writeText(lastScript);status("scriptStatus","تم نسخ السيناريو.","good")}catch{status("scriptStatus","تعذر النسخ من المتصفح.","warn")}});
 init();
