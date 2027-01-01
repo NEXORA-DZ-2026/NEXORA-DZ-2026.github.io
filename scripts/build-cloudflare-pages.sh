@@ -22,6 +22,7 @@ required_files=(
   brand.svg
   robots.txt
   sitemap.xml
+  _headers
 )
 
 for file in "${required_files[@]}"; do
