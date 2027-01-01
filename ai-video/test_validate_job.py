@@ -59,6 +59,24 @@ class VideoJobContractTests(unittest.TestCase):
         job["platforms"] = ["some_other_app"]
         self.assertIn("platforms contains an unsupported target", validate_job(job))
 
+    def test_non_string_platform_is_rejected(self):
+        job = valid_job()
+        job["platforms"] = [None]
+        self.assertIn("platforms contains an unsupported target", validate_job(job))
+
+    def test_empty_page_identifier_is_rejected(self):
+        job = valid_job()
+        job["pages"] = ["home", "   "]
+        self.assertIn(
+            "pages must be a non-empty list of page identifiers",
+            validate_job(job),
+        )
+
+    def test_duplicate_platforms_are_rejected(self):
+        job = valid_job()
+        job["platforms"] = ["tiktok", "tiktok"]
+        self.assertIn("platforms must not contain duplicates", validate_job(job))
+
 
 if __name__ == "__main__":
     unittest.main()
