@@ -465,3 +465,23 @@ The NEXORA core-server session exchange currently requires verified `tenant_id` 
 - https://supabase.com/docs/guides/auth/auth-hooks
 
 Before connecting the core server to real NEXORA sessions, define and test the claim contract against the actual token issuer. A trusted server-side mapping or reviewed access-token hook must supply the tenant and role claims, and tests must prove that users cannot self-assign them through user metadata. Do not enable a production hook or alter Auth settings as part of this PR. This integration gate remains OPEN.
+
+
+### Read-only Auth schema inventory (2027-01-01)
+
+A metadata-only inspection of the live project's `auth` schema was performed after the recovery design review. No Auth row values were selected or exported, and no writes were issued.
+
+Observed base tables (27):
+`audit_log_entries`, `custom_oauth_providers`, `flow_state`, `identities`, `instances`, `mfa_amr_claims`, `mfa_challenges`, `mfa_factors`, `mfa_recovery_code_sets`, `mfa_recovery_codes`, `oauth_authorizations`, `oauth_client_states`, `oauth_clients`, `oauth_consents`, `one_time_tokens`, `refresh_tokens`, `saml_providers`, `saml_relay_states`, `schema_migrations`, `scim_tokens`, `scim_users`, `sessions`, `sso_domains`, `sso_providers`, `users`, `webauthn_challenges`, `webauthn_credentials`.
+
+Metadata estimates from `pg_stat_user_tables.n_live_tup` at inspection time:
+- `auth.users`: 5 estimated rows; 35 columns.
+- `auth.identities`: 5 estimated rows; 9 columns.
+- `auth.sessions`: 10 estimated rows; 15 columns.
+- `auth.refresh_tokens`: 14 estimated rows; 9 columns.
+- `auth.mfa_amr_claims`: 10 estimated rows; 5 columns.
+- Other listed tables reported zero estimated live rows; `auth.schema_migrations` reported 85.
+
+These are PostgreSQL statistics estimates, not exact counts or a promise that every table is safe to omit. The schema contains substantially more than user profiles: active session/token state, MFA, WebAuthn, OAuth, SAML, SCIM and provider configuration. A recovery design must explicitly classify each table as (a) durable account/identity data, (b) short-lived session/challenge state that should be invalidated and re-created rather than copied, or (c) provider/configuration data requiring a separate supported export. Do not copy live sessions, refresh tokens, one-time tokens, challenges, or MFA recovery secrets into a routine account export. Do not assume zero estimated rows means the feature is unused without checking exact counts and settings through approved read-only methods.
+
+This inspection does not prove that Auth can be reconstructed from SQL. It strengthens the existing OPEN gate: Auth recovery requires a table-by-table allowlist, credential-handling review, supported import path, and disposable-project restore drill.
