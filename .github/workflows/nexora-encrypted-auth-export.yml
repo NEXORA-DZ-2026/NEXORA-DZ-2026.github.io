@@ -37,6 +37,13 @@ jobs:
             exit 1
           fi
 
+      - name: Install encryption tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes age
+
       - name: Export complete Auth schema and encrypt
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
