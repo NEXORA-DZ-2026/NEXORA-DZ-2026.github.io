@@ -234,9 +234,9 @@ node --test server/test/video-rendition-batch.test.mjs
 queue table in the unexposed `nexora_core` schema. The migration is a file only;
 it has not been applied to Supabase or production. The backend adapter
 `server/core/postgres-video-rendition-queue.mjs` provides idempotent enqueue,
-bounded `FOR UPDATE SKIP LOCKED` claims, random lease tokens, lease-guarded
-completion/failure, capped exponential retry, exhausted-lease dead lettering,
-and owner-scoped cancellation before claim. Source paths must be prefixed by
+bounded `FOR UPDATE SKIP LOCKED` claims, random lease tokens, lease heartbeat/renewal, lease-guarded completion/failure
+that rejects expired workers, capped exponential retry, exhausted-lease dead
+lettering, owner-scoped job status, and owner-scoped cancellation before claim. Source paths must be prefixed by
 the owner UUID and source bucket/targets are allowlisted. The adapter does not
 download source media, invoke FFmpeg, call Storage, expose HTTP endpoints, or
 provision worker credentials.
