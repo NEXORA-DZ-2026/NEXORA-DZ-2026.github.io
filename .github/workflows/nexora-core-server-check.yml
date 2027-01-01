@@ -14,6 +14,7 @@ on:
       - "server/**"
       - ".github/workflows/nexora-core-server-check.yml"
       - ".github/workflows/nexora-encrypted-db-export.yml"
+      - ".github/workflows/nexora-encrypted-storage-export.yml"
   workflow_dispatch:
 
 permissions:
@@ -31,8 +32,8 @@ jobs:
         with:
           node-version: 22
 
-      - name: Validate guarded Storage workflow syntax and expressions
-        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/nexora-encrypted-storage-export.yml
+      - name: Validate database and Storage export workflow syntax and expressions
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/nexora-encrypted-db-export.yml .github/workflows/nexora-encrypted-storage-export.yml
 
       - name: Syntax-check server modules
         run: |
