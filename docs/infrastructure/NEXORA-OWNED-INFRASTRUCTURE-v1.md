@@ -104,3 +104,66 @@ No production cutover until all applicable gates pass:
 ## 7. Definition of done
 
 A phase is complete only when its artifacts are committed, automated checks pass, security review is recorded, backup/restore and rollback evidence exists where relevant, and required real-device/user acceptance tests pass. Documentation or code generation alone is not proof of production readiness.
+
+
+## 8. Mandatory design direction: NEXORA-designed server platform
+
+The target is not to rename third-party servers. NEXORA will design, specify, implement, test, and own the server-side software platform and its operational control plane. The platform must be deployable on hardware we control and portable to independently selected infrastructure. Existing providers remain temporary compatibility dependencies until replacements pass migration gates.
+
+### 8.1 What "our own servers" means
+
+- NEXORA owns the source code, API protocols, service orchestration, configuration templates, database schemas/migrations, security policies, deployment automation, monitoring rules, and recovery procedures.
+- NEXORA-designed services must not require a single cloud vendor's proprietary runtime or database API.
+- Use mature, audited foundations for operating systems, cryptographic libraries, TLS, PostgreSQL, and container isolation. Do not invent cryptographic algorithms, authentication primitives, or a new kernel merely to claim originality.
+- Physical hardware ownership is a separate later decision. Until NEXORA operates hardware in a controlled facility, rented compute remains provider-owned hardware even when the software stack is ours.
+- Every service must have a documented replacement path and exportable data format.
+
+### 8.2 NEXORA Secure Core — defense in depth
+
+Security objective: make compromise difficult, limit the blast radius, detect intrusion quickly, and recover safely. Absolute "unhackable" security cannot be honestly guaranteed; security must be continuously tested and improved.
+
+Required controls:
+1. **Zero-trust identity:** authenticate every service-to-service call; short-lived credentials; mutual TLS internally; workload identity; no shared permanent admin tokens.
+2. **Least privilege:** deny by default; separate human, service, deployment, database, and emergency roles; just-in-time privileged access; mandatory MFA for privileged operators.
+3. **Network isolation:** public edge separated from private application, database, storage, and management networks; no public database ports; strict egress allowlists; admin plane reachable only through a hardened access gateway.
+4. **Data protection:** TLS in transit; strong encryption at rest; keys held separately from data; key rotation and revocation; sensitive fields minimized; secrets never stored in source code or ordinary logs.
+5. **Application security:** secure-by-default API contracts; strict input validation; output encoding; CSRF protections where applicable; rate and abuse limits; replay protection; idempotency; safe file type/size scanning; authorization checked server-side on every object.
+6. **Database security:** private network only; separate migration/runtime roles; row-level and domain-level authorization; audited privileged functions; parameterized queries; encrypted backups; tested point-in-time recovery.
+7. **Build and supply chain:** protected branches; reviewed changes; pinned dependencies and container digests; automated secret, dependency, SAST and image scans; signed release artifacts; reproducible builds where practical; software bill of materials.
+8. **Runtime hardening:** minimal immutable images; non-root services; read-only filesystems where possible; seccomp/capability restrictions; timely security patches; isolated workloads; resource quotas.
+9. **Detection and response:** tamper-evident audit logs; security alerts; anomaly detection; documented incident playbooks; credential revocation; forensic preservation; recovery exercises.
+10. **Resilience:** encrypted offline/immutable backups; independent backup credentials; regular restore drills; multi-zone or geographically separate recovery only when resources permit; DDoS and upstream network risks explicitly documented.
+
+### 8.3 NEXORA service families to design and own
+
+- NEXORA Edge Gateway and API Router.
+- NEXORA Identity and Session Authority (introduced only after a safe identity migration plan).
+- NEXORA Core Domain Services for social, messaging, stores, delivery, jobs, and promotion.
+- NEXORA Data Engine built on portable PostgreSQL, with owned migration and backup tooling.
+- NEXORA Object Vault with private access, signed links, lifecycle and integrity checks.
+- NEXORA Event Bus and Job Scheduler with durable delivery and idempotent consumers.
+- NEXORA Notification Hub with in-app delivery as the canonical record and replaceable push adapters.
+- NEXORA Security Operations Plane for audit, policy, secrets integration, monitoring, incident response, and recovery.
+- NEXORA AI Gateway as a provider-neutral interface; NEXORA-owned inference is a separate future program and must not be claimed until models and serving infrastructure are actually owned and tested.
+
+These are product/service designs and ownership boundaries, not claims that these services already exist.
+
+### 8.4 Security acceptance gates
+
+No service is production-eligible until:
+- threat model and data-flow diagram are reviewed;
+- authentication, authorization, tenant isolation, and abuse cases have automated negative tests;
+- dependency, secret, static-code, container, and infrastructure scans are clean or have formally accepted, time-bounded exceptions;
+- independent penetration testing is completed for internet-facing critical services before broad launch and after major security changes;
+- backup restoration, credential rotation, incident containment, and rollback are demonstrated;
+- load, failover, and resource-exhaustion tests pass;
+- all critical/high findings are fixed and retested; medium findings have owners and deadlines;
+- security logs and alerts are verified without leaking secrets or personal data.
+
+### 8.5 Explicit exclusions
+
+- Never promise that a server or application is "impossible to hack".
+- Never build custom cryptography or replace mature security primitives with home-made algorithms.
+- Never expose database, storage administration, or orchestration control ports directly to the public internet.
+- Never migrate or disable Supabase, Firebase, GitHub Pages, or any active production dependency until its replacement has passed the full acceptance gates and the owner approves cutover.
+- Never interpret a successful CI run as proof of penetration resistance, production resilience, or real-device acceptance.
