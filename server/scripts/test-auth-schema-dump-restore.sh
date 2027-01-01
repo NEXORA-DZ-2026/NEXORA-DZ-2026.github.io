@@ -7,11 +7,7 @@ command -v docker >/dev/null
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-cat > "$work/rehearsal.sh" <<'INNER'
-#!/usr/bin/env bash
-set -euo pipefail
-
-psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+cat > "$work/bootstrap.sql" <<'SQL'
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'supabase_auth_admin') THEN
@@ -23,15 +19,12 @@ BEGIN
 END
 $$;
 SELECT 'CREATE DATABASE auth_export_source' WHERE NOT EXISTS
-  (SELECT 1 FROM pg_database WHERE datname = 'auth_export_source')\\gexec
+  (SELECT 1 FROM pg_database WHERE datname = 'auth_export_source')\gexec
 SELECT 'CREATE DATABASE auth_export_target' WHERE NOT EXISTS
-  (SELECT 1 FROM pg_database WHERE datname = 'auth_export_target')\\gexec
+  (SELECT 1 FROM pg_database WHERE datname = 'auth_export_target')\gexec
 SQL
 
-SOURCE_URL="${TEST_DATABASE_URL%/*}/auth_export_source"
-TARGET_URL="${TEST_DATABASE_URL%/*}/auth_export_target"
-
-psql "$SOURCE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+cat > "$work/source.sql" <<'SQL'
 CREATE SCHEMA auth AUTHORIZATION supabase_auth_admin;
 CREATE TABLE auth.users (
   id uuid PRIMARY KEY,
@@ -56,14 +49,18 @@ INSERT INTO auth.identities VALUES
    'email', 'fixture@nexora.invalid');
 SQL
 
-pg_dump --dbname="$SOURCE_URL" --schema=auth --no-owner --format=plain \
-  --file=/work/auth-schema.sql
+cat > "$work/rehearsal.sh" <<'INNER'
+#!/usr/bin/env bash
+set -euo pipefail
+psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f /work/bootstrap.sql
+SOURCE_URL="${TEST_DATABASE_URL%/*}/auth_export_source"
+TARGET_URL="${TEST_DATABASE_URL%/*}/auth_export_target"
+psql "$SOURCE_URL" -v ON_ERROR_STOP=1 -f /work/source.sql
+pg_dump --dbname="$SOURCE_URL" --schema=auth --no-owner --format=plain --file=/work/auth-schema.sql
 test -s /work/auth-schema.sql
 grep -Eq "^CREATE SCHEMA auth;" /work/auth-schema.sql
 grep -Eq "CREATE TABLE auth\\.(users|identities)" /work/auth-schema.sql
-
 psql "$TARGET_URL" --set ON_ERROR_STOP=1 --file=/work/auth-schema.sql
-
 restored_users="$(psql "$TARGET_URL" -Atqc "SELECT count(*) FROM auth.users WHERE id = '00000000-0000-4000-8000-000000000001'")"
 restored_identities="$(psql "$TARGET_URL" -Atqc "SELECT count(*) FROM auth.identities WHERE user_id = '00000000-0000-4000-8000-000000000001'")"
 if [[ "$restored_users" != 1 || "$restored_identities" != 1 ]]; then
