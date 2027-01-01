@@ -58,3 +58,34 @@ The story test uses synthetic fixture tables and a synthetic helper function. It
 ## Change safety
 
 This report records observations only. It makes no production database changes and does not authorize merging PR #60.
+
+
+## Follow-up: live story visibility and policy audit (2027-01-01)
+
+A second read-only inspection of the live Supabase catalog reviewed the exact definition of `public.nexora_can_view_story(uuid,text)`, all effective policies listed for `public.stories`, its constraints, the friend helper, and the related UI choices in the PR branch. No story rows were selected and no production objects or settings were changed.
+
+### Live database facts
+
+- `public.stories` has RLS enabled (but `FORCE ROW LEVEL SECURITY` is false); authenticated has SELECT/INSERT/UPDATE/DELETE grants, while anon has no SELECT grant.
+- The permissive SELECT policy requires an unexpired story and either the caller owns the row or `nexora_can_view_story(user_id, visibility)` returns true.
+- A separate RESTRICTIVE `nx_gate_*` policy requires the signed `app_metadata.nexora_verified` claim or the configured owner identity. This gate narrows access; it is not a permissive OR bypass.
+- The live `nexora_can_view_story` function is SQL STABLE SECURITY DEFINER with an empty search_path. Its current logic allows the configured owner, the story owner, or a signed-in viewer when visibility is exactly `public`. It does not check an accepted friendship or a follower relationship.
+- The live `stories_visibility_check` constraint accepts only `public` and `friends_followers`.
+- The existing `nexora_are_friends(uuid,uuid)` helper checks an `accepted` row in `friend_requests`, and only returns true when the caller is one of the two supplied users. It is a possible building block for friend visibility, but it does not implement follower visibility.
+- The `follows` table stores directional `follower_id` and `following_id` edges. Its insert policy permits a user to create their own follow edge. The current story helper does not consult this table.
+
+### UI/database contract mismatch
+
+The current branch's story audience selector exposes `public`, `friends_followers`, and `friends_only`, and displays a warning that friend/follower options need to be connected to relationship policies before adoption. The live database constraint does not accept `friends_only`. The UI warning is therefore appropriate; the option must not be treated as supported until a migration and server-side semantics are agreed and tested.
+
+### Security and product conclusion
+
+- There is no evidence from this catalog review that an unaccepted friend can read a private/friends story through the helper; the more immediate defect is that non-public audiences are not implemented by the helper and are therefore denied to ordinary viewers (except the owner path).
+- Do not loosen the helper by simply returning true for `friends_followers`. That would expose stories to every signed-in viewer unless the accepted-friend and directional-follower predicates are checked explicitly.
+- Product semantics remain unresolved for `friends_followers`: whether it means accepted friends only, any follower, or both accepted friends and followers. The existing UI label says both; the database has distinct relationship structures. This needs an explicit product decision before a migration.
+- The `friends_only` UI value conflicts with the live CHECK constraint and needs either removal from the UI or a planned schema expansion with matching server-side enforcement.
+- The synthetic regression fixture earlier in this report does not call the live helper; it is not evidence that live story visibility passes.
+
+### Verification boundary
+
+This was a read-only catalog and source inspection. No authenticated API calls with separate test accounts were performed; no story content was read; no migration was applied; no production data or permissions changed. PR #60 remains a draft and unmerged.
