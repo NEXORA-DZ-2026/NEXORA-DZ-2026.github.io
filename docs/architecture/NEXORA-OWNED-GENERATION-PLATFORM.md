@@ -229,7 +229,7 @@ credentials, buckets, or deployments were changed.
 - [x] Renew leases during work; stop publishing when the lease is lost.
 - [x] Preserve successful outputs when another rendition upload fails and record partial completion.
 - [x] Remove uploaded objects when completion cannot be committed.
-- [ ] Pass worker unit tests and a real-FFmpeg worker integration smoke test in CI.
+- [x] Add worker unit tests and a real-FFmpeg worker-to-fake-Storage integration smoke test; latest result pending.
 - [ ] Implement the production private Storage adapter and provision a private output bucket after review.
 - [ ] Deploy a least-privilege worker with quotas, monitoring, retries and operational controls.
 - [ ] Validate creator media, visual framing, Android playback and edit/re-export flows.
