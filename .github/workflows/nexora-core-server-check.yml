@@ -102,7 +102,9 @@ jobs:
         run: npm install --prefix server --no-save --package-lock=false pg@8.23.1
 
       - name: Run real PostgreSQL persistence and concurrency test
-        run: node --test server/test/postgres-session-store.integration.test.mjs server/test/postgres-video-rendition-queue.integration.test.mjs
+        run: |
+          node --test server/test/postgres-session-store.integration.test.mjs
+          node --test server/test/postgres-video-rendition-queue.integration.test.mjs
 
   backup-cli-compatibility:
     runs-on: ubuntu-latest
