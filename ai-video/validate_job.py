@@ -10,9 +10,12 @@ PRESETS_PATH = Path(__file__).with_name("platform-presets.json")
 ALLOWED_PLATFORMS = {"tiktok", "instagram_reels", "facebook_reels", "youtube_shorts"}
 SAFE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$")
 FORBIDDEN_KEYS = {
-    "password", "otp", "token", "access_token", "refresh_token",
-    "cookie", "cookies", "session", "session_token", "authorization",
+    "password", "otp", "token", "accesstoken", "refreshtoken",
+    "cookie", "cookies", "session", "sessiontoken", "sessionid",
+    "authorization", "apikey", "clientsecret", "privatekey",
+    "bearer", "csrf", "idtoken", "jwt", "secret",
 }
+URL_PATTERN = re.compile(r"(?:https?|wss?|file|data):\\s*//|^data:", re.IGNORECASE)
 
 
 def load_presets() -> dict[str, Any]:
@@ -28,12 +31,15 @@ def validate_job(job: dict[str, Any]) -> list[str]:
     def scan_keys(value: Any, path: str = "job") -> None:
         if isinstance(value, dict):
             for key, child in value.items():
-                if str(key).lower() in FORBIDDEN_KEYS:
+                normalized_key = re.sub(r"[^a-z0-9]", "", str(key).lower())
+                if normalized_key in FORBIDDEN_KEYS or normalized_key.endswith("token") or normalized_key.endswith("secret"):
                     errors.append(f"{path}.{key} is forbidden; use a secure session handoff")
                 scan_keys(child, f"{path}.{key}")
         elif isinstance(value, list):
             for index, child in enumerate(value):
                 scan_keys(child, f"{path}[{index}]")
+        elif isinstance(value, str) and URL_PATTERN.search(value.strip()):
+            errors.append(f"{path} contains a URL or data URI; use an approved page identifier")
 
     scan_keys(job)
 
