@@ -1,0 +1,46 @@
+import { createOwnedNetworkCampaign } from "./owned-ad-network.mjs";
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function uuid(v,n){if(typeof v!=="string"||!UUID.test(v))throw new TypeError("Invalid "+n)}
+function amount(v,n){if(!Number.isSafeInteger(v)||v<0||v>100000000000)throw new TypeError("Invalid "+n)}
+export function createPostgresOwnedAdNetwork(pool,{now=()=>new Date()}={}){
+ if(!pool||typeof pool.connect!=="function"||typeof pool.query!=="function")throw new TypeError("A pg-compatible pool is required");
+ async function tx(fn){const c=await pool.connect();try{await c.query("BEGIN");const r=await fn(c);await c.query("COMMIT");return r}catch(e){try{await c.query("ROLLBACK")}catch{}throw e}finally{c.release()}}
+ async function createCampaign({campaign:input,campaignFeeMinorUnits,creatorPayoutMinorUnits=0,currency="DZD"}){
+  amount(campaignFeeMinorUnits,"campaign fee");amount(creatorPayoutMinorUnits,"creator payout");
+  if(creatorPayoutMinorUnits>campaignFeeMinorUnits)throw new TypeError("Creator payout exceeds campaign fee");
+  if(typeof currency!=="string"||!/^[A-Z]{3}$/.test(currency))throw new TypeError("Invalid campaign currency");
+  const c=createOwnedNetworkCampaign(input);
+  return tx(async db=>{
+   const r=await db.query(`INSERT INTO nexora_core.owned_ad_campaigns
+   (id,owner_id,placements,targeting,starts_at,ends_at,daily_frequency_cap,daily_impression_target,creative,creative_sha256,payment_status,payment_verified_at,campaign_fee_minor_units,creator_payout_minor_units,status)
+   VALUES($1,$2,$3::jsonb,$4::jsonb,$5,$6,$7,$8,$9::jsonb,$10,$11,$12,$13,$14,$15)
+   RETURNING id,owner_id,status,starts_at,ends_at,created_at`,
+   [c.id,c.ownerId,JSON.stringify(c.placements),JSON.stringify(c.targeting),c.startsAt,c.endsAt,c.dailyFrequencyCap,c.dailyImpressionTarget,JSON.stringify(c.creative),c.creative.sha256,c.paymentStatus,input.paymentVerifiedAt,campaignFeeMinorUnits,creatorPayoutMinorUnits,c.status]);
+   await db.query(`INSERT INTO nexora_core.owned_ad_revenue_ledger(campaign_id,gross_campaign_revenue_minor_units,creator_payout_minor_units,nexora_net_revenue_minor_units,external_platform_spend_minor_units,currency) VALUES($1,$2,$3,$4,0,$5)`,[c.id,campaignFeeMinorUnits,creatorPayoutMinorUnits,campaignFeeMinorUnits-creatorPayoutMinorUnits,currency]);
+   return Object.freeze(r.rows[0]);
+  });
+ }
+ async function recordImpression({campaignId,viewerId,placement,visibleRatio,visibleMs}){
+  uuid(campaignId,"campaign ID");uuid(viewerId,"viewer ID");
+  if(!["feed","stories","video_feed","stores"].includes(placement))throw new TypeError("Invalid placement");
+  if(typeof visibleRatio!=="number"||visibleRatio<.5||visibleRatio>1)throw new TypeError("Impression is not viewable");
+  if(!Number.isSafeInteger(visibleMs)||visibleMs<1000)throw new TypeError("Impression view duration is too short");
+  const t=now(),day=t.toISOString().slice(0,10);
+  return tx(async db=>{
+   const locked=await db.query("SELECT id,placements,starts_at,ends_at,daily_frequency_cap,daily_impression_target,status,payment_status FROM nexora_core.owned_ad_campaigns WHERE id=$1 FOR UPDATE",[campaignId]);
+   const c=locked.rows?.[0];
+   if(!c||c.status!=="approved_for_internal_distribution"||c.payment_status!=="paid")return Object.freeze({recorded:false,reason:"campaign_not_deliverable"});
+   if(t<new Date(c.starts_at)||t>=new Date(c.ends_at))return Object.freeze({recorded:false,reason:"campaign_outside_paid_window"});
+   if(!c.placements.includes(placement))return Object.freeze({recorded:false,reason:"placement_not_authorized"});
+   const counts=await db.query("SELECT count(*)::integer AS total,count(*) FILTER(WHERE viewer_id=$2)::integer AS viewer_total FROM nexora_core.owned_ad_impressions WHERE campaign_id=$1 AND impression_day=$3::date",[campaignId,viewerId,day]);
+   if(counts.rows[0].total>=c.daily_impression_target)return Object.freeze({recorded:false,reason:"daily_campaign_target_reached"});
+   if(counts.rows[0].viewer_total>=c.daily_frequency_cap)return Object.freeze({recorded:false,reason:"viewer_frequency_cap_reached"});
+   const r=await db.query(`INSERT INTO nexora_core.owned_ad_impressions(campaign_id,viewer_id,placement,impression_day,visible_ratio,visible_ms,observed_at)
+    VALUES($1,$2,$3,$4::date,$5,$6,$7) ON CONFLICT(campaign_id,viewer_id,impression_day) DO NOTHING
+    RETURNING id,campaign_id,viewer_id,placement,impression_day,observed_at`,[campaignId,viewerId,placement,day,visibleRatio,visibleMs,t]);
+   return r.rows[0]?Object.freeze({recorded:true,impression:Object.freeze(r.rows[0]),dailyTotal:counts.rows[0].total+1}):Object.freeze({recorded:false,reason:"duplicate_daily_viewer_impression"});
+  });
+ }
+ async function getRevenueSummary({ownerId}){uuid(ownerId,"owner ID");const r=await pool.query(`SELECT count(*)::integer AS campaign_count,COALESCE(sum(l.gross_campaign_revenue_minor_units),0)::bigint AS gross_campaign_revenue_minor_units,COALESCE(sum(l.creator_payout_minor_units),0)::bigint AS creator_payout_minor_units,COALESCE(sum(l.nexora_net_revenue_minor_units),0)::bigint AS nexora_net_revenue_minor_units,COALESCE(sum(l.external_platform_spend_minor_units),0)::bigint AS external_platform_spend_minor_units FROM nexora_core.owned_ad_campaigns c JOIN nexora_core.owned_ad_revenue_ledger l ON l.campaign_id=c.id WHERE c.owner_id=$1`,[ownerId]);return Object.freeze(r.rows[0])}
+ return Object.freeze({createCampaign,recordImpression,getRevenueSummary});
+}
