@@ -1343,6 +1343,29 @@ table{max-width:100%}
 @media(max-width:380px){.nx-ai-profile-cover{min-height:145px;padding:16px}.nx-ai-profile-cover>img{width:88px;height:88px}.nx-ai-profile-cover strong{font-size:23px}}
 
 </style>
+
+<style id="nx-unified-search-page-styles">
+#otherPage:has(.nx-search-page){width:100%;max-width:none;margin:0 auto;padding:0 0 90px}
+#otherPage:has(.nx-search-page)>.card{background:transparent;box-shadow:none;border:0;border-radius:0;padding:0;margin:0}
+#otherPage:has(.nx-search-page) #otherTitle{display:none}
+#otherPage .nx-search-page{width:min(100%,900px);max-width:900px;margin:0 auto;padding:clamp(12px,3vw,26px)}
+.nx-search-hero{padding:clamp(18px,4vw,30px);border:1px solid #d9d8f4;border-radius:24px;background:linear-gradient(145deg,#fff 0%,#f4f2ff 58%,#edf8ff 100%);box-shadow:0 12px 35px #29205b0d}
+.nx-search-heading{display:flex;align-items:center;gap:13px;margin-bottom:20px}
+.nx-search-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(135deg,#1877f2,#7655df);color:#fff;font-size:35px;font-weight:800;line-height:1}
+.nx-search-title{font-size:clamp(21px,4vw,28px);font-weight:900;color:#202044}
+.nx-search-subtitle{font-size:13px;line-height:1.7;color:#74758b;margin-top:5px}
+.nx-search-input-wrap{display:flex;align-items:center;gap:10px;min-height:58px;padding:0 16px;border:2px solid #d9d4f6;border-radius:17px;background:#fff;color:#6a55bd;box-shadow:0 5px 18px #4a38a00c}
+.nx-search-input-wrap:focus-within{border-color:#7655df;box-shadow:0 0 0 4px #7655df18}
+.nx-search-input-wrap>span{font-size:30px;line-height:1}
+.nx-search-input-wrap input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#202124;font-size:16px;padding:14px 0}
+.nx-search-input-wrap button{width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:#f0edff;color:#5b45b4;font-size:23px;line-height:1}
+.nx-search-hint{margin-top:12px;color:#77788e;font-size:12px;line-height:1.7}
+.nx-search-results{margin-top:16px}
+.nx-search-results>.card{border:1px solid var(--line);border-radius:18px;box-shadow:0 5px 20px #10152b08}
+.nx-search-results .section-title{font-size:15px}
+@media(max-width:560px){#otherPage:has(.nx-search-page){padding:0 0 82px}.nx-search-hero{border-radius:0 0 22px 22px;padding:20px 15px}.nx-search-input-wrap{min-height:54px}.nx-search-results{padding:0 10px}.nx-search-results>.card{padding:13px}}
+@media(prefers-reduced-motion:no-preference){.nx-search-input-wrap{transition:border-color .18s,box-shadow .18s}}
+</style>
 </head>
 <body>
 <script>
@@ -1561,7 +1584,7 @@ table{max-width:100%}
 })();
 </script>
 <div id="app" class="hidden">
-<header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><img src="./brand.svg" alt="NEXORA — كل ما تحتاجه في مكان واحد" class="nx-brand-lockup"></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث عن أشخاص أو منشورات أو أخبار أو فيديوهات" aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
+<header><div class="top"><button class="circle menu-button" onclick="toggleDrawer()" aria-label="القائمة">☰</button><div class="brand-wrap"><img src="./brand.svg" alt="NEXORA — كل ما تحتاجه في مكان واحد" class="nx-brand-lockup"></div><div class="top-actions"><input id="searchInput" class="search" placeholder="ابحث في NEXORA..." aria-label="بحث NEXORA"></div><div class="top-quick-actions"><div class="nx-top-more-wrap"><button class="circle nx-top-more" type="button" onclick="toggleNexoraBubbleMenu(event)" aria-label="المزيد من الخيارات" title="المزيد">⋮</button><div id="nexoraBubbleMenu" class="nx-top-more-menu hidden"><button type="button" onclick="toggleNexoraBubbleFromTop()"><span>فقاعة المحادثة العائمة</span><span id="nexoraBubbleMenuState">تشغيل</span></button><button type="button" onclick="toggleNexoraOnlineFromTop()"><span>إظهار أنني نشط للأصدقاء</span><span id="nexoraOnlineMenuState">مفعّل</span></button></div></div></div>
 </div>
 <div class="nav-bar" aria-label="شريط التنقل الرئيسي"><nav class="nav"><button data-page="taxi" onclick="window.nexoraNavigate('taxi')" aria-label="سيارة الأجرة" title="سيارة الأجرة"><span>🚕</span><span class="nx-section-badge" data-section-badge="taxi" hidden>0</span></button><button data-page="delivery" onclick="window.nexoraNavigate('delivery')" aria-label="التوصيل" title="التوصيل"><span>🛵</span><span class="nx-section-badge" data-section-badge="delivery" hidden>0</span></button><button data-page="jobs" onclick="window.nexoraNavigate('jobs')" aria-label="الوظائف" title="الوظائف"><span>💼</span><span class="nx-section-badge" data-section-badge="jobs" hidden>0</span></button><button data-page="messages" onclick="window.nexoraNavigate('messages')" aria-label="المحادثات" title="المحادثات"><span>📱</span><span class="nx-section-badge" data-section-badge="messages" hidden>0</span></button><button data-page="videos" class="active" onclick="window.nexoraNavigate('videos')" aria-label="الفيديوهات" title="الفيديوهات"><span>🎥</span><span class="nx-section-badge" data-section-badge="videos" hidden>0</span></button><button data-page="friends" onclick="window.nexoraNavigate('friends')" aria-label="طلبات الصداقة" title="طلبات الصداقة"><span>👥</span><span class="nx-section-badge" data-section-badge="friends" hidden>0</span></button><button data-page="notifications" onclick="window.nexoraNavigate('notifications')" aria-label="الإشعارات" title="الإشعارات"><span>🔔</span><span class="nx-section-badge" data-section-badge="notifications" hidden>0</span></button></nav></div></header>
 <div class="nx-bottom-controls" role="navigation" aria-label="التنقل السريع"><button type="button" class="nx-bottom-menu" onclick="toggleDrawer()" aria-label="القائمة" title="القائمة">☰</button><button type="button" class="nx-bottom-home" onclick="window.nexoraHomeTap(event)" aria-label="الرئيسية" title="الرئيسية"><span aria-hidden="true">⌂</span><span>الرئيسية</span><span id="nexoraNewPostsBadge" class="nx-new-posts-badge" hidden>0</span></button></div><div id="nexoraRefreshFlash" aria-hidden="true"></div>
@@ -3886,11 +3909,12 @@ function renderTaxiForm(box,type){
 let nexoraSearchMode="all",nexoraSearchTerm="",nexoraSearchRequest=0;
 function renderNexoraSearch(box,initialTerm=""){
  nexoraSearchMode="all";
- box.innerHTML='<div class="card"><div class="section-title">ابحث في NEXORA</div><input id="nexoraSearchField" class="field" type="search" placeholder="اسم شخص أو كلمة في منشور..." autocomplete="off"><div class="composer-row" style="margin-top:4px;flex-wrap:wrap"><button type="button" class="secondary" data-search-mode="all">الكل</button><button type="button" class="secondary" data-search-mode="people">الأشخاص</button><button type="button" class="secondary" data-search-mode="posts">المنشورات</button><button type="button" class="secondary" data-search-mode="news">الأخبار</button><button type="button" class="secondary" data-search-mode="videos">الفيديوهات</button></div><div id="nexoraSearchStatus" class="muted">اكتب حرفين على الأقل لبدء البحث.</div></div><div id="nexoraSearchResults"></div>';
- const input=el("nexoraSearchField");input.value=initialTerm||nexoraSearchTerm||"";
- box.querySelectorAll("[data-search-mode]").forEach(b=>{b.onclick=()=>{nexoraSearchMode=b.dataset.searchMode;nexoraSearchRun(input.value)}});
+ box.classList.add("nx-search-page");
+ box.innerHTML='<div class="nx-search-hero"><div class="nx-search-heading"><span class="nx-search-mark">⌕</span><div><div class="nx-search-title">ابحث واكتشف</div><div class="nx-search-subtitle">ابحث عن حساب بالاسم أو الصق رابطه، وستظهر النتائج المطابقة تلقائياً.</div></div></div><div class="nx-search-input-wrap"><span aria-hidden="true">⌕</span><input id="nexoraSearchField" type="search" inputmode="search" placeholder="اكتب اسم الحساب أو الصق الرابط..." autocomplete="off" aria-label="البحث في NEXORA"><button id="nxSearchClear" type="button" aria-label="مسح البحث" title="مسح">×</button></div><div id="nexoraSearchStatus" class="nx-search-hint" aria-live="polite">ابدأ بكتابة اسم أو اسم مستخدم أو ألصق رابط حساب.</div></div><div id="nexoraSearchResults" class="nx-search-results"></div>';
+ const input=el("nexoraSearchField"),clear=el("nxSearchClear");input.value=initialTerm||nexoraSearchTerm||"";
+ clear.onclick=()=>{input.value="";input.focus();nexoraSearchRun("")};
  input.oninput=()=>nexoraSearchRun(input.value);
- if(input.value.trim().length>=2)nexoraSearchRun(input.value);
+ if(input.value.trim().length>=2)nexoraSearchRun(input.value);else input.focus({preventScroll:true});
 }
 async function nexoraSearchRun(raw){
  const term=String(raw||"").trim(),request=++nexoraSearchRequest;nexoraSearchTerm=term;
