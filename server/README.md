@@ -307,3 +307,31 @@ node --test server/test/campaign-intake.test.mjs
 ```
 
 This is an isolated validation foundation only. It is not connected to customer accounts, campaign persistence, payment capture, creative generation, platform ad APIs, campaign delivery, reporting or a public UI. No campaign has been launched and no money has been spent.
+
+
+## Supabase Auth access-token verification
+
+The Core entry point can now verify incoming Supabase access tokens by calling the
+configured project's trusted `/auth/v1/user` endpoint. It never decodes an
+unverified JWT and never trusts `user_metadata` for roles. The owner role is granted
+only when the Auth-verified user UUID exactly matches the server-side
+`NEXORA_OWNER_USER_ID` setting.
+
+Required server-only environment variables:
+
+- `NEXORA_SUPABASE_URL`: HTTPS Supabase project URL.
+- `NEXORA_SUPABASE_ANON_KEY`: project anon/publishable key, kept in server configuration.
+- `NEXORA_TENANT_ID`: fixed NEXORA tenant identifier.
+- `NEXORA_OWNER_USER_ID`: the verified owner UUID.
+
+If any value is absent, the verifier is not configured and protected routes fail
+closed. Never put these settings in `index.html`, client JavaScript, Git, or logs.
+The anon key is not a service-role key; database access still requires a separately
+configured least-privilege PostgreSQL role and adapter. This verifier does not make
+the Core server production-ready or safe to expose publicly by itself.
+
+Focused tests:
+
+```sh
+node --test server/test/supabase-access-token-verifier.test.mjs
+```

@@ -1,6 +1,29 @@
 import { startNexoraServer } from "./core/server.mjs";
+import { createSupabaseAccessTokenVerifier } from "./core/supabase-access-token-verifier.mjs";
 
-const server = startNexoraServer();
+const authConfigured = [
+  process.env.NEXORA_SUPABASE_URL,
+  process.env.NEXORA_SUPABASE_ANON_KEY,
+  process.env.NEXORA_TENANT_ID,
+  process.env.NEXORA_OWNER_USER_ID,
+].every((value) => typeof value === "string" && value.trim());
+
+const verifyAccessToken = authConfigured
+  ? createSupabaseAccessTokenVerifier({
+      supabaseUrl: process.env.NEXORA_SUPABASE_URL,
+      anonKey: process.env.NEXORA_SUPABASE_ANON_KEY,
+      tenantId: process.env.NEXORA_TENANT_ID,
+      ownerUserId: process.env.NEXORA_OWNER_USER_ID,
+    })
+  : null;
+
+if (!authConfigured) {
+  process.stderr.write(
+    "NEXORA Core: Supabase Auth verifier is not configured; authenticated routes fail closed.\n",
+  );
+}
+
+const server = startNexoraServer({ verifyAccessToken });
 
 server.on("listening", () => {
   const address = server.address();
