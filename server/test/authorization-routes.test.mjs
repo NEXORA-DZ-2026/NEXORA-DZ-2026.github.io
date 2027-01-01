@@ -94,3 +94,19 @@ test("authenticated routes reject unsupported methods", async () => {
     assert.equal(response.headers.get("allow"), "GET, HEAD");
   });
 });
+
+
+test("Supabase app_metadata claims authorize tenant routes", async () => {
+  const supabaseVerifier = async () => ({
+    sub: "supabase-user-1",
+    app_metadata: { tenant_id: "tenant-supabase", roles: ["member"] },
+    user_metadata: { tenant_id: "tenant-attacker", roles: ["owner"] },
+  });
+  await withServer({ verifyAccessToken: supabaseVerifier }, async (base) => {
+    const headers = { authorization: "Bearer test-valid-token" };
+    const allowed = await fetch(base + "/v1/tenants/tenant-supabase", { headers });
+    const denied = await fetch(base + "/v1/tenants/tenant-attacker", { headers });
+    assert.equal(allowed.status, 200);
+    assert.equal(denied.status, 403);
+  });
+});
