@@ -3525,7 +3525,7 @@ async function renderJamendoMusic(box,onSelect=null){
 const NEXORA_OWNER_ID="3ec455f7-810c-42db-a51c-534393ba2856";
 function nexoraIsOwner(){return currentUser?.id===NEXORA_OWNER_ID}
 async function renderNexoraAds(box){
- box.innerHTML='<div class="card" style="border:1px solid #1877f2"><div class="section-title">🌍 اطلب ترويج صفحتك أو حسابك على المنصات</div><p class="muted">خدمة تسويقية لأصحاب الصفحات والحسابات على Facebook وTikTok وInstagram وYouTube. أرسل طلبك مجاناً للمراجعة؛ نحدد لك أتعاب الخدمة وميزانية الإعلان المقترحة قبل أي دفع أو تشغيل.</p><form id="nxSocialPromoForm"><select id="nxSPTargetType" class="field" required><option value="page">صفحة</option><option value="account">حساب شخصي أو مهني</option></select><input id="nxSPName" class="field" maxlength="120" placeholder="اسم الصفحة أو الحساب" required><input id="nxSPUrl" class="field" type="url" maxlength="1000" placeholder="رابط الصفحة أو الحساب" required><label class="muted" for="nxSPPlatforms">اختر منصة أو أكثر</label><select id="nxSPPlatforms" class="field" multiple size="4" required><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option></select><p class="muted">على الهاتف اضغط مطولاً لاختيار أكثر من منصة.</p><select id="nxSPGoal" class="field" required><option value="followers">زيادة المتابعين</option><option value="views">زيادة المشاهدات والوصول</option><option value="engagement">زيادة التفاعل</option><option value="sales">جلب زبائن ومبيعات</option><option value="awareness">التعريف بالعلامة التجارية</option><option value="leads">الحصول على استفسارات وطلبات</option></select><input id="nxSPCountries" class="field" maxlength="500" placeholder="الدول المستهدفة، مثال: الجزائر، فرنسا، كندا"><input id="nxSPLanguages" class="field" maxlength="250" placeholder="لغات الجمهور أو المحتوى، مثال: العربية، الفرنسية"><textarea id="nxSPAudience" class="field" maxlength="1000" placeholder="صف الجمهور الذي تريد الوصول إليه (اختياري)"></textarea><label class="muted" for="nxSPDuration">المدة المطلوبة (3 إلى 90 يوماً)</label><input id="nxSPDuration" class="field" type="number" min="3" max="90" value="7" required><label class="muted" for="nxSPBudget">ميزانية الإعلانات التي تستطيع تخصيصها (اختياري)</label><div style="display:flex;gap:8px"><input id="nxSPBudget" class="field" type="number" min="0" step="0.01" value="0" placeholder="الميزانية" style="flex:1"><select id="nxSPCurrency" class="field" style="width:105px"><option value="DZD">DZD</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option></select></div><input id="nxSPContact" class="field" maxlength="120" placeholder="وسيلة التواصل (اختياري)"><textarea id="nxSPNotes" class="field" maxlength="1500" placeholder="تفاصيل إضافية أو نوع الإعلان المطلوب (اختياري)"></textarea><p class="muted">بعد مراجعة الطلب، يصلك عرض منفصل لأتعاب الخدمة وميزانية الإعلان. لا نضمن عدداً معيناً من المتابعين أو المشاهدات، ولا نبدأ حملة مدفوعة دون موافقتك.</p><button class="primary" id="nxSPSubmit" type="submit">إرسال طلب الترويج</button><div id="nxSPMessage" class="message" role="status" aria-live="polite"></div></form></div><div class="card"><div class="section-title">طلباتي لترويج الصفحات والحسابات</div><div id="nxMySocialPromoRequests" class="empty">جارٍ تحميل طلباتك...</div></div><div id="nxSocialPromoOwnerPanel" class="card hidden"></div><div class="card"><div class="section-title">📢 أعلن معنا في NEXORA</div><p class="muted">روّج لتطبيقك أو نشاطك التجاري أو علامتك أو منتجك أو صفحتك أو منشورك أو أغنيتك أو فيديوهاتك. كل طلب يمر بمراجعة الإدارة وتأكيد الدفع قبل تشغيل الحملة.</p><div class="section-title" style="font-size:16px">إنشاء طلب ترويج</div><form id="nxAdForm"><select id="nxAdType" class="field" required><option value="business">إعلان متجر</option><option value="brand">إعلان ماركة / علامة تجارية</option><option value="product">إعلان منتج</option><option value="page">ترويج صفحة</option><option value="post">ترويج منشور</option><option value="song">ترويج أغنية</option><option value="video">ترويج فيديو</option><option value="account">ترويج حساب</option><option value="app">ترويج تطبيق</option><option value="company">ترويج شركة كبرى</option><option value="brand_large">ترويج علامة تجارية كبرى</option></select><input id="nxAdTitle" class="field" maxlength="100" placeholder="عنوان الحملة أو اسم النشاط" required><textarea id="nxAdDescription" class="field" maxlength="1000" placeholder="وصف الإعلان وما الذي تريد الترويج له"></textarea><label class="muted" id="nxAdFileLabel" for="nxAdFile">رفع صورة أو فيديو أو ملف صوتي (حتى 50 ميغابايت)</label><input id="nxAdFile" class="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav"><input id="nxAdCreative" class="field" type="url" placeholder="أو رابط مادة الإعلان (اختياري)"><input id="nxAdTarget" class="field" type="url" placeholder="رابط الصفحة أو الموقع للزيارة (اختياري)"><label class="muted" for="nxAdAudience">الجمهور المستهدف</label><select id="nxAdAudience" class="field" required><option value="all">جميع أعضاء NEXORA</option><option value="location">جمهور بلد محدد</option></select><input id="nxAdAudienceLocation" class="field hidden" maxlength="100" placeholder="اكتب اسم البلد المستهدف"><div id="nxAdPricePreview" class="message hidden" role="status" aria-live="polite" aria-hidden="true"></div><label class="muted" for="nxAdDays">مدة الترويج (3 أيام على الأقل، حتى 90 يوماً)</label><input id="nxAdDays" class="field" type="number" min="3" max="90" step="1" value="7" placeholder="مدة الحملة بالأيام" required><select id="nxAdPayment" class="field" required><option value="">اختر طريقة الدفع</option><option value="edahabia">البطاقة الذهبية</option><option value="baridimob">BaridiMob</option></select><input id="nxAdReference" class="field" maxlength="120" placeholder="رقم العملية أو مرجع التحويل (إن وجد)"><label class="muted" for="nxAdProof">إرفاق إشعار الدفع (صورة أو PDF، حتى 5 ميغابايت) — مطلوب لإرسال الطلب</label><input id="nxAdProof" class="field" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><p class="muted">أرفق إيصال التحويل فقط. لا ترفع بيانات البطاقة أو كلمة المرور أو رمز OTP. يبقى الطلب قيد المراجعة حتى تتحقق الإدارة من وصول المبلغ؛ لا يبدأ الترويج بمجرد رفع الإيصال.</p><button class="primary" id="nxAdSubmit" type="submit">إرسال طلب الترويج</button><div id="nxAdMessage" class="message" role="status" aria-live="polite"></div></form></div><div class="card"><div class="section-title">طلباتي وحملاتي الإعلانية</div><div id="nxMyAds" class="empty">جارٍ تحميل حملاتك...</div></div><div id="nxAdAdmin" class="card '+(nexoraIsOwner()?"":"hidden")+'"></div>';
+ box.innerHTML='<div class="card" style="border:1px solid #1877f2"><div class="section-title">🌍 اطلب ترويج صفحتك أو حسابك على المنصات</div><p class="muted">خدمة تسويقية لأصحاب الصفحات والحسابات على Facebook وTikTok وInstagram وYouTube. أرسل طلبك مجاناً للمراجعة؛ نحدد لك أتعاب الخدمة وميزانية الإعلان المقترحة قبل أي دفع أو تشغيل.</p><form id="nxSocialPromoForm"><select id="nxSPTargetType" class="field" required><option value="page">صفحة</option><option value="account">حساب شخصي أو مهني</option></select><input id="nxSPName" class="field" maxlength="120" placeholder="اسم الصفحة أو الحساب" required><input id="nxSPUrl" class="field" type="url" maxlength="1000" placeholder="رابط الصفحة أو الحساب" required><label class="muted" for="nxSPPlatforms">اختر منصة أو أكثر</label><select id="nxSPPlatforms" class="field" multiple size="4" required><option value="facebook">Facebook</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option></select><p class="muted">على الهاتف اضغط مطولاً لاختيار أكثر من منصة.</p><select id="nxSPGoal" class="field" required><option value="followers">زيادة المتابعين</option><option value="views">زيادة المشاهدات والوصول</option><option value="engagement">زيادة التفاعل</option><option value="sales">جلب زبائن ومبيعات</option><option value="awareness">التعريف بالعلامة التجارية</option><option value="leads">الحصول على استفسارات وطلبات</option></select><input id="nxSPCountries" class="field" maxlength="500" placeholder="الدول المستهدفة، مثال: الجزائر، فرنسا، كندا"><input id="nxSPLanguages" class="field" maxlength="250" placeholder="لغات الجمهور أو المحتوى، مثال: العربية، الفرنسية"><textarea id="nxSPAudience" class="field" maxlength="1000" placeholder="صف الجمهور الذي تريد الوصول إليه (اختياري)"></textarea><label class="muted" for="nxSPDuration">المدة المطلوبة (3 إلى 90 يوماً)</label><input id="nxSPDuration" class="field" type="number" min="3" max="90" value="7" required><label class="muted" for="nxSPBudget">ميزانية الإعلانات التي تستطيع تخصيصها (اختياري)</label><div style="display:flex;gap:8px"><input id="nxSPBudget" class="field" type="number" min="0" step="0.01" value="0" placeholder="الميزانية" style="flex:1"><select id="nxSPCurrency" class="field" style="width:105px"><option value="DZD">DZD</option><option value="EUR">EUR</option><option value="USD">USD</option><option value="GBP">GBP</option></select></div><input id="nxSPContact" class="field" maxlength="120" placeholder="وسيلة التواصل (اختياري)"><textarea id="nxSPNotes" class="field" maxlength="1500" placeholder="تفاصيل إضافية أو نوع الإعلان المطلوب (اختياري)"></textarea><p class="muted">بعد مراجعة الطلب، يصلك عرض منفصل لأتعاب الخدمة وميزانية الإعلان. لا نضمن عدداً معيناً من المتابعين أو المشاهدات، ولا نبدأ حملة مدفوعة دون موافقتك.</p><button class="primary" id="nxSPSubmit" type="submit">إرسال طلب الترويج</button><div id="nxSPMessage" class="message" role="status" aria-live="polite"></div></form></div><div class="card"><div class="section-title">طلباتي لترويج الصفحات والحسابات</div><div id="nxMySocialPromoRequests" class="empty">جارٍ تحميل طلباتك...</div></div><div id="nxSocialPromoOwnerPanel" class="card hidden"></div><div class="card"><div class="section-title">📢 أعلن معنا في NEXORA</div><p class="muted">روّج لتطبيقك أو نشاطك التجاري أو علامتك أو منتجك أو صفحتك أو منشورك أو أغنيتك أو فيديوهاتك. كل طلب يمر بمراجعة الإدارة وتأكيد الدفع قبل تشغيل الحملة.</p><div class="section-title" style="font-size:16px">إنشاء طلب ترويج</div><form id="nxAdForm"><select id="nxAdType" class="field" required><option value="business">إعلان متجر</option><option value="brand">إعلان ماركة / علامة تجارية</option><option value="product">إعلان منتج</option><option value="page">ترويج صفحة</option><option value="post">ترويج منشور</option><option value="song">ترويج أغنية</option><option value="video">ترويج فيديو</option><option value="account">ترويج حساب</option><option value="app">ترويج تطبيق</option><option value="company">ترويج شركة كبرى</option><option value="brand_large">ترويج علامة تجارية كبرى</option></select><input id="nxAdTitle" class="field" maxlength="100" placeholder="عنوان الحملة أو اسم النشاط" required><textarea id="nxAdDescription" class="field" maxlength="1000" placeholder="وصف الإعلان وما الذي تريد الترويج له"></textarea><label class="muted" id="nxAdFileLabel" for="nxAdFile">رفع صورة أو فيديو أو ملف صوتي (حتى 50 ميغابايت)</label><input id="nxAdFile" class="field" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/mp4,audio/ogg,audio/wav"><input id="nxAdCreative" class="field" type="url" placeholder="أو رابط مادة الإعلان (اختياري)"><input id="nxAdTarget" class="field" type="url" placeholder="رابط الصفحة أو الموقع للزيارة (اختياري)"><label class="muted" for="nxAdAudience">الجمهور المستهدف</label><select id="nxAdAudience" class="field" required><option value="all">جميع أعضاء NEXORA</option><option value="location">جمهور بلد محدد</option></select><input id="nxAdAudienceLocation" class="field hidden" maxlength="100" placeholder="اكتب اسم البلد المستهدف"><div id="nxAdPricePreview" class="message hidden" role="status" aria-live="polite" aria-hidden="true"></div><label class="muted" for="nxAdDays">مدة الترويج (3 أيام على الأقل، حتى 90 يوماً)</label><input id="nxAdDays" class="field" type="number" min="3" max="90" step="1" value="7" placeholder="مدة الحملة بالأيام" required><select id="nxAdPayment" class="field" required><option value="">اختر طريقة الدفع</option><option value="edahabia">البطاقة الذهبية</option><option value="baridimob">BaridiMob</option></select><input id="nxAdReference" class="field" maxlength="120" placeholder="رقم العملية أو مرجع التحويل (إن وجد)"><label class="muted" for="nxAdProof">إرفاق إشعار الدفع (صورة أو PDF، حتى 5 ميغابايت) — مطلوب لإرسال الطلب</label><input id="nxAdProof" class="field" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><p class="muted">أرفق إيصال التحويل فقط. لا ترفع بيانات البطاقة أو كلمة المرور أو رمز OTP. يبقى الطلب قيد المراجعة حتى تتحقق الإدارة من وصول المبلغ؛ لا يبدأ الترويج بمجرد رفع الإيصال.</p><button class="primary" id="nxAdSubmit" type="submit">إرسال طلب الترويج</button><div id="nxAdMessage" class="message" role="status" aria-live="polite"></div></form></div><div class="card"><div class="section-title">طلباتي وحملاتي الإعلانية</div><div id="nxMyAds" class="empty">جارٍ تحميل حملاتك...</div></div><div class="card" id="nxCoreOwnedAdsPanel"><div class="section-title">📊 إدارة حملات NEXORA Core</div><p class="muted">جارٍ التحقق من إعداد خادم الحملات...</p><div id="nxCoreOwnedAdsContent"></div></div><div id="nxAdAdmin" class="card '+(nexoraIsOwner()?"":"hidden")+'"></div>';
  const form=el("nxAdForm"),audience=el("nxAdAudience"),audienceLocation=el("nxAdAudienceLocation"),typeSelect=el("nxAdType"),daysInput=el("nxAdDays"),pricePreview=el("nxAdPricePreview"),targetUrlInput=el("nxAdTarget"),creativeLabel=el("nxAdFileLabel");
  const typeLabels={business:"متجر",brand:"علامة تجارية",product:"منتج",page:"صفحة تجارية",post:"منشور",song:"أغنية",video:"فيديو",account:"حساب",app:"تطبيق",company:"شركة كبرى",brand_large:"علامة تجارية كبرى"};
  const {data:pricingRows, error:pricingError}=await db.from("nexora_ad_pricing").select("campaign_type,price_per_day_dzd,enabled");
@@ -3641,6 +3641,7 @@ async function renderNexoraAds(box){
  await loadSocialPromoRequests();
  await loadSocialPromoOwnerQueue();
  await loadNexoraAdLists();
+ await loadNexoraCoreOwnedAds();
 }
 async function loadNexoraAdLists(){
  const mine=el("nxMyAds");if(!mine)return;
@@ -3661,6 +3662,98 @@ async function loadNexoraAdLists(){
  }
  if(nexoraIsOwner())await renderNexoraAdAdmin();
 }
+
+async function loadNexoraCoreOwnedAds(){
+ const host=el("nxCoreOwnedAdsContent");if(!host)return;
+ const configured=window.NEXORA_CORE_API_BASE;
+ if(typeof configured!=="string"||!configured.trim()){
+  host.textContent="إدارة الحملات الجديدة غير متصلة بعد. يلزم نشر خادم NEXORA Core وربطه بمسار HTTPS آمن قبل تفعيل هذه اللوحة.";
+  return;
+ }
+ let base;
+ try{
+  base=new URL(configured.trim(),window.location.origin);
+  if(base.origin!==window.location.origin||base.protocol!=="https:"){
+   host.textContent="إعداد خادم الحملات غير آمن: يجب أن يكون المسار على نفس نطاق NEXORA عبر HTTPS.";
+   return;
+  }
+  base.pathname=base.pathname.replace(/\/+$/,"");
+ }catch{
+  host.textContent="عنوان خادم الحملات غير صالح.";
+  return;
+ }
+ const {data:sessionData,error:sessionError}=await db.auth.getSession();
+ const session=sessionData?.session;
+ if(sessionError||!session?.access_token){
+  host.textContent="سجّل الدخول لعرض حملاتك.";
+  return;
+ }
+ const api=async(path,options={})=>{
+  const response=await fetch(new URL(base.pathname+path,base.origin),{
+   ...options,credentials:"omit",cache:"no-store",
+   headers:{...(options.headers||{}),Authorization:"Bearer "+session.access_token,
+    ...(options.body?{"Content-Type":"application/json"}:{})}
+  });
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(payload.error||("HTTP_"+response.status));
+  return payload;
+ };
+ host.textContent="جارٍ تحميل حملات NEXORA Core...";
+ try{
+  const result=await api("/v1/owned-ads/campaigns");
+  const campaigns=Array.isArray(result.campaigns)?result.campaigns:[];
+  host.innerHTML="";
+  if(!campaigns.length){
+   const empty=document.createElement("p");empty.className="muted";empty.textContent="لا توجد حملات في نظام NEXORA Core حتى الآن.";host.append(empty);
+  }
+  const statusLabels={approved_for_internal_distribution:"نشطة",paused:"متوقفة مؤقتاً",completed:"مكتملة",cancelled:"ملغاة"};
+  for(const campaign of campaigns){
+   const card=document.createElement("article");card.className="card";
+   const heading=document.createElement("strong");heading.textContent="حملة "+String(campaign.id||"").slice(0,8);card.append(heading);
+   const details=document.createElement("p");details.className="muted";
+   details.textContent="الحالة: "+(statusLabels[campaign.status]||campaign.status)+" · المواضع: "+(Array.isArray(campaign.placements)?campaign.placements.join("، "):"غير محددة")+" · من "+(campaign.starts_at||"—")+" إلى "+(campaign.ends_at||"—");
+   card.append(details);
+   const feedback=document.createElement("p");feedback.className="muted";
+   const actions=document.createElement("div");actions.className="composer-row";
+   const updateStatus=async status=>{
+    const buttons=Array.from(actions.querySelectorAll("button"));buttons.forEach(button=>button.disabled=true);
+    feedback.textContent="جارٍ تحديث الحملة...";
+    try{await api("/v1/owned-ads/campaigns/"+encodeURIComponent(campaign.id)+"/status",{method:"PATCH",body:JSON.stringify({status})});
+     feedback.textContent="تم تحديث الحالة.";await loadNexoraCoreOwnedAds();
+    }catch(error){feedback.textContent="تعذر التحديث: "+error.message;buttons.forEach(button=>button.disabled=false)}
+   };
+   if(campaign.status==="approved_for_internal_distribution"){
+    const pause=document.createElement("button");pause.type="button";pause.className="secondary";pause.textContent="إيقاف مؤقت";pause.onclick=()=>updateStatus("paused");actions.append(pause);
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="danger";cancel.textContent="إلغاء الحملة";cancel.onclick=()=>{if(confirm("هل تريد إلغاء هذه الحملة؟"))updateStatus("cancelled")};actions.append(cancel);
+   }else if(campaign.status==="paused"){
+    const resume=document.createElement("button");resume.type="button";resume.className="primary";resume.textContent="استئناف الحملة";resume.onclick=()=>updateStatus("approved_for_internal_distribution");actions.append(resume);
+    const cancel=document.createElement("button");cancel.type="button";cancel.className="danger";cancel.textContent="إلغاء الحملة";cancel.onclick=()=>{if(confirm("هل تريد إلغاء هذه الحملة؟"))updateStatus("cancelled")};actions.append(cancel);
+   }
+   const analytics=document.createElement("button");analytics.type="button";analytics.className="secondary";analytics.textContent="عرض الإحصاءات";
+   analytics.onclick=async()=>{
+    analytics.disabled=true;feedback.textContent="جارٍ تحميل الإحصاءات...";
+    try{
+     const data=await api("/v1/owned-ads/campaigns/"+encodeURIComponent(campaign.id)+"/analytics");
+     const a=data.analytics||{};
+     feedback.textContent="الظهور المسجل: "+Number(a.recorded_impressions||0)+" · المنشورات: "+Number(a.feed_impressions||0)+" · القصص: "+Number(a.story_impressions||0)+" · الفيديو: "+Number(a.video_impressions||0)+" · المتاجر: "+Number(a.store_impressions||0)+" · صافي NEXORA: "+Number(a.nexora_net_revenue_minor_units||0)+" "+(a.currency||"");
+    }catch(error){feedback.textContent="تعذر تحميل الإحصاءات: "+error.message}
+    analytics.disabled=false;
+   };
+   actions.append(analytics);card.append(actions,feedback);host.append(card);
+  }
+  if(nexoraIsOwner()){
+   const revenue=document.createElement("div");revenue.className="card";
+   const title=document.createElement("strong");title.textContent="إيرادات شبكة NEXORA Core";revenue.append(title);
+   const line=document.createElement("p");line.className="muted";line.textContent="جارٍ تحميل الإيرادات...";revenue.append(line);host.append(revenue);
+   try{const data=await api("/v1/owned-ads/revenue");const r=data.revenue||{};
+    const rows=Array.isArray(r.by_currency)?r.by_currency:[];line.textContent="عدد الحملات: "+Number(r.campaign_count||0)+" · "+(rows.length?rows.map(x=>String(x.currency)+": إجمالي "+Number(x.gross_campaign_revenue_minor_units||0)+"، مستحقات "+Number(x.creator_payout_minor_units||0)+"، صافي NEXORA "+Number(x.nexora_net_revenue_minor_units||0)+"، إنفاق خارجي "+Number(x.external_platform_spend_minor_units||0)+" (وحدات صغرى)").join(" | "):"لا توجد إيرادات مسجلة.");
+   }catch(error){line.textContent="تعذر تحميل ملخص الإيرادات: "+error.message}
+  }
+ }catch(error){
+  host.textContent=error.message==="unauthorized"||error.message==="HTTP_401"?"انتهت الجلسة أو تعذر التحقق من حسابك. سجّل الدخول مجدداً.":"تعذر الاتصال بخادم الحملات: "+error.message;
+ }
+}
+
 async function renderNexoraAdPricingSettings(host){
  if(!nexoraIsOwner())return;
  const labels={business:"متجر",brand:"علامة تجارية",product:"منتج",page:"صفحة تجارية",post:"منشور",song:"أغنية",video:"فيديو",account:"حساب",app:"تطبيق",company:"شركة كبرى",brand_large:"علامة تجارية كبرى"};
