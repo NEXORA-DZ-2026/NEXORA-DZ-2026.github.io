@@ -20,11 +20,11 @@ jobs:
     if: ${{ inputs.confirmation == 'BACKUP' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-      AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
     steps:
       - name: Validate required configuration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
         shell: bash
         run: |
           set -euo pipefail
@@ -51,12 +51,18 @@ jobs:
           sudo apt-get install --yes age
 
       - name: Export logical database files
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
         shell: bash
         run: |
           set -euo pipefail
           set +x
           supabase --version
-          mkdir -p backup-work
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p "$work/backup-work"
+          cd "$work"
           if ! supabase db dump --remote="$SUPABASE_DB_URL" -f backup-work/roles.sql --role-only > /dev/null 2>backup-work/roles.stderr; then
             echo "::error::Role export failed; detailed CLI output was withheld to avoid credential disclosure."
             exit 1
@@ -78,6 +84,7 @@ jobs:
           rm -rf backup-work nexora-db-export.tar.gz
           test -s nexora-db-export.tar.gz.age
           test -s nexora-db-export.tar.gz.age.sha256
+          cd "$GITHUB_WORKSPACE"
 
       - name: Upload encrypted export artifact
         uses: actions/upload-artifact@v4
