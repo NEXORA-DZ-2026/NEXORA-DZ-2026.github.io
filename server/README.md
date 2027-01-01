@@ -192,3 +192,19 @@ Run focused tests:
 node --test server/test/video-renditions.test.mjs server/test/video-renderer.test.mjs
 ```
 \n
+
+## Real FFmpeg smoke test (CI)
+
+The Core Server CI job installs the Ubuntu FFmpeg/FFprobe packages and runs
+`server/test/video-renderer-smoke.test.mjs`. The test creates a short synthetic
+test-pattern video with an audio tone, then invokes the real renderer to encode
+TikTok vertical, YouTube Shorts, YouTube landscape, and Facebook square MP4 files.
+Each output is re-probed by FFprobe and checked for exact dimensions, audio,
+duration validity, and a SHA-256 digest. The original synthetic master is checked
+byte-for-byte after all renditions complete.
+
+This is real codec execution in an isolated CI runner, not a visual-quality review,
+not a user-video test, not Android playback, and not evidence that a production
+worker, queue, or Storage integration exists. The feature remains open until
+real creator media, framing quality, Android playback, and the remaining
+acceptance criteria are tested.
