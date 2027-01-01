@@ -1,9 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNexoraServer } from "../core/server.mjs";
+import { createRateLimiter } from "../core/rate-limit.mjs";
 
-async function withServer(run) {
-  const server = createNexoraServer();
+async function withServer(run, options = {}) {
+  const server = createNexoraServer(options);
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -82,4 +83,17 @@ test("each response receives a distinct request identifier", async () => {
       second.headers.get("x-request-id"),
     );
   });
+});
+
+test("session exchange endpoint is rate limited by transport peer", async () => {
+  const rateLimiter = createRateLimiter({ maxRequests: 1, windowMs: 60_000 });
+  await withServer(async (baseUrl) => {
+    const first = await fetch(`${baseUrl}/v1/session/exchange`, { method: "POST" });
+    const second = await fetch(`${baseUrl}/v1/session/exchange`, { method: "POST" });
+    assert.equal(first.status, 401);
+    assert.equal(second.status, 429);
+    assert.equal(second.headers.get("retry-after"), "60");
+    const body = await second.json();
+    assert.equal(body.error, "rate_limited");
+  }, { rateLimiter });
 });
