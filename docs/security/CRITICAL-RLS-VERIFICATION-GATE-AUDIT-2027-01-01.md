@@ -60,3 +60,16 @@ The story-specific SELECT policy additionally calls `nexora_can_view_story`, but
 - GitHub Actions run `53077444894` completed successfully on commit `8c78ec99a6dd036bc3429c0b43e25c046e708e66`; the new `postgres-rls-policy-regression` job passed, as did the existing Core Server, PostgreSQL session integration, Auth restore rehearsal, backup CLI, encryption, NEXORA validation, and Cloudflare build checks.
 - This confirms the PostgreSQL policy-composition risk and validates the narrow predicate pattern in a synthetic fixture. It does **not** prove every live table is exploitable or that this fixture is a complete Supabase environment. Production table grants, policies, triggers, helper functions, RPC paths, and JWT issuance still require table-by-table review.
 - No production policy, grant, row, Auth setting, Storage object, DNS record, or deployment was changed. No fix has been applied to live Supabase.
+
+## Follow-up catalog verification and correction — 2027-01-01
+
+A subsequent direct aggregate query against the current live `pg_policies` catalog found:
+
+- 72 `nx_gate_*` policies across 67 public tables.
+- **All 72 are `RESTRICTIVE`; zero are `PERMISSIVE`.**
+- 65 use command `ALL`.
+- One gate (`post_shares`) has `COALESCE(..., true)`, which makes its verification term default to true when the claim is absent/null. Its restrictive status still means it is ANDed with permissive row-access policies; this is a verification-gate weakness, not evidence that it independently grants rows.
+
+**Correction to the initial finding:** the earlier statement that 65 live `nx_gate_*` policies were permissive and could OR-bypass row-specific policies was incorrect. The live catalog now directly shows restrictive gates. Therefore, the synthetic CI fixture demonstrates the danger of a *hypothetical permissive* gate and validates a row-scoped predicate pattern; it does not reproduce the current live policy mode. The earlier severity/impact wording must not be read as proof of a live cross-account RLS bypass.
+
+The remaining work is to verify the restrictive gates' exact interaction with each table's permissive policies, review the exceptional default-true gate, and inspect effective grants (including inherited role grants), views, and SECURITY DEFINER/RPC paths. No live data access test or write attempt was made. No production change was made.
