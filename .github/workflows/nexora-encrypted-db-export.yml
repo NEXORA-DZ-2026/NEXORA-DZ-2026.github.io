@@ -52,7 +52,7 @@ jobs:
           mkdir -p backup-work
           npx --yes supabase@latest db dump --remote="$SUPABASE_DB_URL" -f backup-work/roles.sql --role-only
           npx --yes supabase@latest db dump --remote="$SUPABASE_DB_URL" --schema public,private -f backup-work/schema.sql
-          npx --yes supabase@latest db dump --db-url "$SUPABASE_DB_URL" --schema public,private --data-only --use-copy -f backup-work/data.sql
+          npx --yes supabase@latest db dump --remote="$SUPABASE_DB_URL" --schema public,private --data-only --use-copy -f backup-work/data.sql
           test -s backup-work/roles.sql
           test -s backup-work/schema.sql
           test -s backup-work/data.sql
