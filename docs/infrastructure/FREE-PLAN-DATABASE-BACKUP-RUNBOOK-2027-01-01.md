@@ -284,3 +284,16 @@ Latest source head `8b7f20383d1f3f73a45f3ef6e81379f3db46c17a`:
 - Cloudflare Pages build run 115 remained pending with no jobs at final poll.
 
 No live Supabase credentials, database export, Storage download, production mutation, or restore were involved.
+
+
+### Manually gated encrypted Storage workflow scaffold
+
+Added:
+- `.github/workflows/nexora-encrypted-storage-export.yml`
+- `server/scripts/export-storage.mjs`
+
+The workflow is manual-only and requires the exact confirmation input `EXPORT_STORAGE`. It expects repository secrets `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`, plus the existing public age recipient variable `NEXORA_BACKUP_AGE_RECIPIENT`. It exports Storage into an ephemeral staging directory, archives and encrypts the directory with age, calculates SHA-256 for the ciphertext, removes plaintext staging files, and uploads only the encrypted archive and checksum with seven-day artifact retention.
+
+No secrets were configured and this workflow has not been triggered. The Storage exporter has not been run against the live project. Before any real run, the user must configure secrets independently in GitHub, preserve the private age identity offline, and approve the run. The service-role key must never be pasted into chat, committed to source, or exposed to the browser.
+
+The current workflow is a scaffold pending CI syntax validation and an isolated end-to-end run using a disposable Supabase test project. A live export remains blocked until that isolated workflow test and a decryption/restore drill are complete.
