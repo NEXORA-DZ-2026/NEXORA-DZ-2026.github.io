@@ -557,3 +557,14 @@ A CI-only rehearsal has been added:
 This rehearsal tests the PostgreSQL dump/restore mechanics, object dependencies within the synthetic schema, and preservation of grants when target roles already exist. It does **not** use NEXORA data, connect to Supabase, validate Supabase-managed Auth internals, recreate platform-owned roles, prove extension compatibility, or test password sign-in/provider/MFA/session continuity. A passing CI result must not be represented as a successful Supabase Auth restore.
 
 The live Auth export workflow remains manual-only and unrun. A real recovery drill still requires explicitly approved disposable source/target Supabase projects and a supported full-schema migration procedure. No production secrets, database rows, signing keys, or Auth settings were accessed or changed by this CI addition.
+
+
+### Stronger synthetic Auth restore assertions (2027-01-01)
+
+The isolated PostgreSQL 17 rehearsal now verifies more than row presence:
+- the user and identity fixture rows restore exactly once;
+- the identity-to-user foreign key is present after restore;
+- the unique email constraint remains present;
+- the Auth-admin role retains schema USAGE and table SELECT grants.
+
+This improves confidence in generic PostgreSQL schema dump mechanics and ACL preservation when the target roles already exist. It remains a deliberately small synthetic schema; it does not reproduce Supabase Auth's full set of tables, triggers, functions, extensions, grants, ownership, or platform configuration. The live Supabase Auth recovery gap remains open.
