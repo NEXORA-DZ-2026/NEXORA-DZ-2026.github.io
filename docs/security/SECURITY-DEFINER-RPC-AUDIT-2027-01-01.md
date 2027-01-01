@@ -309,3 +309,14 @@ Read-only source inspection of `main/index.html` (blob SHA `7693b51e534a09022854
 
 - Inspected the repository's current `main/index.html` and read-only live SQL function definitions. No production HTML, database functions, order records, or historical states were changed.
 - No browser runtime test, live customer/courier account test, or historical-row count was performed.
+
+
+## 16. Read-only check for legacy delivery_reported rows
+
+A read-only aggregate query against the live order, Aqdili owner-card, and delivery-event tables returned:
+
+- `nexora_delivery_orders`: 44 `new`, 2 `under_review`, and 3 `cancelled` rows; no other order statuses were returned.
+- `nexora_aqdili_owner_cards`: no grouped rows returned.
+- `nexora_delivery_events`: no `delivery_reported` event rows returned.
+
+This means the legacy `delivery_reported` branch is not represented in the current rows returned by this snapshot. It does not prove the branch is unreachable in all future states or that no related records exist in other tables. No order/card/event data was inserted, updated, or deleted.
