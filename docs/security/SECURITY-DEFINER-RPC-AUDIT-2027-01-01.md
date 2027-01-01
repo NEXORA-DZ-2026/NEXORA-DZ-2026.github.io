@@ -271,3 +271,41 @@ Absence of a verification-claim check is therefore not sufficient to label a fun
 - Read-only catalog queries only. No JWT claims, account metadata, grants, RLS policies, functions, or user records were changed.
 - No RPCs were invoked with synthetic identities; no frontend caller map or two-account runtime test is complete.
 - Treat the counts as a snapshot of the live catalog at query time; re-run before any future migration.
+
+
+## 15. Frontend caller reconciliation — delivery and verification paths
+
+Read-only source inspection of `main/index.html` (blob SHA `7693b51e534a09022854a4ebce51eae82d63f0a6`, 1,262,742 characters) found:
+
+### Current courier status caller
+
+- The courier panel calls `nexora_delivery_courier_update_status` to accept assignments, move parcel deliveries through `picked_up` and `in_transit`, and finally submit `delivered`.
+- Purchase/Aqdili flow records the actual purchased items through `nexora_courier_submit_purchase_items`, then advances from `purchased` to `in_transit` and `delivered`.
+- The active SQL RPC validates courier ownership, active courier state, assignment/order row locks, allowed transition sequence, and paid BaridiMob state before final delivery.
+- No frontend call to the legacy `nexora_delivery_confirm_receipt` was found in `index.html`; no direct frontend reference to `customer_confirmed_at` or `customer_approved_at` was found either.
+
+### Legacy delivery_reported presentation remains
+
+- `index.html` still contains `delivery_reported` labels and progress stages, including Aqdili owner-card wording that says the parcel has arrived and is waiting for customer confirmation.
+- Owner/staff cash-collection panels still include `delivery_reported` as an eligible state, and courier panels display a legacy “reported delivery” note.
+- The current courier status RPC does not accept `delivery_reported`; it writes `delivered` directly. The database guard still retains a legacy customer-confirmation transition from `delivery_reported` to `delivered`.
+- Therefore, the current frontend/backend contract has legacy display and administrative branches for `delivery_reported`, while the active courier UI/RPC completes directly as `delivered`. This is a compatibility/dead-path inconsistency, not proof that the current direct-delivery path fails. Existing historical rows may still use the legacy state.
+
+### Verification caller behavior
+
+- The frontend reads `user.app_metadata.nexora_verified`, not `user_metadata`, and requests the in-app signup verification flow when the claim is not exactly `true`.
+- The Aqdili submission UI explicitly blocks submission unless the claim is exactly `true`.
+- Login and `enterApp` both invoke the verification flow for users without a true claim. The app shell can be opened while the verification panel is shown; sensitive operations therefore still need server-side checks.
+- Several RPCs treat a missing verification claim as true. This is consistent with legacy-account compatibility but means database-side verification gates do not require a positive claim; frontend UI gating is not a substitute for server-side authorization.
+- No user-editable `user_metadata` claim was found in these inspected verification paths.
+
+### Next safe engineering step
+
+- Before any migration, inventory historical `delivery_reported` rows and their dependent Aqdili owner-card, cash, event, and notification records. Decide on a compatibility period and read-only/reporting treatment for old rows.
+- Align labels and filters only after the product owner approves the desired legacy presentation. Do not rewrite historical order states or remove the legacy guard without an isolated migration test and backup.
+- Build a frontend-to-RPC caller matrix for all high-impact owner/staff/payment/account functions; current source inspection only covered selected names and paths.
+
+### Validation limits
+
+- Inspected the repository's current `main/index.html` and read-only live SQL function definitions. No production HTML, database functions, order records, or historical states were changed.
+- No browser runtime test, live customer/courier account test, or historical-row count was performed.
