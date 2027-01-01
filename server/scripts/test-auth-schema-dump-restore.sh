@@ -18,10 +18,6 @@ BEGIN
   END IF;
 END
 $$;
-SELECT 'CREATE DATABASE auth_export_source' WHERE NOT EXISTS
-  (SELECT 1 FROM pg_database WHERE datname = 'auth_export_source')\gexec
-SELECT 'CREATE DATABASE auth_export_target' WHERE NOT EXISTS
-  (SELECT 1 FROM pg_database WHERE datname = 'auth_export_target')\gexec
 SQL
 
 cat > "$work/source.sql" <<'SQL'
@@ -53,6 +49,8 @@ cat > "$work/rehearsal.sh" <<'INNER'
 #!/usr/bin/env bash
 set -euo pipefail
 psql "$TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f /work/bootstrap.sql
+createdb --maintenance-db="$TEST_DATABASE_URL" auth_export_source
+createdb --maintenance-db="$TEST_DATABASE_URL" auth_export_target
 SOURCE_URL="${TEST_DATABASE_URL%/*}/auth_export_source"
 TARGET_URL="${TEST_DATABASE_URL%/*}/auth_export_target"
 psql "$SOURCE_URL" -v ON_ERROR_STOP=1 -f /work/source.sql
