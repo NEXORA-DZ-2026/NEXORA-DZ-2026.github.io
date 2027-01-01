@@ -37,11 +37,11 @@ jobs:
             exit 1
           fi
 
-      # Keep this exact CLI version aligned with the secret-free compatibility job.
-      - name: Install pinned Supabase CLI v3.8.0
+      # Keep the same v3 CLI major range as the secret-free compatibility job.
+      - name: Install Supabase CLI v3 stable range
         uses: supabase/setup-cli@v3
         with:
-          version: 3.8.0
+          version: ^3
 
       - name: Install encryption tool
         shell: bash
