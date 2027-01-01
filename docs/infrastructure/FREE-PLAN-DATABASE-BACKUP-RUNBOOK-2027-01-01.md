@@ -536,3 +536,10 @@ Official references:
 - https://supabase.com/kb/troubleshooting/migrating-auth-users-between-supabase-projects
 
 Current status: workflow committed to the unmerged PR branch only; no Auth export, project clone, restore, credential configuration or production change has occurred.
+
+Auth export workflow implementation review (2027-01-01):
+- Installs `age` explicitly before invoking encryption; the runner's preinstalled toolset is not assumed.
+- Runs the PostgreSQL 17 dump process under the runner UID/GID so the bind-mounted ephemeral output directory is writable without broadening its permissions.
+- Retains SQL ACL statements by not using `--no-privileges`; `--no-owner` avoids source-owner role assumptions. A restore still requires target roles and compatible managed extensions, so this is not a turnkey project restore.
+- The core CI actionlint step now validates this Auth workflow and the workflow is included in pull-request path triggers.
+- No real database connection has been made by this workflow; only syntax/isolated CI validation is permitted until explicitly configured and run.
