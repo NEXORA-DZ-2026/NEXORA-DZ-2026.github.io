@@ -433,3 +433,8 @@ This is an isolated archive/file restore test only. It does not recreate Supabas
 ### Database export workflow secret-scope hardening (2027-01-01)
 
 The logical database export workflow now exposes `SUPABASE_DB_URL` and the age recipient only to the configuration-validation and export steps. CLI and encryption-tool installation steps run without backup secrets. Plaintext SQL dumps and the temporary tar archive are created only under a per-run temporary directory with an exit cleanup trap; only the encrypted archive and its checksum are written to the workspace for artifact upload. No live export was started as part of this change.
+
+
+### Database archive pre-encryption validation (2027-01-01)
+
+Before encryption, the manual database-export workflow now checks the generated gzip stream and validates that the archive contains exactly the three expected top-level SQL files (`roles.sql`, `schema.sql`, and `data.sql`). An unexpected, missing, or malformed archive entry aborts the workflow before encryption or artifact upload. This is an archive-structure check, not a restore test and not proof that a live database dump is complete or restorable.
