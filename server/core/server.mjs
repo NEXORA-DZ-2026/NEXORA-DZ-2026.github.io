@@ -360,7 +360,7 @@ export function createNexoraServer({
         return;
       }
 
-      const campaignStatusMatch = /^\\/v1\\/owned-ads\\/campaigns\\/([0-9a-f-]{36})\\/status$/.exec(pathname);
+      const campaignStatusMatch = /^\/v1\/owned-ads\/campaigns\/([0-9a-f-]{36})\/status$/.exec(pathname);
       if (campaignStatusMatch) {
         if (method !== "PATCH") {
           methodNotAllowed(response, requestId, "PATCH");
@@ -394,7 +394,7 @@ export function createNexoraServer({
         return;
       }
 
-      const campaignAnalyticsMatch = /^\\/v1\\/owned-ads\\/campaigns\\/([0-9a-f-]{36})\\/analytics$/.exec(pathname);
+      const campaignAnalyticsMatch = /^\/v1\/owned-ads\/campaigns\/([0-9a-f-]{36})\/analytics$/.exec(pathname);
       if (campaignAnalyticsMatch) {
         if (method !== "GET") {
           methodNotAllowed(response, requestId, "GET, HEAD");
