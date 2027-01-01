@@ -62,3 +62,31 @@ until every mandatory dependency is actually checked.
 
 No production cutover, DNS change, provider shutdown, or data migration is part
 of this scaffold.
+
+## Real PostgreSQL integration test (isolated database only)
+
+The normal CI suite includes a real-database test that is skipped unless
+`NEXORA_TEST_DATABASE_URL` is set. To run it manually, use a disposable
+PostgreSQL database whose database name contains `nexora_test` (the test refuses
+other database names). Do not point it at Supabase or any production database.
+
+From the repository root, with Node.js 22 and a PostgreSQL server available:
+
+```sh
+npm install --prefix server --no-save --package-lock=false pg@8
+NEXORA_TEST_DATABASE_URL='postgres://USER:PASSWORD@127.0.0.1:5432/nexora_test' \
+  node --test server/test/postgres-session-store.integration.test.mjs
+```
+
+The test applies the session schema to that dedicated database, creates a
+synthetic session, verifies that a fresh manager instance can authenticate it
+(simulated process restart), and races two refresh requests using the same
+refresh token. It expects exactly one rotation result and verifies that replay
+detection revokes the whole token family. It removes its synthetic session
+afterward. The database and schema are disposable test resources; do not reuse
+a database containing valuable data.
+
+The test is skipped in ordinary CI because no isolated PostgreSQL service or
+credentials are provisioned there. Fake-pool tests validate SQL contracts but
+are not evidence of real PostgreSQL concurrency behavior. Passing the
+integration test is required before considering durable sessions for production.
