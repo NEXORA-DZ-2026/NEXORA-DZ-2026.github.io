@@ -36,6 +36,7 @@ jobs:
           node --check server/core/sessions.mjs
           node --check server/core/persistent-sessions.mjs
           node --check server/core/postgres-session-store.mjs
+          node --check server/core/postgres-audit-sink.mjs
           node --check server/core/rate-limit.mjs
           node --check server/core/audit-log.mjs
           for file in server/test/*.test.mjs; do node --check "$file"; done
@@ -67,8 +68,6 @@ jobs:
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Install PostgreSQL client driver for isolated test
         run: npm install --prefix server --no-save --package-lock=false pg@8
