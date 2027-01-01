@@ -392,3 +392,40 @@ This follow-up inspected the complete live definitions and effective authenticat
 
 - All checks were read-only catalog/function-definition inspection. No RPC was invoked, no user/store/page/ad rows were selected, and no live schema, grants, RLS, function, campaign, or user data changed.
 - The review is still a sample of the authenticated-executable SECURITY DEFINER set. Runtime tests with separate owner/admin/member/merchant accounts and browser call-site mapping remain outstanding.
+
+
+## 16. Messaging legacy path and Storage object lifecycle review — read-only (2027-01-01)
+
+### Group-creation RPC call-site check
+
+- The live legacy function `nexora_create_group(text,uuid[])` inserts arbitrary supplied non-self UUIDs into `group_members` after creating a group. Its definition does not check accepted friendship, participant existence beyond the FK behavior, invitation/consent, or a maximum group size.
+- The current checked `index.html` on branch `architecture/nexora-owned-infrastructure-v1` calls `create_nexora_conversation(text,boolean,uuid[])` for the group composer and story-reply conversation path. That newer function checks accepted friendship for group participants and message privacy for one-to-one recipients.
+- No occurrence of `nexora_create_group` was found in the checked `index.html`. This is not proof that no older client, cached build, external integration, or other asset calls the legacy RPC. Keep it as an exposed legacy surface until repository-wide and deployed-client compatibility checks establish it is unused; do not revoke or alter it solely from this single-file search.
+
+### Message attachment deletion and Storage
+
+- `nexora_unsend_message(uuid)` deletes rows from `public.message_attachments` and then deletes the sender's message. The live catalog query found no user-defined trigger on `message_attachments` that deletes the corresponding `storage.objects` object. No database-level object-cleanup path was demonstrated.
+- The private `nexora-message-media` Storage SELECT policy grants access only when a matching `message_attachments.file_path` row exists and the caller is a member of that conversation. Deleting attachment metadata therefore removes the normal policy path for reading the object, but does not delete the bytes. This creates a likely orphaned-storage/retention-cost risk after unsend, not evidence that another user can read the orphan.
+- The Storage DELETE policy for this bucket is restricted to paths whose first folder equals `auth.uid()`. The upload policy requires the same uploader folder and a conversation ID in the second path segment for which the caller is a member. The expected path convention is therefore important to both cleanup and access control. No live object was downloaded, modified, or deleted.
+
+### Bucket-level upload controls observed
+
+| Bucket | Public | Max size | MIME allowlist |
+|---|---:|---:|---|
+| `nexora-message-media` | No | Not set | Not set |
+| `nexora-stories` | No | 50 MiB | Not set |
+| `public-media` | Yes | 50 MiB | Not set |
+| `nexora-delivery-files` | No | 5 MiB | JPEG, PNG, WebP |
+| `nexora-marketplace-products` | Yes | 5 MiB | JPEG, PNG, WebP, GIF |
+| `nexora-ad-creatives` | Yes | 50 MiB | JPEG, PNG, WebP, GIF, MP4, WebM, selected audio |
+| `nexora-ad-payment-proofs` | No | 5 MiB | JPEG, PNG, WebP, PDF |
+| `music-library` | Yes | 50 MiB | selected audio and image types |
+
+- The three buckets `nexora-message-media`, `nexora-stories`, and `public-media` have no bucket-level maximum-size or MIME allowlist configured in the live bucket metadata. The object policies constrain bucket and path/ownership/audience, but do not themselves validate content type or impose an upload byte limit. Frontend-only checks, if present, would not replace server-enforced bucket limits.
+- `public-media` is a public bucket, so objects uploaded there are intended to be publicly retrievable; its upload policy limits authenticated upload paths to the caller's first folder. Confirm that sensitive/private media is never routed into this bucket.
+- The stories bucket is private and its read policies consult story/post visibility metadata. Its upload path policy is ownership-based, but the bucket metadata does not restrict MIME types; verify server-side validation before accepting arbitrary uploads.
+
+### Scope and next controls
+
+- These are read-only catalog and one-file frontend source checks. No storage object list or content was read, no RPC was executed, and no production bucket, policy, function, or data was changed.
+- Recommended before changing production: map every media upload call site and path format; define per-media byte/type/duration limits; set bucket-level MIME/size limits consistent with the product; implement a reliable unsend cleanup workflow with retry/idempotency and orphan reconciliation; test cross-user access and deletion using separate synthetic accounts; and complete repository-wide call-site plus deployed-client compatibility checks for the legacy group RPC.
