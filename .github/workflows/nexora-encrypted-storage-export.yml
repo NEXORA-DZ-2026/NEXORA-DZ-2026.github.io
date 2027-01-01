@@ -25,12 +25,13 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
         shell: bash
         run: |
           set -euo pipefail
-          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_SERVICE_ROLE_KEY}" ]]; then
-            echo "::error::Missing repository secrets SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY"
+          if [[ -z "${SUPABASE_URL}" || -z "${SUPABASE_SERVICE_ROLE_KEY}" || -z "${SUPABASE_DB_URL}" ]]; then
+            echo "::error::Missing repository secrets SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY or SUPABASE_DB_URL"
             exit 1
           fi
           if [[ -z "${AGE_RECIPIENT}" || "${AGE_RECIPIENT}" != age1* ]]; then
@@ -67,6 +68,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
         shell: bash
         run: |
@@ -76,6 +78,11 @@ jobs:
           trap 'rm -rf "$work"' EXIT
           mkdir "$work/storage"
           export NEXORA_STORAGE_EXPORT_DIR="$work/storage"
+          npm install --prefix server --no-save --package-lock=false pg@8.16.3
+          if ! node server/scripts/export-storage-metadata.mjs; then
+            echo "::error::Storage metadata export failed. Sensitive details were withheld."
+            exit 1
+          fi
           if ! node server/scripts/export-storage.mjs > "$work/export.log" 2> "$work/export.stderr"; then
             echo "::error::Storage export failed. Sensitive details were withheld."
             exit 1
