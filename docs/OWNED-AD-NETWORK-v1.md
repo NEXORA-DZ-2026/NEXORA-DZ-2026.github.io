@@ -19,7 +19,7 @@ NEXORA's first-party inventory consists only of placements rendered inside NEXOR
 
 ## Critical integration requirements — not yet implemented
 
-This module is not a live ad server, billing engine, database adapter or UI. Before enabling customer campaigns, NEXORA must implement and test:
+This module and its PostgreSQL adapter are still not a live ad server, production billing engine or connected customer UI. Before enabling customer campaigns, NEXORA must implement and test:
 
 1. Private database tables for inventory slots, campaign state, delivery counters, viewer frequency caps, event deduplication and immutable billing ledger entries.
 2. Atomic server-side impression deduplication keyed by campaign, viewer and the applicable day; the client must never supply trusted counters or billing amounts.
@@ -43,3 +43,36 @@ The owner has a distinct promotion capability, separate from customer-submitted 
 - Keep internal NEXORA inventory spend at zero external media spend; external-platform budgets are tracked separately and require official account authorization/connection and platform eligibility.
 - Campaigns require owner role, a trusted lookup proving the selected content exists and is promotable, a valid 3–90 day window, and explicit objective/currency/budget fields.
 - This first slice creates a reviewable policy object only. It does not publish, spend, call external ad APIs, or grant owner rights to ordinary members. Launch and spend authorization remain false.
+
+
+## API and owner-scoped campaign management — 2027-01-01
+
+The isolated NEXORA Core API now exposes these authenticated routes:
+
+- `POST /v1/owned-ads/campaigns`: creates a campaign only after trusted payment and creative verifiers approve it. Client-supplied payment state, amount, owner and creative approval are not trusted.
+- `GET /v1/owned-ads/campaigns`: lists only campaigns belonging to the authenticated user.
+- `PATCH /v1/owned-ads/campaigns/:id/status`: permits owner-scoped pause, resume from paused, or cancellation; terminal and invalid transitions are rejected.
+- `GET /v1/owned-ads/campaigns/:id/analytics`: returns owner-scoped campaign totals, placement breakdown and ledger revenue.
+- `GET /v1/owned-ads/revenue`: remains restricted to the platform owner.
+
+The PostgreSQL adapter scopes listing, updates and analytics by the authenticated owner ID. Status transitions are conditional SQL updates; a campaign ID alone does not authorize access. Campaign-management events are recorded in the metadata-only audit log.
+
+CI for commit `e77d0011a3fdb839b4e0e57a5d429afcc41b7c8b` passed:
+- NEXORA validation workflow: success.
+- Core server workflow: success.
+- 176 isolated server tests: 173 passed, 0 failed, 3 skipped.
+- Real FFmpeg multi-rendition, worker-to-Storage adapter and branded-image smoke tests: passed.
+- PostgreSQL integration, RLS policy regression, backup encryption, Auth schema restore rehearsal and backup CLI compatibility: passed.
+
+## Remaining production gates — do not mark complete
+
+- These routes are not yet connected to the NEXORA app's live customer and owner screens.
+- The trusted payment verifier is an injected boundary; no production payment provider, reconciliation, refunds or chargebacks are configured.
+- No production database migration or backend runtime deployment has been applied.
+- The API does not yet select and insert ads atomically into the live feed, stories, video feed and stores.
+- Browser-reported visibility is not sufficient proof for billing. A trusted anti-fraud/viewability event pipeline is still required before charging by impression.
+- Campaign expiry policy exists, but no deployed scheduler is connected to pause/complete campaigns at expiry.
+- External platform OAuth, advertiser account authorization, official Marketing API approvals, publishing and delivery reporting are not connected.
+- No end-to-end tests against the live app, production identity provider, production database or real payment provider have been run.
+
+No production data, database, payment account, external platform account or live deployment was changed by this work.
