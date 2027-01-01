@@ -3,6 +3,13 @@ import unittest
 from validate_job import load_presets, validate_job
 
 
+OWNER_ID = "owner-account-id-from-server-auth-context"
+
+
+def validate(job, authenticated_user_id=OWNER_ID, owner_user_id=OWNER_ID):
+    return validate_job(job, authenticated_user_id=authenticated_user_id, owner_user_id=owner_user_id)
+
+
 def valid_job():
     return {
         "actor_role": "owner",
@@ -29,17 +36,23 @@ class VideoJobContractTests(unittest.TestCase):
             self.assertEqual(profile["container"], "mp4")
 
     def test_valid_owner_job_is_accepted(self):
-        self.assertEqual(validate_job(valid_job()), [])
+        self.assertEqual(validate(valid_job()), [])
 
     def test_non_owner_is_rejected(self):
         job = valid_job()
         job["actor_role"] = "member"
-        self.assertIn("owner authorization is required", validate_job(job))
+        self.assertIn("owner authorization is required", validate(job))
 
     def test_secrets_are_rejected_recursively(self):
         job = valid_job()
         job["metadata"] = {"session": "must-not-be-here"}
         self.assertTrue(any("session is forbidden" in e for e in validate_job(job)))
+
+    def test_server_authenticated_non_owner_is_rejected_even_if_payload_claims_owner(self):
+        self.assertIn("authenticated user is not the platform owner", validate(valid_job(), authenticated_user_id="ordinary-member-id"))
+
+    def test_missing_server_auth_context_fails_closed(self):
+        self.assertIn("server-authenticated owner context is required", validate_job(valid_job()))
 
     def test_redaction_cannot_be_disabled(self):
         job = valid_job()
