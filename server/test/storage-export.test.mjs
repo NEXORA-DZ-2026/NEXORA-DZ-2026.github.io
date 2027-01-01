@@ -276,7 +276,7 @@ test("fails closed if the Storage object inventory changes during export", async
   try {
     await assert.rejects(
       () => exportStorageSnapshot({ client, destination }),
-      /buckets changed during export/,
+      /bucket configuration changed during export/,
     );
     assert.equal((await readdir(destination)).includes("nexora-storage-manifest.json"), false);
   } finally {
