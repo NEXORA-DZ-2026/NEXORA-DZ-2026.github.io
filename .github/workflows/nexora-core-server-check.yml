@@ -179,3 +179,29 @@ jobs:
         run: |
           bash -n server/scripts/test-auth-schema-dump-restore.sh
           bash server/scripts/test-auth-schema-dump-restore.sh
+
+  postgres-rls-policy-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nexora_rls_test
+          POSTGRES_USER: nexora_rls_test
+          POSTGRES_PASSWORD: nexora_rls_test_only_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora_rls_test -d nexora_rls_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXORA_RLS_TEST_DATABASE_URL: postgres://nexora_rls_test:nexora_rls_test_only_ci@127.0.0.1:5432/nexora_rls_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Reproduce unsafe permissive gate and verify row-scoped remediation on synthetic data
+        run: psql "$NEXORA_RLS_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f server/security/test-rls-gate-policies.sql
