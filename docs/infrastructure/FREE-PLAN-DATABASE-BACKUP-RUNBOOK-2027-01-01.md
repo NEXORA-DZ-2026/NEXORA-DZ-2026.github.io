@@ -507,3 +507,10 @@ Important boundaries for NEXORA:
 Next implementation gate (OPEN): build a separate manual, encrypted Auth-schema export/restore rehearsal using only documented CLI operations and disposable source/target projects. First validate exact installed CLI/pg_dump help and source PostgreSQL/Auth versions; verify the resulting archive contains the intended Auth schema and no plaintext artifact reaches the workspace. Then restore into a disposable target and test account UUIDs, email/phone identities, password sign-in where supported, provider links and expected forced reauthentication. Do not run this against production or alter signing keys as part of the rehearsal.
 
 Status remains OPEN: no Auth schema export, restore, key operation, or production change was performed by this documentation update.
+
+
+### Supabase JWT claim normalization in NEXORA Core (2027-01-01)
+
+The Core identity validator now accepts either (a) explicit top-level tenant_id and roles supplied by a trusted token issuer/hook, or (b) the same fields nested under the signed app_metadata claim used by Supabase. It never reads user_metadata for authorization because that metadata is user-editable. If top-level fields are present, they take precedence and must themselves validate; malformed top-level values do not silently fall back to metadata.
+
+Automated tests cover nested Supabase app_metadata, rejection of user_metadata-only authorization, malformed metadata, and tenant-route isolation when attacker-controlled user_metadata conflicts with trusted app_metadata. This validates claim normalization with synthetic verified claims; it does not yet verify a real access token from the live project or prove the project custom hook is configured. Production integration remains blocked until the actual issuer contract is verified.
