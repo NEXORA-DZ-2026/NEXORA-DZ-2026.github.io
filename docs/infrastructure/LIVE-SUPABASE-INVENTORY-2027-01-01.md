@@ -150,3 +150,28 @@ The live `storage.objects` policy catalog was inspected. Observed controls inclu
 - Public media: own-folder upload/delete policies were observed; the bucket itself is public, so object retrieval is not private.
 
 **Follow-up items:** the `nexora-message-media` bucket currently has no bucket-level size limit or MIME allowlist, and `nexora-stories` has no bucket-level MIME allowlist. Verify that all upload paths enforce byte-size, actual file-type/content validation, and safe processing server-side. Also test that object paths cannot be forged to bypass the corresponding row/participant checks. This catalog review is not a runtime upload-abuse test.
+
+
+## 10. Critical migration-source reconciliation finding
+
+A read-only comparison was made between Supabase's applied migration history and the SQL files present in `supabase/migrations/` on this PR branch:
+
+- Live Supabase migration history: **192** applied migration records.
+- Repository migration directory: **7** SQL migration files.
+- Version matches between the two sets: **2**.
+- Live migration versions with no matching SQL file in the repository: **190**.
+- Repository migration files whose versions are not present in live applied history: **5**.
+
+The five repository files not present in the live applied history are:
+
+- `20261231153000_nexora_social_promotion_requests.sql`
+- `20261231180000_nexora_ai_image_daily_quota.sql`
+- `20261231181000_harden_nexora_ai_image_quota.sql`
+- `20261231182000_use_algeria_local_day_for_image_quota.sql`
+- `20261231183000_nexora_harden_ai_chat_quota_server_only.sql`
+
+**Severity: critical for portability and recovery planning.** The repository, as currently inventoried, is not a complete reproducible record of the live database migration history. A fresh environment cannot be assumed to reconstruct the current schema from these seven files.
+
+This comparison only compares migration version identifiers and file presence; it does not prove that the two matching files have identical contents to the SQL originally applied, nor does it reconstruct schema drift. The 190 missing SQL sources must be recovered from trustworthy backups, migration artifacts, or reviewed schema/function exports before any rebuild, restore, provider migration, or destructive database work.
+
+**Do not** apply the five unmatched repository migrations automatically, mark missing versions as applied, reset migration history, or edit live migration records to force alignment. First recover and checksum the original SQL, compare each object definition and dependency, then create a reviewed baseline/reconciliation plan with a verified isolated restore.
