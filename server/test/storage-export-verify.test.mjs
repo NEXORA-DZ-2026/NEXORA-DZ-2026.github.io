@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, writeFile, mkdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { verifyStorageExportPair } from "../core/storage-export-verify.mjs";
@@ -37,9 +37,11 @@ async function fixture() {
       createdAt: "2027-01-01T00:00:00.000Z",
       updatedAt: "2027-01-01T00:00:00.000Z",
       lastAccessedAt: null, metadata: { size: 4, mimetype: "image/png" },
-      sha256: "abc", size: 4,
+      sha256: "3a6eb0790f39ac87c94f3856b2dd2c5d110e6811602261a9a923d3bb23adc8b7", size: 4,
     }],
   };
+  await mkdir(path.join(destination, "public-media"), { recursive: true });
+  await writeFile(path.join(destination, "public-media", "avatar.png"), Buffer.from("data"));
   await writeFile(path.join(destination, "nexora-storage-metadata.json"), JSON.stringify(metadata));
   await writeFile(path.join(destination, "nexora-storage-manifest.json"), JSON.stringify(manifest));
   return { destination, metadata, manifest };
@@ -77,6 +79,19 @@ test("rejects archived objects and versioned buckets until version-aware support
     await assert.rejects(
       () => verifyStorageExportPair({ destination: f.destination }),
       /Archived objects/,
+    );
+  } finally {
+    await rm(f.destination, { recursive: true, force: true });
+  }
+});
+
+test("fails closed when an exported file is modified after its manifest was written", async () => {
+  const f = await fixture();
+  try {
+    await writeFile(path.join(f.destination, "public-media", "avatar.png"), Buffer.from("evil"));
+    await assert.rejects(
+      () => verifyStorageExportPair({ destination: f.destination }),
+      /SHA-256 verification/,
     );
   } finally {
     await rm(f.destination, { recursive: true, force: true });
