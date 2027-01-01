@@ -68,6 +68,33 @@ token, credential, request-body, or arbitrary JSON columns. It is not connected 
 the default server, no migration has been applied to production, and retention,
 INSERT-only grants, monitoring, and controlled audit access still require review.
 
+
+## Storage cleanup outbox foundation
+
+A durable cleanup-job schema and PostgreSQL queue adapter are available in
+`server/migrations/003_storage_cleanup_jobs.sql` and
+`server/core/postgres-storage-cleanup-queue.mjs`. The adapter validates bucket,
+source type, and object paths; creates idempotent jobs; leases work with
+`FOR UPDATE SKIP LOCKED`; and supports bounded retries, capped backoff, and
+dead-letter handling for exhausted leases.
+
+**This is a queue foundation, not an active cleanup worker.** It does not call
+Supabase Storage and is not connected to post/story/music deletion. A caller must
+enqueue the exact object paths using the same transaction-bound PostgreSQL client
+as the parent-row deletion, so the parent delete and outbox insert commit or roll
+back together. Never enqueue cleanup for a still-referenced/shared object. A
+separately authorized worker must remove the object, treat already-absent objects
+as successful idempotent removal, and only then mark the job complete. It must
+record sanitized error codes, not raw provider responses or credentials.
+
+The migration has not been applied to any database. No production Storage objects
+have been listed, uploaded, or deleted. Before enabling this path, add real
+PostgreSQL integration tests for transaction rollback, concurrent claims,
+expired leases, retry exhaustion, duplicate enqueue, and a fake Storage adapter
+with success/timeout/not-found cases; then wire each product deletion path with
+ownership/reference checks and verify behavior on a disposable environment.
+
+
 ## Security boundary
 
 This is not a complete gateway and must not be treated as an internet-facing API.
