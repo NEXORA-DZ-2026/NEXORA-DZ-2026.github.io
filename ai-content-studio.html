@@ -29,7 +29,7 @@
 <div class="field"><label for="videoRatio">نسبة العرض</label><select id="videoRatio"><option value="9:16">عمودي 9:16</option><option value="16:9">أفقي 16:9</option><option value="1:1">مربع 1:1</option><option value="4:5">عمودي 4:5</option></select></div>
 </div>
 <div class="field"><label for="projectTitle">اسم مشروع الفيديو</label><input id="projectTitle" maxlength="140" placeholder="مثلاً: فيديو تعريفي شامل بمنصة NEXORA"></div><div class="actions"><button class="btn primary" id="makeScript">إنشاء مخطط أولي مجاني</button><button class="btn ghost" id="copyScript">نسخ السيناريو</button></div><div class="actions"><button class="btn secondary" id="saveProject">حفظ المشروع في حسابي</button><button class="btn ghost" id="loadProjects">مشاريعي المحفوظة</button><button class="btn ghost" id="exportProject">تصدير خطة المشروع JSON</button></div><div id="projectsList" class="small"></div>
-<div id="scriptStatus" class="status warn">اكتب وصف الفيديو ثم اضغط إعداد السيناريو. يتطلب ذلك تسجيل الدخول وتوفر خدمة NEXORA AI.</div>
+<div id="scriptStatus" class="status warn">اكتب وصف الفيديو لإنشاء مخطط أولي مجاني داخل المتصفح. تسجيل الدخول مطلوب فقط لحفظ المشاريع.</div>
 <div id="scriptOutput" class="output">سيظهر السيناريو هنا…</div>
 <div class="status warn"><strong>توليد الفيديو النهائي:</strong> غير مفعّل حالياً. لن يظهر زر توليد قابل للتنفيذ حتى يتم ربط نموذج فيديو حقيقي واختباره، بما في ذلك إخراج MP4 والصوت والمشاهد والشعار.</div>
 </section>
@@ -134,7 +134,7 @@ $("makeScript").addEventListener("click",()=>{
   lines.push("المشهد "+(i+1)+" — "+s[0],"المدة المقترحة: "+each+" ثوانٍ","الصورة والحركة: "+s[1],"المعلومة المقترحة: "+(points[Math.min(i,points.length-1)]||brief),"التعليق الصوتي: صياغة عربية موجزة وواضحة دون إضافة معلومات غير مؤكدة.","النص الظاهر: عنوان قصير ومقروء ضمن مساحة آمنة.","");
  });
  lines.push("الصوت والمونتاج: موسيقى أصلية أو مرخصة فقط، توازن للصوت وانتقالات هادئة.","الهوية: شعار NEXORA صغير وواضح في مساحة آمنة.","فحوص التصدير: صحة المعلومات، حقوق الوسائط، جودة الصوت والصورة، المقاس، وثبات الشعار.","الحالة: مخطط فقط — لم يتم إنشاء MP4 أو صوت.");
- lastScript=lines.join("\\n");
+ lastScript=lines.join("\n");
  $("scriptOutput").textContent=lastScript;
  status("scriptStatus","تم إنشاء مخطط أولي محلي مجاناً، دون استدعاء مزود مدفوع. هذا ليس توليد AI نهائياً ولا فيديو.","good");
  });
@@ -142,7 +142,7 @@ $("makeScript").addEventListener("click",()=>{
 $("saveProject").addEventListener("click",async()=>{
  if(!user){status("scriptStatus","سجّل الدخول لحفظ المشروع في حسابك.","warn");return}
  if(!lastScript){status("scriptStatus","أنشئ السيناريو أولاً ثم احفظ المشروع.","warn");return}
- const title=$("projectTitle").value.trim()||$("videoBrief").value.trim().slice(0,120)||"مشروع فيديو جديد";
+ const rawTitle=$("projectTitle").value.trim()||$("videoBrief").value.trim().slice(0,120)||"مشروع فيديو جديد";\n const title=rawTitle.length<2?"مشروع فيديو جديد":rawTitle.slice(0,140);
  const payload={owner_id:user.id,title,brief:$("videoBrief").value.trim(),script:lastScript,target_platform:$("videoPlatform").value,aspect_ratio:$("videoRatio").value,project_state:"storyboard_ready",render_state:"not_connected",updated_at:new Date().toISOString()};
  const r=await db.from("nexora_ai_video_projects").insert(payload).select("id").single();
  if(r.error){status("scriptStatus","تعذر حفظ المشروع: "+r.error.message,"warn");return}
