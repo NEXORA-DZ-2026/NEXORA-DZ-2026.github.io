@@ -3677,7 +3677,7 @@ async function loadNexoraCoreOwnedAds(){
    host.textContent="إعداد خادم الحملات غير آمن: يجب أن يكون المسار على نفس نطاق NEXORA عبر HTTPS.";
    return;
   }
-  base.pathname=base.pathname.replace(/\\/+$/,"");
+  base.pathname=base.pathname.replace(/\/+$/,"");
  }catch{
   host.textContent="عنوان خادم الحملات غير صالح.";
   return;
