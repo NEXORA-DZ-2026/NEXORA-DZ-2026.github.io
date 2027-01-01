@@ -356,3 +356,87 @@ This analytics feature is **specified, not implemented or validated**. No claim 
 - Added focused Node tests for deduplication, quality filtering, privacy threshold suppression, empty reports, validation, mixed-asset isolation, and owner authorization.
 
 This is a tested-in-source development contract only. It is **not** connected to playback event collection, consent UI, persistent storage, authenticated HTTP routes, scheduled aggregation, artist dashboard, exports, deletion/retention controls, or official external-platform APIs. The test file has been added to the repository but its CI result is pending; no live database or production data was changed.
+
+
+## Original creator content studio, video design, audience growth, and monetization
+
+NEXORA AI must provide an end-to-end creator studio that helps an individual build an original content identity, produce complete video-led content, grow their accounts across supported platforms, and develop sustainable income streams. This is a production workflow, not merely a text prompt generator or a scheduler.
+
+### 1. Content strategy and creator identity
+
+- Build a creator profile and a consistent content identity: topics/niche, audience, language and dialect, tone, visual identity, recurring formats, goals, and boundaries.
+- Generate content calendars, series concepts, episode plans, hooks, scripts, captions, calls to action, titles, descriptions, hashtags, and thumbnail concepts.
+- Support Arabic and Algerian dialect alongside other languages; allow the creator to edit every generated item.
+- Suggest ideas from the creator's own interests, audience feedback, public trends, and platform-appropriate research. Clearly distinguish sourced trends from original proposals.
+- Maintain continuity across a creator's series without repeating the same idea, script, scenes, or visual treatment unnecessarily.
+
+### 2. Full video design and production
+
+For each content idea, the studio must be able to design and produce a complete video, not just attach text to a still image.
+
+- Pre-production: creative brief, script, scene breakdown, shot list, storyboard/contact sheet, locations, props, wardrobe, visual references, narration/dialogue, music and sound plan.
+- Visual design: scene composition, camera framing and movement, lighting, color palette, transitions, graphics, motion titles, subtitles, overlays, and thumbnail/cover design.
+- Production: combine creator-uploaded footage/photos/voice with original generated visuals, animation, narration, voice-over, music and sound effects where rights and consent allow.
+- Editing: multi-track editable timeline for video, audio, voice, music, captions and graphics; trim/reorder/replace scenes, adjust pacing, transitions, color, volume and subtitles; undo and version history.
+- Quality review: inspect identity consistency, motion, anatomy, lip-sync where relevant, audio clarity, subtitle timing, spelling, visual artifacts, rights and platform safe areas. Flag uncertain or failed scenes for creator review or regeneration.
+- The creator can choose a format: face-to-camera, documentary, tutorial, explainer, storytelling, comedy, review, product showcase, educational series, music-led edit, animation, or a mixed format. Do not force every video into the same template.
+- Preserve source footage and the master project; all exports are separate editable renditions.
+
+### 3. Platform-specific adaptation and publishing packages
+
+From one approved master, prepare separate versions for TikTok, YouTube long-form, YouTube Shorts, Instagram Reels/Stories/feed, Facebook Reels/feed, and other supported platforms.
+
+- Adapt aspect ratio, framing, scene pacing, duration, title/thumbnail, caption length, subtitles, safe areas, overlays, and audio according to each platform's current supported specifications.
+- Do not merely crop the same video: use shot-aware reframing, subject tracking where reliable, alternative cuts and creator-approved timeline changes.
+- Produce a per-platform package: video file, cover/thumbnail, title, description, caption, hashtags, subtitles, and suggested publishing time.
+- Keep each platform rendition separately editable and preserve the original master.
+- Publishing and scheduling must use official platform APIs and permissions where available. If an API does not permit a requested action, provide a clear manual export/posting workflow rather than scraping or asking for passwords.
+
+### 4. Account growth and promotion assistant
+
+- Connect creator-owned accounts only through official OAuth/authorization flows, with visible permissions, token protection, and revocation.
+- Audit public profile presentation and provide actionable suggestions for bio, profile image, links, playlists, pinned content, consistency, and audience clarity.
+- Build growth plans by platform: content pillars, posting cadence, series strategy, community interaction, collaborations, and experiments.
+- Analyze only available first-party and official platform analytics. Compare reach, unique viewers where available, watch time, retention, completion, follows, profile visits, shares, saves, clicks and conversions.
+- Recommend what to repeat, improve, test or stop based on measured results; explain sample size, attribution limits and delayed data.
+- Create campaign briefs and promotional creative variants. Distinguish organic growth from paid promotion.
+- Never purchase followers, likes, comments, views, or engagement; never automate spam, fake accounts, deceptive engagement, or policy evasion.
+- Paid ads require explicit user approval of platform, audience, budget, duration and creative before any spend or launch. Default is no spending.
+
+### 5. Originality, rights, and truthful claims
+
+- Generate new scripts, scene concepts, graphics and edits from the creator's brief; do not copy another creator's protected work or imitate a named living creator's distinctive style.
+- Run available text and media similarity checks against accessible reference corpora and the creator's own previous work; flag close matches and offer alternatives.
+- Provide an originality/provenance report describing checks performed, sources checked, timestamps, and limitations.
+- Never promise that content has never appeared anywhere or is guaranteed unique worldwide. Similarity tools cannot search every private, unpublished, or newly uploaded work.
+- Track licenses, creator permissions, voice/likeness consent, music/footage rights, AI-generated asset provenance, and platform disclosure requirements.
+- Do not promise virality, follower counts, monetization approval, or income. Explain eligibility rules and uncertainty; never represent estimated revenue as actual earnings.
+
+### 6. Monetization and income planning
+
+- Explain and track eligibility for platform monetization programs using official current account data and published rules where available.
+- Identify possible revenue streams: platform revenue sharing, sponsorships, affiliate links, products/services, memberships, subscriptions, digital products, and creator-owned services.
+- Create sponsorship media kits, rate-card drafts, campaign proposals, affiliate disclosure text, product videos, landing-page content, and performance reports.
+- Track actual income, expenses, campaign spend, affiliate conversions and payout status only when connected data or user-entered records support it. Separate confirmed income from estimates and forecasts.
+- Provide a practical growth-to-income plan with milestones, experiments, cost limits and a no-spend default. Never guarantee earnings.
+
+### 7. Creator controls and workflow
+
+The creator must be able to review and approve each stage: idea -> script -> storyboard -> scene assets -> rough cut -> final master -> platform versions -> scheduled post/campaign. No public posting, account changes, paid promotion or spend without explicit approval. Provide editable drafts, regenerate individual scenes/assets, compare versions, restore prior versions, and export originals.
+
+### 8. Acceptance tests before closing this feature
+
+- Produce multiple complete original video formats from a creator brief, including at least one narrative video and one educational/tutorial or explainer video.
+- Verify each video includes an editable script, storyboard, scenes, sound, captions, cover and final rendered video.
+- Verify the creator can replace a scene, edit the timeline, undo, re-render, and export without altering the master source.
+- Produce separate platform-ready renditions and verify dimensions, duration, audio, subtitle timing, safe areas, thumbnails and playback on Android and desktop/mobile browsers.
+- Run originality/similarity checks and verify the report states exactly what was checked and does not claim universal uniqueness.
+- Verify connected-account authorization, token revocation, least-privilege permissions, and official API restrictions.
+- Verify analytics against controlled test data; distinguish organic reach, paid reach, estimated metrics and confirmed metrics.
+- Verify no paid campaign or public post can launch without explicit approval; verify spend limits and a default zero-spend state.
+- Verify monetization eligibility and income statements use official or user-provided evidence, with no fabricated payouts or guaranteed revenue.
+- Test creator workflow accessibility, Arabic RTL, mobile usability, privacy, security, rights/provenance and recovery.
+
+### 9. Delivery status
+
+This section defines the target product and acceptance criteria only. It does not assert that a complete content studio, owned video generation model, publishing integrations, account-growth automation, or monetization engine currently exists. Each capability remains open until implemented and tested with real creator content and authorized platform accounts.
