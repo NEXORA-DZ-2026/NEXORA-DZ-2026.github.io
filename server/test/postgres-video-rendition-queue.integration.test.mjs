@@ -45,6 +45,7 @@ test("real PostgreSQL: durable rendition enqueue, idempotency, leases, completio
 
     await assert.rejects(
       () => queue.enqueue(makeJob(requestA, "different-master.mp4")),
+      /duplicate key|unique constraint/i,
       "reusing a client request ID with different input must fail",
     );
 
