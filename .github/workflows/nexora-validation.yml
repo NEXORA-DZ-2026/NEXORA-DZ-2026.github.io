@@ -48,3 +48,10 @@ jobs:
           assert.match(sw, /const CACHE_NAME\s*=\s*["']nexora-v\d+["']/, 'Missing NEXORA service-worker cache version');
           console.log('NEXORA static validation passed');
           NODE
+      - name: Syntax-check NEXORA Core modules
+        run: |
+          node --check server/index.mjs
+          node --check server/core/server.mjs
+          node --check server/test/server.test.mjs
+      - name: Test NEXORA Core server in isolation
+        run: node --test server/test/*.test.mjs
