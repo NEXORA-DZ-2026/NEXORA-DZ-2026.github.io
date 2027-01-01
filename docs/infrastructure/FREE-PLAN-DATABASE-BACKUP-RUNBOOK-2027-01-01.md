@@ -95,5 +95,5 @@ The same CLI reference states that `db dump` runs `pg_dump` in a container and e
 Security review:
 - This repository is public. GitHub Actions artifacts are accessible to repository readers; therefore only ciphertext may ever be uploaded. Treat the encrypted artifact as public-distribution ciphertext and keep the age private identity offline.
 - The database URL is a highly privileged secret. Do not add it until branch protections and workflow review are satisfactory.
-- The workflow currently uses `supabase@latest`; this is not reproducible. Before enabling, pin a reviewed CLI version and record its version in the workflow.
+- The workflow now installs the Supabase CLI v3 maintenance channel using `supabase/setup-cli@v3` with `version: v3.stable`, avoiding an unreviewed major-version jump to v4. This tracks the latest v3 stable patch rather than a fixed patch number; record the exact resolved version from a successful dry validation before enabling production exports.
 - Do not run the workflow until the workflow has been independently reviewed and the age decrypt/restore procedure is ready.
