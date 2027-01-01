@@ -97,3 +97,24 @@ test("session exchange endpoint is rate limited by transport peer", async () => 
     assert.equal(body.error, "rate_limited");
   }, { rateLimiter });
 });
+
+test("session refresh writes a metadata-only denied audit event", async () => {
+  const events = [];
+  const auditLogger = { record: async (event) => events.push(event) };
+  const sessionManager = {
+    refreshSession: async () => ({ ok: false, reason: "invalid_refresh_token" }),
+  };
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/session/refresh`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refreshToken: "x".repeat(40) }),
+    });
+    assert.equal(response.status, 401);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].event, "session_refresh");
+    assert.equal(events[0].outcome, "denied");
+    assert.ok(events[0].requestId);
+    assert.equal("refreshToken" in events[0], false);
+  }, { auditLogger, sessionManager });
+});
