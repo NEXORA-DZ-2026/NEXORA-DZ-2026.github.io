@@ -97,3 +97,17 @@ test("fails closed when an exported file is modified after its manifest was writ
     await rm(f.destination, { recursive: true, force: true });
   }
 });
+
+test("rejects archive paths with traversal or separator-bearing bucket names", async () => {
+  const f = await fixture();
+  try {
+    f.manifest.objects[0].bucket = "../outside";
+    await writeFile(path.join(f.destination, "nexora-storage-manifest.json"), JSON.stringify(f.manifest));
+    await assert.rejects(
+      () => verifyStorageExportPair({ destination: f.destination }),
+      /Unsafe Storage archive path/,
+    );
+  } finally {
+    await rm(f.destination, { recursive: true, force: true });
+  }
+});
