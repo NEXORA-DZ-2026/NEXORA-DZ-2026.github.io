@@ -514,3 +514,25 @@ Status remains OPEN: no Auth schema export, restore, key operation, or productio
 The Core identity validator now accepts either (a) explicit top-level tenant_id and roles supplied by a trusted token issuer/hook, or (b) the same fields nested under the signed app_metadata claim used by Supabase. It never reads user_metadata for authorization because that metadata is user-editable. If top-level fields are present, they take precedence and must themselves validate; malformed top-level values do not silently fall back to metadata.
 
 Automated tests cover nested Supabase app_metadata, rejection of user_metadata-only authorization, malformed metadata, and tenant-route isolation when attacker-controlled user_metadata conflicts with trusted app_metadata. This validates claim normalization with synthetic verified claims; it does not yet verify a real access token from the live project or prove the project custom hook is configured. Production integration remains blocked until the actual issuer contract is verified.
+
+### Dedicated encrypted Auth-schema export workflow (2027-01-01)
+
+A separate manual workflow now exists at `.github/workflows/nexora-encrypted-auth-export.yml`. It uses the official Supabase-documented `pg_dump` path directly (rather than `supabase db dump`, which deliberately excludes managed `auth`), selecting the complete `auth` schema with a PostgreSQL 17 client. It requires the exact manual confirmation `AUTH_EXPORT`, the existing `SUPABASE_DB_URL` secret and `NEXORA_BACKUP_AGE_RECIPIENT` public variable.
+
+Safeguards:
+- Read-only `pg_dump` only; no SQL is applied to any database.
+- Database URL is passed to the short-lived container through its environment, not printed in logs.
+- SQL is written only to ephemeral runner storage, checked for the Auth schema and core user/identity table definitions, archived, gzip-tested and encrypted with age before artifact upload.
+- Only ciphertext and its SHA-256 checksum are uploaded; artifact retention is seven days.
+- The workflow is manual-only and has not been run against NEXORA. It is an export scaffold, not proof that the dump is complete, restorable, or safe to import into a live project.
+- The Auth archive contains highly sensitive authentication material, including password hashes and potentially provider/session-related records. Keep the private age identity offline and restrict artifact access; do not share the archive publicly despite encryption.
+
+### Supabase project cloning option — additional recovery route
+
+Supabase now documents a beta “Restore to a new project” flow that can copy database schema/data, roles, Auth users and hashed passwords, plus the encryption root key. It is a potential full-project recovery/staging path that should be evaluated separately from the manual logical dumps. It does not carry Storage object bytes/settings, Edge Functions, Auth settings/API keys, Realtime settings, integrations or other project settings; these require manual reconfiguration. The operation is a binary restore and enabled extensions that perform external actions (including cron/network wrappers) may execute after restore. Therefore, do not use it as an unreviewed first restore target. Prefer a disposable isolated target and inspect the source extension/job inventory and destination network isolation first.
+
+Official references:
+- https://supabase.com/docs/guides/platform/clone-project
+- https://supabase.com/kb/troubleshooting/migrating-auth-users-between-supabase-projects
+
+Current status: workflow committed to the unmerged PR branch only; no Auth export, project clone, restore, credential configuration or production change has occurred.
