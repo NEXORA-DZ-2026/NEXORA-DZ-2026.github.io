@@ -7,6 +7,7 @@ function fakePool() {
   const rows = new Map();
   return {
     calls, rows,
+    async connect() { return { release() {} }; },
     async query(sql, values) {
       calls.push({ sql, values });
       if (sql.startsWith("INSERT")) {
