@@ -1,0 +1,24 @@
+name: NEXORA AI video contract
+
+on:
+  push:
+    branches:
+      - ai/owner-video-production-foundation
+  pull_request:
+    paths:
+      - "ai-video/**"
+      - ".github/workflows/nexora-ai-video-contract.yml"
+
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validator
+        run: python -m py_compile ai-video/validate_job.py ai-video/test_validate_job.py
+      - name: Run contract and security tests
+        working-directory: ai-video
+        run: python -m unittest -v
