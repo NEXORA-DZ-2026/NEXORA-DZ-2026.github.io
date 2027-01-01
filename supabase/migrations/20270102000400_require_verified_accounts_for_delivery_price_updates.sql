@@ -21,7 +21,7 @@ BEGIN
     END IF;
     v_updated := regexp_replace(
       v_definition,
-      '\\mbegin\\M',
+      '\mbegin\M',
       'BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION ''Authentication required'' USING ERRCODE = ''42501'';
