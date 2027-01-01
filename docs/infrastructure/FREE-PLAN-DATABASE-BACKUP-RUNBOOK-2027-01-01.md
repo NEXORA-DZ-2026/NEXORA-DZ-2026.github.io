@@ -95,7 +95,7 @@ The same CLI reference states that `db dump` runs `pg_dump` in a container and e
 Security review:
 - This repository is public. GitHub Actions artifacts are accessible to repository readers; therefore only ciphertext may ever be uploaded. Treat the encrypted artifact as public-distribution ciphertext and keep the age private identity offline.
 - The database URL is a highly privileged secret. Do not add it until branch protections and workflow review are satisfactory.
-- The workflow now installs the Supabase CLI v3 maintenance channel using `supabase/setup-cli@v3` with `version: v3.stable`, avoiding an unreviewed major-version jump to v4. This tracks the latest v3 stable patch rather than a fixed patch number; record the exact resolved version from a successful dry validation before enabling production exports.
+- The workflow now installs the Supabase CLI v3 maintenance channel using `supabase/setup-cli@v3` with `version: 3.8.0`, avoiding an unreviewed major-version jump to v4. This tracks the latest v3 stable patch rather than a fixed patch number; record the exact resolved version from a successful dry validation before enabling production exports.
 - Do not run the workflow until the workflow has been independently reviewed and the age decrypt/restore procedure is ready.
 
 
@@ -108,9 +108,17 @@ Reference: https://supabase.com/docs/guides/platform/migrating-within-supabase/b
 ### Workflow log confidentiality
 
 The export workflow redirects each Supabase CLI dump's standard output and error output to temporary runner files and emits only a generic failure message. This avoids accidentally printing the resolved remote database target or connection details into GitHub Actions logs. The temporary diagnostic files are not included in the encrypted archive and are removed with the temporary export directory.
-The secret-free CLI compatibility job is now part of the established `nexora-core-server-check.yml` workflow, which already exists on the base branch and is triggered by relevant PR file changes. It installs the same Supabase CLI v3 maintenance line and checks that the required `db dump` flags exist. It does not connect to NEXORA or export data. The separate newly added workflow was removed because a workflow introduced only inside a PR is not a dependable way to trigger its own first PR validation. The compatibility job has not yet produced a confirmed run on the latest branch head.
+The secret-free CLI compatibility job is now part of the established `nexora-core-server-check.yml` workflow, which already exists on the base branch and is triggered by relevant PR file changes. It installs the same Supabase CLI v3.8.0 pinned release and checks that the required `db dump` flags exist. It does not connect to NEXORA or export data. The separate newly added workflow was removed because a workflow introduced only inside a PR is not a dependable way to trigger its own first PR validation. The compatibility job has not yet produced a confirmed run on the latest branch head.
 
 
 ### GitHub Actions trigger correction
 
 The CLI compatibility test was moved into the existing Core Server Checks workflow, and the standalone compatibility workflow was removed. The existing workflow's pull-request path filters now include the encrypted-export workflow and the compatibility-check changes. This avoids relying on a brand-new workflow file in the PR to validate itself. No export secrets are used by this compatibility job.
+
+
+### Corrected CLI release pin (2027-01-01)
+
+The first real GitHub Actions run proved that `v3.stable` is not a published CLI dist-tag for the current major; it is intended for an older major's maintenance line. The compatibility and export workflows are now pinned to the published Supabase CLI `3.8.0` release. This exact version is confirmed by the npm package listing and Supabase's CLI v3 migration guidance. The compatibility workflow will verify the command flags on the next PR run. This does not yet prove an actual remote dump works.
+Sources:
+- https://www.npmjs.com/package/supabase
+- https://supabase.com/docs/guides/local-development/cli/migrating-to-v3
