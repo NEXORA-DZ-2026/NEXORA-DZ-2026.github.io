@@ -115,6 +115,8 @@ export async function exportStorageSnapshot({
   destination,
   pageSize = 100,
   maxObjects = 100000,
+  maxFolders = 100000,
+  maxDepth = 64,
   maxObjectBytes = 250 * 1024 * 1024,
   maxTotalBytes = 5 * 1024 * 1024 * 1024,
 }) {
@@ -130,6 +132,8 @@ export async function exportStorageSnapshot({
     throw new RangeError("pageSize must be between 1 and 1000");
   }
   if (!Number.isInteger(maxObjects) || maxObjects < 1 ||
+      !Number.isInteger(maxFolders) || maxFolders < 1 ||
+      !Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > 256 ||
       !Number.isSafeInteger(maxObjectBytes) || maxObjectBytes < 1 ||
       !Number.isSafeInteger(maxTotalBytes) || maxTotalBytes < 1) {
     throw new RangeError("Invalid export safety limits");
@@ -166,10 +170,10 @@ export async function exportStorageSnapshot({
         ? [...rawBucket.allowed_mime_types] : null,
     });
 
-    const pending = [""];
+    const pending = [{ prefix: "", depth: 0 }];
     const visitedPrefixes = new Set();
     while (pending.length) {
-      const prefix = pending.shift();
+      const { prefix, depth } = pending.shift();
       if (visitedPrefixes.has(prefix)) throw new Error("Repeated Storage folder path");
       visitedPrefixes.add(prefix);
       let offset = 0;
@@ -179,7 +183,10 @@ export async function exportStorageSnapshot({
         for (const rawItem of page) {
           const entry = normalizeObject(bucketName, prefix, rawItem);
           if (entry.isFolder) {
-            pending.push(entry.objectPath);
+            if (depth >= maxDepth || visitedPrefixes.size + pending.length >= maxFolders) {
+              throw new RangeError("Storage export exceeded folder traversal limits");
+            }
+            pending.push({ prefix: entry.objectPath, depth: depth + 1 });
             continue;
           }
           const key = `${bucketName}/${entry.objectPath}`;
