@@ -79,6 +79,13 @@ jobs:
           test -s backup-work/schema.sql
           test -s backup-work/data.sql
           tar -czf nexora-db-export.tar.gz -C backup-work roles.sql schema.sql data.sql
+          gzip -t nexora-db-export.tar.gz
+          tar -tzf nexora-db-export.tar.gz | LC_ALL=C sort > "$work/archive-files.txt"
+          printf '%s\\n' data.sql roles.sql schema.sql | LC_ALL=C sort > "$work/expected-files.txt"
+          if ! diff -u "$work/expected-files.txt" "$work/archive-files.txt"; then
+            echo "::error::Database archive contains an unexpected or missing entry."
+            exit 1
+          fi
           age --encrypt --recipient "$AGE_RECIPIENT" \
             --output "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age" \
             "$work/nexora-db-export.tar.gz"
