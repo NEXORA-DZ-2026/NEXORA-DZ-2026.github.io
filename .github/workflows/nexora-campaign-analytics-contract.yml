@@ -1,0 +1,24 @@
+name: NEXORA campaign analytics contract
+on:
+  pull_request:
+    paths:
+      - "campaign-analytics/**"
+      - ".github/workflows/nexora-campaign-analytics-contract.yml"
+  push:
+    branches:
+      - "owner/cross-platform-campaign-analytics-contract"
+    paths:
+      - "campaign-analytics/**"
+      - ".github/workflows/nexora-campaign-analytics-contract.yml"
+jobs:
+  contract-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile validator
+        run: python -m py_compile campaign-analytics/validate_snapshot.py
+      - name: Run contract and security tests
+        run: python -m unittest discover -s campaign-analytics/tests -v
