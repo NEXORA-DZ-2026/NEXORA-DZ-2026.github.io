@@ -283,3 +283,28 @@ test("fails closed if the Storage object inventory changes during export", async
     await rm(destination, { recursive: true, force: true });
   }
 });
+
+
+test("fails closed if bucket privacy or limits change during export", async () => {
+  const destination = await mkdtemp(path.join(os.tmpdir(), "nexora-storage-bucket-change-"));
+  const base = fakeClient();
+  let listings = 0;
+  const client = {
+    async listBuckets() {
+      listings += 1;
+      const buckets = await base.listBuckets();
+      if (listings > 1) buckets[0].public = false;
+      return buckets;
+    },
+    listObjects: (...args) => base.listObjects(...args),
+    downloadObject: (...args) => base.downloadObject(...args),
+  };
+  try {
+    await assert.rejects(
+      () => exportStorageSnapshot({ client, destination }),
+      /bucket configuration changed during export/,
+    );
+  } finally {
+    await rm(destination, { recursive: true, force: true });
+  }
+});
