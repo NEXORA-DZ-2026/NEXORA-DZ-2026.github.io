@@ -77,6 +77,23 @@ class VideoJobContractTests(unittest.TestCase):
         job["platforms"] = ["tiktok", "tiktok"]
         self.assertIn("platforms must not contain duplicates", validate_job(job))
 
+    def test_credential_aliases_are_rejected(self):
+        job = valid_job()
+        job["metadata"] = {"api_key": "hidden", "sessionToken": "hidden"}
+        errors = validate_job(job)
+        self.assertTrue(any("api_key is forbidden" in error for error in errors))
+        self.assertTrue(any("sessionToken is forbidden" in error for error in errors))
+
+    def test_external_urls_are_rejected_recursively(self):
+        job = valid_job()
+        job["capture"] = {"reference": "https://example.com/login"}
+        self.assertTrue(any("contains a URL or data URI" in error for error in validate_job(job)))
+
+    def test_data_uri_is_rejected(self):
+        job = valid_job()
+        job["metadata"] = {"image": "data:image/png;base64,AAAA"}
+        self.assertTrue(any("contains a URL or data URI" in error for error in validate_job(job)))
+
 
 if __name__ == "__main__":
     unittest.main()
