@@ -163,7 +163,11 @@ export function createNexoraServer({
           return;
         }
 
-        const auth = await authenticateSessionOrProvider(request, sessionManager, verifyAccessToken);
+        const bearer = request.headers?.authorization;
+        const token = typeof bearer === "string" && bearer.startsWith("Bearer ")
+          ? bearer.slice(7)
+          : null;
+        const auth = sessionManager.authenticateAccessToken(token);
         if (!auth) {
           sendJson(response, 401, requestId, {
             error: "unauthorized",
