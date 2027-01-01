@@ -34,6 +34,13 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install FFmpeg and FFprobe for real media smoke test
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          ffmpeg -version
+          ffprobe -version
+
       - name: Validate database, Storage and Auth export workflow syntax and expressions
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/nexora-encrypted-db-export.yml .github/workflows/nexora-encrypted-storage-export.yml .github/workflows/nexora-encrypted-auth-export.yml
 
@@ -60,6 +67,9 @@ jobs:
 
       - name: Run isolated server tests
         run: node --test server/test/*.test.mjs
+
+      - name: Run real FFmpeg multi-rendition smoke test
+        run: node --test server/test/video-renderer-smoke.test.mjs
 
   postgres-integration:
     runs-on: ubuntu-latest
