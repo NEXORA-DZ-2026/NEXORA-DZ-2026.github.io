@@ -38,7 +38,7 @@ if [[ -d "${ROOT_DIR}/assets" ]]; then
 fi
 
 # Guard against accidentally publishing source/control directories.
-for forbidden in .git .github android docs supabase scripts; do
+for forbidden in .git .github android docs supabase scripts server; do
   if [[ -e "${DIST_DIR}/${forbidden}" ]]; then
     echo "ERROR: forbidden repository content found in Pages output: ${forbidden}" >&2
     exit 1

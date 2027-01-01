@@ -1,0 +1,227 @@
+name: NEXORA Core Server Checks
+
+on:
+  pull_request:
+    paths:
+      - "server/**"
+      - ".github/workflows/nexora-core-server-check.yml"
+      - ".github/workflows/nexora-encrypted-db-export.yml"
+      - ".github/workflows/nexora-encrypted-storage-export.yml"
+      - ".github/workflows/nexora-encrypted-auth-export.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "server/**"
+      - ".github/workflows/nexora-core-server-check.yml"
+      - ".github/workflows/nexora-encrypted-db-export.yml"
+      - ".github/workflows/nexora-encrypted-storage-export.yml"
+      - ".github/workflows/nexora-encrypted-auth-export.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core-server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install FFmpeg and FFprobe for real media smoke test
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          ffmpeg -version
+          ffprobe -version
+
+      - name: Validate database, Storage and Auth export workflow syntax and expressions
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.7 .github/workflows/nexora-encrypted-db-export.yml .github/workflows/nexora-encrypted-storage-export.yml .github/workflows/nexora-encrypted-auth-export.yml
+
+      - name: Syntax-check server modules
+        run: |
+          node --check server/index.mjs
+          node --check server/core/server.mjs
+          node --check server/core/video-renditions.mjs
+          node --check server/core/video-renderer.mjs
+          node --check server/core/video-rendition-worker.mjs
+          node --check server/core/video-rendition-batch.mjs
+          node --check server/core/postgres-video-rendition-queue.mjs
+          node --check server/core/identity.mjs
+          node --check server/core/sessions.mjs
+          node --check server/core/persistent-sessions.mjs
+          node --check server/core/postgres-session-store.mjs
+          node --check server/core/postgres-audit-sink.mjs
+          node --check server/core/rate-limit.mjs
+          node --check server/core/audit-log.mjs
+          node --check server/core/storage-export.mjs
+          node --check server/core/storage-metadata-export.mjs
+          node --check server/core/storage-export-verify.mjs
+          node --check server/scripts/export-storage.mjs
+          node --check server/scripts/export-storage-metadata.mjs
+          node --check server/scripts/verify-storage-export.mjs
+          for file in server/test/*.test.mjs; do node --check "$file"; done
+
+      - name: Run isolated server tests
+        run: node --test server/test/*.test.mjs
+
+      - name: Run real FFmpeg multi-rendition smoke test
+        run: node --test server/test/video-renderer-smoke.test.mjs
+
+      - name: Run real FFmpeg worker-to-Storage-adapter smoke test
+        run: node --test server/test/video-rendition-worker-smoke.test.mjs
+
+  postgres-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: nexora_test
+          POSTGRES_USER: nexora_test
+          POSTGRES_PASSWORD: nexora_test_only_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora_test -d nexora_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXORA_TEST_DATABASE_URL: postgres://nexora_test:nexora_test_only_ci@127.0.0.1:5432/nexora_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+
+      - name: Install PostgreSQL client driver for isolated test
+        run: npm install --prefix server --no-save --package-lock=false pg@8.23.1
+
+      - name: Run real PostgreSQL persistence and concurrency test
+        run: |
+          node --test server/test/postgres-session-store.integration.test.mjs
+          node --test server/test/postgres-video-rendition-queue.integration.test.mjs
+
+  backup-cli-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install Supabase CLI v3 stable line
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+
+      - name: Verify database dump and Storage CLI compatibility without connecting to NEXORA
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase db dump --help > dump-help.txt
+          for flag in --remote --role-only --schema --data-only --use-copy --exclude; do
+            if ! grep -Fq -- "$flag" dump-help.txt; then
+              echo "::error::Supabase CLI db dump is missing expected flag: $flag"
+              exit 1
+            fi
+          done
+          supabase storage --help > storage-help.txt
+          supabase storage ls --help > storage-ls-help.txt
+          supabase storage cp --help > storage-cp-help.txt
+          for file in storage-ls-help.txt storage-cp-help.txt; do
+            if ! grep -Fq -- "--remote" "$file"; then
+              echo "::error::Supabase CLI Storage command is missing --remote: $file"
+              exit 1
+            fi
+          done
+          echo "Supabase CLI v3 database dump and Storage list/copy command compatibility verified."
+
+  backup-encryption-roundtrip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install age
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Verify archive encryption, checksum, and decryption with an ephemeral test key
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          age-keygen -o "$work/test-identity.txt" 2> "$work/keygen.log"
+          recipient="$(age-keygen -y "$work/test-identity.txt")"
+          mkdir "$work/source"
+          printf 'NEXORA backup encryption test only\\n' > "$work/source/fixture.txt"
+          tar -czf "$work/test.tar.gz" -C "$work/source" fixture.txt
+          age --encrypt --recipient "$recipient" --output "$work/test.tar.gz.age" "$work/test.tar.gz"
+          sha256sum "$work/test.tar.gz.age" > "$work/test.tar.gz.age.sha256"
+          (cd "$work" && sha256sum --check test.tar.gz.age.sha256)
+          age --decrypt --identity "$work/test-identity.txt" --output "$work/restored.tar.gz" "$work/test.tar.gz.age"
+          mkdir "$work/restored"
+          tar -xzf "$work/restored.tar.gz" -C "$work/restored"
+          cmp "$work/source/fixture.txt" "$work/restored/fixture.txt"
+          echo "Ephemeral age encryption/decryption and checksum round-trip passed."
+
+  auth-schema-restore-rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nexora_auth_test
+          POSTGRES_USER: nexora_auth_test
+          POSTGRES_PASSWORD: nexora_auth_test_only_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora_auth_test -d nexora_auth_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXORA_AUTH_TEST_DATABASE_URL: postgres://nexora_auth_test:nexora_auth_test_only_ci@127.0.0.1:5432/nexora_auth_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate Auth schema dump and restore mechanics on synthetic PostgreSQL 17 data
+        shell: bash
+        run: |
+          bash -n server/scripts/test-auth-schema-dump-restore.sh
+          bash server/scripts/test-auth-schema-dump-restore.sh
+
+  postgres-rls-policy-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: nexora_rls_test
+          POSTGRES_USER: nexora_rls_test
+          POSTGRES_PASSWORD: nexora_rls_test_only_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U nexora_rls_test -d nexora_rls_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NEXORA_RLS_TEST_DATABASE_URL: postgres://nexora_rls_test:nexora_rls_test_only_ci@127.0.0.1:5432/nexora_rls_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Reproduce unsafe permissive gate and verify row-scoped remediation on synthetic data
+        run: psql "$NEXORA_RLS_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f server/security/test-rls-gate-policies.sql

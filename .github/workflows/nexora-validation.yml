@@ -48,3 +48,20 @@ jobs:
           assert.match(sw, /const CACHE_NAME\s*=\s*["']nexora-v\d+["']/, 'Missing NEXORA service-worker cache version');
           console.log('NEXORA static validation passed');
           NODE
+      - name: Syntax-check NEXORA Core modules
+        run: |
+          node --check server/index.mjs
+          node --check server/core/server.mjs
+          node --check server/core/identity.mjs
+          node --check server/core/sessions.mjs
+          node --check server/core/persistent-sessions.mjs
+          node --check server/core/postgres-session-store.mjs
+          for file in server/test/*.test.mjs; do node --check "$file"; done
+      - name: Install FFmpeg and FFprobe for media integration tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          ffmpeg -version
+          ffprobe -version
+      - name: Test NEXORA Core server in isolation
+        run: node --test server/test/*.test.mjs

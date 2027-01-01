@@ -1,0 +1,106 @@
+name: NEXORA encrypted database export
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type BACKUP to confirm a read-only logical export
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexora-encrypted-db-export
+  cancel-in-progress: false
+
+jobs:
+  export-encrypt:
+    if: ${{ inputs.confirmation == 'BACKUP' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate required configuration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_DB_URL}" ]]; then
+            echo "::error::Missing repository secret SUPABASE_DB_URL"
+            exit 1
+          fi
+          if [[ -z "${AGE_RECIPIENT}" || "${AGE_RECIPIENT}" != age1* ]]; then
+            echo "::error::Missing or invalid repository variable NEXORA_BACKUP_AGE_RECIPIENT"
+            exit 1
+          fi
+
+      # Keep the same v3 CLI major range as the secret-free compatibility job.
+      - name: Install Supabase CLI v3 stable range
+        uses: supabase/setup-cli@v3
+        with:
+          version: ^3
+
+      - name: Install encryption tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Export logical database files
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          supabase --version
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p "$work/backup-work"
+          cd "$work"
+          if ! supabase db dump --remote="$SUPABASE_DB_URL" -f backup-work/roles.sql --role-only > /dev/null 2>backup-work/roles.stderr; then
+            echo "::error::Role export failed; detailed CLI output was withheld to avoid credential disclosure."
+            exit 1
+          fi
+          if ! supabase db dump --remote="$SUPABASE_DB_URL" -f backup-work/schema.sql > /dev/null 2>backup-work/schema.stderr; then
+            echo "::error::Schema export failed; detailed CLI output was withheld to avoid credential disclosure."
+            exit 1
+          fi
+          if ! supabase db dump --remote="$SUPABASE_DB_URL" --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes" -f backup-work/data.sql > /dev/null 2>backup-work/data.stderr; then
+            echo "::error::Data export failed; detailed CLI output was withheld to avoid credential disclosure."
+            exit 1
+          fi
+          test -s backup-work/roles.sql
+          test -s backup-work/schema.sql
+          test -s backup-work/data.sql
+          tar -czf nexora-db-export.tar.gz -C backup-work roles.sql schema.sql data.sql
+          gzip -t nexora-db-export.tar.gz
+          tar -tzf nexora-db-export.tar.gz | LC_ALL=C sort > "$work/archive-files.txt"
+          printf '%s\\n' data.sql roles.sql schema.sql | LC_ALL=C sort > "$work/expected-files.txt"
+          if ! diff -u "$work/expected-files.txt" "$work/archive-files.txt"; then
+            echo "::error::Database archive contains an unexpected or missing entry."
+            exit 1
+          fi
+          age --encrypt --recipient "$AGE_RECIPIENT" \
+            --output "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age" \
+            "$work/nexora-db-export.tar.gz"
+          sha256sum "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age" \
+            > "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age.sha256"
+          rm -rf backup-work nexora-db-export.tar.gz
+          test -s "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age"
+          test -s "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age.sha256"
+
+      - name: Upload encrypted export artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-encrypted-db-export-${{ github.run_id }}
+          path: |
+            nexora-db-export.tar.gz.age
+            nexora-db-export.tar.gz.age.sha256
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,99 @@
+name: NEXORA encrypted Auth schema export
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type AUTH_EXPORT to confirm a read-only Auth schema export
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexora-encrypted-auth-export
+  cancel-in-progress: false
+
+jobs:
+  export-encrypt:
+    if: ${{ inputs.confirmation == 'AUTH_EXPORT' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Validate required configuration
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_DB_URL}" ]]; then
+            echo "::error::Missing repository secret SUPABASE_DB_URL"
+            exit 1
+          fi
+          if [[ -z "${AGE_RECIPIENT}" || "${AGE_RECIPIENT}" != age1* ]]; then
+            echo "::error::Missing or invalid repository variable NEXORA_BACKUP_AGE_RECIPIENT"
+            exit 1
+          fi
+
+      - name: Install encryption tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Export complete Auth schema and encrypt
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          mkdir -p "$work/auth"
+          export PGURI="$SUPABASE_DB_URL"
+          unset SUPABASE_DB_URL
+          if ! docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e PGURI \
+            -v "$work/auth:/backup" \
+            postgres:17 \
+            bash -ceu 'pg_dump --dbname="$PGURI" --schema=auth --no-owner --format=plain --file=/backup/auth-schema.sql' \
+            > "$work/pg_dump.stdout" 2> "$work/pg_dump.stderr"; then
+            echo "::error::Auth schema export failed. Sensitive database details were withheld."
+            exit 1
+          fi
+          test -s "$work/auth/auth-schema.sql"
+          grep -Eq '^CREATE SCHEMA auth;' "$work/auth/auth-schema.sql"
+          grep -Eq 'CREATE TABLE auth\.(users|identities)' "$work/auth/auth-schema.sql"
+          tar -czf "$work/nexora-auth-schema.tar.gz" -C "$work" auth
+          gzip -t "$work/nexora-auth-schema.tar.gz"
+          tar -tzf "$work/nexora-auth-schema.tar.gz" > "$work/archive-files.txt"
+          if [[ "$(wc -l < "$work/archive-files.txt")" -ne 2 ]] || \
+             ! grep -Fxq "auth/" "$work/archive-files.txt" || \
+             ! grep -Fxq "auth/auth-schema.sql" "$work/archive-files.txt"; then
+            echo "::error::Auth archive contains unexpected or missing entries."
+            exit 1
+          fi
+          age --encrypt --recipient "$AGE_RECIPIENT" \
+            --output "$GITHUB_WORKSPACE/nexora-auth-schema.tar.gz.age" \
+            "$work/nexora-auth-schema.tar.gz"
+          sha256sum "$GITHUB_WORKSPACE/nexora-auth-schema.tar.gz.age" \
+            > "$GITHUB_WORKSPACE/nexora-auth-schema.tar.gz.age.sha256"
+          rm -rf "$work"
+          test -s "$GITHUB_WORKSPACE/nexora-auth-schema.tar.gz.age"
+          test -s "$GITHUB_WORKSPACE/nexora-auth-schema.tar.gz.age.sha256"
+
+      - name: Upload encrypted Auth archive only
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-encrypted-auth-export-${{ github.run_id }}
+          path: |
+            nexora-auth-schema.tar.gz.age
+            nexora-auth-schema.tar.gz.age.sha256
+          if-no-files-found: error
+          retention-days: 7

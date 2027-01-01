@@ -36,4 +36,9 @@ jobs:
           test ! -e dist/android
           test ! -e dist/docs
           test ! -e dist/.github
-          echo "PASS: isolated web-only output"
+          test ! -e dist/server
+          test ! -e dist/scripts
+          test ! -e dist/.git
+          grep -Fq 'run: bash scripts/build-cloudflare-pages.sh' .github/workflows/static.yml
+          grep -Fq "path: 'dist'" .github/workflows/static.yml
+          echo "PASS: isolated web-only output and GitHub Pages deployment allowlist"
