@@ -342,3 +342,17 @@ Reviewed the live definitions and effective anonymous EXECUTE grants for all fiv
 **Recommended remediation design (not applied):** place anonymous RPCs behind a trusted edge rate limiter with per-IP/device and per-code limits; add monitoring for repeated payment references and abnormal install-ID churn; introduce a staff-side duplicate-reference warning and idempotent review process before considering a database uniqueness rule; keep public tracking responses limited to the minimum fields required by the tracking UI. Do not trust client-supplied install IDs as unique human/device counts.
 
 **Evidence and safety boundary:** read-only inspection of live function definitions, EXECUTE ACLs, and indexes for `nexora_delivery_orders` and `nexora_app_installations`. No RPC was invoked; no row data was read; no database objects, permissions, or production settings were changed. Upstream edge/WAF controls and operational alerting remain unverified.
+
+
+## 14. Focused authorization review of six authenticated SECURITY DEFINER RPCs — read-only (2027-01-01)
+
+Inspected complete live definitions for six high-impact functions (not the full 128-function authenticated set):
+
+- `nexora_assign_delivery_courier`: requires authenticated caller, verified-account gate where applicable, delivery-owner authorization, locks the order and courier rows, requires an active/online/recent courier and recent location, and refuses an already-busy courier before assignment. No authorization bypass was demonstrated in this definition review. Concurrency and role behavior still need isolated tests.
+- `nexora_courier_get_assigned_order_details`: requires an active courier record for the caller and joins assignments through that caller's courier identity; filters requested order IDs against those assignments. While an order is newly assigned it returns a reduced field set; later states remove customer/recipient names unless the courier has the explicit `can_view_customer_names` flag. No cross-courier order access was demonstrated in the inspected predicate. Validate the exact returned fields against the courier product requirement in integration tests.
+- `nexora_delivery_courier_history`: requires owner or active staff with `can_view_courier_history`; a supplied courier ID is filtered after this authorization gate. No staff bypass was demonstrated in the definition.
+- `nexora_grant_page_admin`: requires the caller to own the target page and disallows granting to self; permissions are explicitly set from supplied booleans. No page-owner bypass was demonstrated.
+- `nexora_delivery_update_settings`: requires delivery owner or active staff with `can_manage_settings`; no unauthenticated write path was demonstrated.
+- `nexora_marketplace_update_store`: requires authentication and updates only an active merchant row whose `user_id=auth.uid()`; input type and required fields are checked. No cross-account store update path was demonstrated.
+
+**Scope limitation:** this is static inspection of six definitions, not a complete audit of the 128 authenticated-executable SECURITY DEFINER functions, not proof of runtime behavior, and not a replacement for role-matrix tests. The functions all use an empty search_path in the inspected catalog. No function was invoked and no production object or data was changed.
