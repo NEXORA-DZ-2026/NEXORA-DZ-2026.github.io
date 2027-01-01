@@ -176,10 +176,14 @@ audio presence and duration, calculates SHA-256 checksums, and only then atomica
 publishes the rendition to a new destination path. It refuses source/output path
 identity and existing output destinations.
 
-Automated tests currently use a controlled fake process runner and synthetic file
-bytes. They cover the worker orchestration, output validation, source immutability,
-and failure cleanup. They do **not** prove real FFmpeg rendering, visual crop
-quality, platform compliance, or playback. The worker is not connected to an API,
+Automated unit tests use a controlled fake process runner and synthetic file bytes
+for orchestration, validation, source immutability, and failure cleanup. A separate
+CI smoke test installs real FFmpeg/FFprobe, creates a synthetic audiovisual master,
+and encodes four MP4 renditions (TikTok vertical, YouTube Shorts, YouTube landscape,
+and Facebook square). FFprobe validates each encoded file's dimensions, audio, and
+duration, and the test verifies the master remains byte-identical. This proves
+real codec execution for synthetic media in CI; it does **not** prove visual crop
+quality, platform compliance, creator-media behavior, or Android playback. The worker is not connected to an API,
 durable queue, storage, authorization, quotas, or a deployed compute host. This
 remains a development-only implementation slice; the feature stays open.
 \n
