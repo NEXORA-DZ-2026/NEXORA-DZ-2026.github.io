@@ -543,3 +543,17 @@ Auth export workflow implementation review (2027-01-01):
 - Retains SQL ACL statements by not using `--no-privileges`; `--no-owner` avoids source-owner role assumptions. A restore still requires target roles and compatible managed extensions, so this is not a turnkey project restore.
 - The core CI actionlint step now validates this Auth workflow and the workflow is included in pull-request path triggers.
 - No real database connection has been made by this workflow; only syntax/isolated CI validation is permitted until explicitly configured and run.
+
+
+### Synthetic Auth-schema dump/restore rehearsal (2027-01-01)
+
+A CI-only rehearsal has been added:
+- Script: `server/scripts/test-auth-schema-dump-restore.sh`
+- Job: `auth-schema-restore-rehearsal` in `.github/workflows/nexora-core-server-check.yml`
+- Uses a disposable PostgreSQL 17 service and the PostgreSQL 17 client container.
+- Creates synthetic `auth.users` and `auth.identities` tables, a foreign-key relationship, and a minimal Auth-admin ACL.
+- Dumps only the synthetic `auth` schema with `pg_dump --schema=auth --no-owner`, restores it into a separate empty test database, then verifies the user row, identity relationship, and ACL.
+
+This rehearsal tests the PostgreSQL dump/restore mechanics, object dependencies within the synthetic schema, and preservation of grants when target roles already exist. It does **not** use NEXORA data, connect to Supabase, validate Supabase-managed Auth internals, recreate platform-owned roles, prove extension compatibility, or test password sign-in/provider/MFA/session continuity. A passing CI result must not be represented as a successful Supabase Auth restore.
+
+The live Auth export workflow remains manual-only and unrun. A real recovery drill still requires explicitly approved disposable source/target Supabase projects and a supported full-schema migration procedure. No production secrets, database rows, signing keys, or Auth settings were accessed or changed by this CI addition.
