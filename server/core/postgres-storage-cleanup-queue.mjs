@@ -53,13 +53,16 @@ export function createPostgresStorageCleanupQueue(pool, {
   positiveInt(leaseSeconds, "leaseSeconds", 3600);
   positiveInt(maxAttempts, "maxAttempts", 20);
 
-  async function enqueue({ bucket, objectPath, sourceType, sourceId }) {
+  async function enqueue({ tx, bucket, objectPath, sourceType, sourceId }) {
+    if (!tx || typeof tx.query !== "function") {
+      throw new TypeError("A transaction-bound PostgreSQL client is required for enqueue");
+    }
     if (!BUCKETS.has(bucket)) throw new TypeError("Unsupported Storage bucket");
     safePath(objectPath);
     if (!SOURCES.has(sourceType)) throw new TypeError("Unsupported cleanup source type");
     safeText(sourceId, "source id", 128);
     const key = idempotencyKey(bucket, objectPath, sourceType, sourceId);
-    const result = await pool.query(
+    const result = await tx.query(
       `INSERT INTO nexora_core.storage_cleanup_jobs
         (id, idempotency_key, bucket, object_path, source_type, source_id, max_attempts)
        VALUES ($1,$2,$3,$4,$5,$6,$7)
