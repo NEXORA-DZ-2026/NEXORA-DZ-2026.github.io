@@ -281,6 +281,7 @@ export async function exportStorageSnapshot({
     const bucketDir = path.join(root, bucketName);
     await mkdir(bucketDir, { recursive: true });
     manifest.buckets.push({
+      id: typeof rawBucket.id === "string" ? rawBucket.id : bucketName,
       name: bucketName,
       public: rawBucket.public === true,
       fileSizeLimit: rawBucket.file_size_limit ?? null,
