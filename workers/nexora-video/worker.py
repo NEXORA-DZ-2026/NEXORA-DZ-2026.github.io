@@ -225,6 +225,8 @@ def process_job(job: dict):
                 "model_duration_limit",
                 "The current CogVideoX-2B prototype creates approximately six-second clips; longer multi-scene assembly is not implemented.",
             )
+        if job.get("input_media_paths"):
+            raise RenderError("image_to_video_not_supported", "This prototype worker currently supports text-to-video only; image-to-video is not implemented.")
         prompt = check_prompt(job)
         if heartbeat.cancel_event.is_set():
             raise RenderError("cancelled", "The render job was cancelled")
