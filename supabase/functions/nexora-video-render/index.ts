@@ -11,7 +11,7 @@ const OWNER_ID = "3ec455f7-810c-42db-a51c-534393ba2856";
 const ORIGIN = "https://nexora-dz-2026.github.io";
 const cors = {
   "Access-Control-Allow-Origin": ORIGIN,
-  "Access-Control-Allow-Headers": "authorization, content-type, apikey",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
