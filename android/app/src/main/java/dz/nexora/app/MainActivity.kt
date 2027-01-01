@@ -232,7 +232,7 @@ class MainActivity : Activity() {
         when (requestCode) {
             GEO_PERMISSION_REQUEST -> {
                 val granted = grantResults.any { it == PackageManager.PERMISSION_GRANTED }
-                geoCallback?.invoke(geoOrigin, granted, false)
+                geoOrigin?.let { origin -> geoCallback?.invoke(origin, granted, false) }
                 geoCallback = null
                 geoOrigin = null
             }
