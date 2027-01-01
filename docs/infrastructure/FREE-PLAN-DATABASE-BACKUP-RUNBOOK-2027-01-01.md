@@ -354,3 +354,32 @@ Core Server Checks run 126 on commit `4a25f39754089ef91bb7a7a907193ad5d9086668` 
 The tests include private-bucket download through a synthetic local REST server, paginated nested paths, mutation detection between export and verification, changed bucket privacy configuration, bounded streaming download, redirect rejection, destination safety, and checksum validation.
 
 These are code and isolated-fixture checks only. No live NEXORA Supabase credentials were configured or used, no real object was downloaded, no backup artifact was created, and no restore was attempted. Full Storage metadata fidelity and a disposable-project restore drill remain open blockers. PR #60 remains draft and unmerged.
+
+
+## Storage metadata exporter added (2027-01-01)
+
+A read-only metadata exporter has been added on the architecture branch:
+- `server/core/storage-metadata-export.mjs`
+- `server/scripts/export-storage-metadata.mjs`
+- `server/test/storage-metadata-export.test.mjs`
+
+It reads `storage.buckets`, `storage.objects`, and `storage.migrations` through a PostgreSQL connection in one `REPEATABLE READ READ ONLY` transaction. Rows are serialized as JSON without changing the managed schema or records. The export is paginated, bounded by a maximum row count, written atomically, and rolled back on query failure. The workflow now requires a separate `SUPABASE_DB_URL` GitHub secret and includes this metadata file in the encrypted archive. The PostgreSQL client is pinned to `pg@8.16.3`.
+
+Live read-only inventory on 2027-01-01:
+- `storage.buckets`: 8 rows.
+- `storage.objects`: 31 rows.
+- `storage.migrations`: 84 rows.
+- All 8 buckets report versioning status `DISABLED`.
+- No archived object rows or delete-marker rows were found.
+- Current objects by bucket: music-library 1, nexora-stories 10, public-media 20; the other five buckets have zero objects.
+
+Important restore boundary:
+- The metadata JSON is an evidence/recovery manifest, not SQL to replay into Supabase-managed `storage` tables.
+- Supabase documents the Storage schema as read-only and warns that SQL modifications can orphan provider objects or conflict with Storage service updates.
+- The Storage REST listing/download interface does not expose every database column. The PostgreSQL snapshot captures those fields, including ownership, path tokens, user metadata, version flags, bucket lifecycle/configuration fields, and Storage migration history.
+- Restoring file bytes and bucket settings through supported APIs may be possible, but exact restoration of service-managed metadata (original ownership/timestamps/path tokens and historical version records) is not yet proven and must not be claimed.
+- The exporter and workflow are still unvalidated against a disposable Supabase environment. The live NEXORA export has not been run. The added workflow is manual-only and requires explicit `EXPORT_STORAGE` confirmation; no secrets have been configured by this work.
+
+References:
+- https://supabase.com/docs/guides/storage/schema/design
+- https://supabase.com/docs/guides/storage/security/ownership
