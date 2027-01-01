@@ -111,13 +111,19 @@ export function createSupabaseStorageRestClient({
   serviceKey,
   fetchImpl = fetch,
   timeoutMs = 30000,
+  maxDownloadBytes = 250 * 1024 * 1024,
 }) {
   if (typeof projectUrl !== "string" || typeof serviceKey !== "string" ||
-      !serviceKey || typeof fetchImpl !== "function") {
+      !serviceKey || typeof fetchImpl !== "function" ||
+      !Number.isInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 120000 ||
+      !Number.isSafeInteger(maxDownloadBytes) || maxDownloadBytes < 1) {
     throw new TypeError("Storage REST client requires projectUrl, serviceKey and fetch");
   }
   const base = new URL(projectUrl);
   const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(base.hostname);
+  if (base.username || base.password || base.search || base.hash) {
+    throw new TypeError("Storage endpoint URL must not contain credentials or query parameters");
+  }
   if (base.protocol !== "https:" && !(isLoopback && base.protocol === "http:")) {
     throw new TypeError("Storage REST endpoint must use HTTPS");
   }
@@ -134,6 +140,7 @@ export function createSupabaseStorageRestClient({
         ...init,
         headers: { ...headers, ...init.headers },
         signal: AbortSignal.timeout(timeoutMs),
+        redirect: "error",
       });
     } catch {
       throw new Error("Storage request failed before receiving a response");
@@ -174,7 +181,31 @@ export function createSupabaseStorageRestClient({
         root,
       );
       const response = await request(url);
-      return new Uint8Array(await response.arrayBuffer());
+      if (!response.body) throw new Error("Storage download response had no body");
+      const reader = response.body.getReader();
+      const chunks = [];
+      let total = 0;
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          total += value.byteLength;
+          if (total > maxDownloadBytes) {
+            await reader.cancel();
+            throw new RangeError("Storage download exceeded configured byte limit");
+          }
+          chunks.push(value);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+      const output = new Uint8Array(total);
+      let offset = 0;
+      for (const chunk of chunks) {
+        output.set(chunk, offset);
+        offset += chunk.byteLength;
+      }
+      return output;
     },
   });
 }
