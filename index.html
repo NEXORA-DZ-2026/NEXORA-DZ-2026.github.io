@@ -3746,7 +3746,7 @@ async function loadNexoraCoreOwnedAds(){
    const title=document.createElement("strong");title.textContent="إيرادات شبكة NEXORA Core";revenue.append(title);
    const line=document.createElement("p");line.className="muted";line.textContent="جارٍ تحميل الإيرادات...";revenue.append(line);host.append(revenue);
    try{const data=await api("/v1/owned-ads/revenue");const r=data.revenue||{};
-    line.textContent="الحملات: "+Number(r.campaign_count||0)+" · الإيراد الإجمالي: "+Number(r.gross_campaign_revenue_minor_units||0)+" · مستحقات الناشرين: "+Number(r.creator_payout_minor_units||0)+" · صافي NEXORA: "+Number(r.nexora_net_revenue_minor_units||0)+" · الإنفاق الخارجي: "+Number(r.external_platform_spend_minor_units||0);
+    const rows=Array.isArray(r.by_currency)?r.by_currency:[];line.textContent="عدد الحملات: "+Number(r.campaign_count||0)+" · "+(rows.length?rows.map(x=>String(x.currency)+": إجمالي "+Number(x.gross_campaign_revenue_minor_units||0)+"، مستحقات "+Number(x.creator_payout_minor_units||0)+"، صافي NEXORA "+Number(x.nexora_net_revenue_minor_units||0)+"، إنفاق خارجي "+Number(x.external_platform_spend_minor_units||0)+" (وحدات صغرى)").join(" | "):"لا توجد إيرادات مسجلة.");
    }catch(error){line.textContent="تعذر تحميل ملخص الإيرادات: "+error.message}
   }
  }catch(error){
