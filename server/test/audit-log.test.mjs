@@ -50,3 +50,12 @@ test("audit sink failures do not expose details or break caller", async () => {
     requestId: "req-9",
   }));
 });
+
+test("audit logger accepts the explicit payment and creative denial outcomes", async () => {
+  const lines = [];
+  const logger = createAuditLogger({ write: (line) => lines.push(line) });
+  await logger.record({ event: "owned_ad_campaign_create", outcome: "payment_denied", requestId: "req-pay-denied" });
+  await logger.record({ event: "owned_ad_campaign_create", outcome: "creative_denied", requestId: "req-creative-denied" });
+  assert.equal(JSON.parse(lines[0]).outcome, "payment_denied");
+  assert.equal(JSON.parse(lines[1]).outcome, "creative_denied");
+});

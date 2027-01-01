@@ -5,7 +5,7 @@ const ALLOWED_EVENTS = new Set([
   "owned_ad_campaign_create",
 ]);
 
-const ALLOWED_OUTCOMES = new Set(["success", "denied", "error"]);
+const ALLOWED_OUTCOMES = new Set(["success", "denied", "error", "payment_denied", "creative_denied"]);
 
 function safeLabel(value, fallback) {
   return typeof value === "string" && /^[a-z0-9_-]{1,40}$/i.test(value)
