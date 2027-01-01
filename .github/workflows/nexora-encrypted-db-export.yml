@@ -1,0 +1,74 @@
+name: NEXORA encrypted database export
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: Type BACKUP to confirm a read-only logical export
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nexora-encrypted-db-export
+  cancel-in-progress: false
+
+jobs:
+  export-encrypt:
+    if: ${{ inputs.confirmation == 'BACKUP' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      AGE_RECIPIENT: ${{ vars.NEXORA_BACKUP_AGE_RECIPIENT }}
+    steps:
+      - name: Validate required configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${SUPABASE_DB_URL}" ]]; then
+            echo "::error::Missing repository secret SUPABASE_DB_URL"
+            exit 1
+          fi
+          if [[ -z "${AGE_RECIPIENT}" || "${AGE_RECIPIENT}" != age1* ]]; then
+            echo "::error::Missing or invalid repository variable NEXORA_BACKUP_AGE_RECIPIENT"
+            exit 1
+          fi
+
+      - name: Install encryption tool
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes age
+
+      - name: Export logical database files
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          mkdir -p backup-work
+          npx --yes supabase@latest db dump --db-url "$SUPABASE_DB_URL" -f backup-work/roles.sql --role-only
+          npx --yes supabase@latest db dump --db-url "$SUPABASE_DB_URL" --schema public,private -f backup-work/schema.sql
+          npx --yes supabase@latest db dump --db-url "$SUPABASE_DB_URL" --schema public,private --data-only --use-copy -f backup-work/data.sql
+          test -s backup-work/roles.sql
+          test -s backup-work/schema.sql
+          test -s backup-work/data.sql
+          tar -czf nexora-db-export.tar.gz -C backup-work roles.sql schema.sql data.sql
+          age --encrypt --recipient "$AGE_RECIPIENT" --output nexora-db-export.tar.gz.age nexora-db-export.tar.gz
+          sha256sum nexora-db-export.tar.gz.age > nexora-db-export.tar.gz.age.sha256
+          rm -rf backup-work nexora-db-export.tar.gz
+          test -s nexora-db-export.tar.gz.age
+          test -s nexora-db-export.tar.gz.age.sha256
+
+      - name: Upload encrypted export artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexora-encrypted-db-export-${{ github.run_id }}
+          path: |
+            nexora-db-export.tar.gz.age
+            nexora-db-export.tar.gz.age.sha256
+          if-no-files-found: error
+          retention-days: 7
