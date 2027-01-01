@@ -47,8 +47,10 @@ jobs:
           node --check server/core/audit-log.mjs
           node --check server/core/storage-export.mjs
           node --check server/core/storage-metadata-export.mjs
+          node --check server/core/storage-export-verify.mjs
           node --check server/scripts/export-storage.mjs
           node --check server/scripts/export-storage-metadata.mjs
+          node --check server/scripts/verify-storage-export.mjs
           for file in server/test/*.test.mjs; do node --check "$file"; done
 
       - name: Run isolated server tests
