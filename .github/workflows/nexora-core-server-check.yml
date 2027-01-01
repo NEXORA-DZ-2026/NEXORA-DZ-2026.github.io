@@ -86,7 +86,7 @@ jobs:
         with:
           version: ^3
 
-      - name: Verify database dump flags without connecting to NEXORA
+      - name: Verify database dump and Storage CLI compatibility without connecting to NEXORA
         shell: bash
         run: |
           set -euo pipefail
@@ -98,7 +98,16 @@ jobs:
               exit 1
             fi
           done
-          echo "Supabase CLI v3 dump flag compatibility verified."
+          supabase storage --help > storage-help.txt
+          supabase storage ls --help > storage-ls-help.txt
+          supabase storage cp --help > storage-cp-help.txt
+          for file in storage-ls-help.txt storage-cp-help.txt; do
+            if ! grep -Fq -- "--remote" "$file"; then
+              echo "::error::Supabase CLI Storage command is missing --remote: $file"
+              exit 1
+            fi
+          done
+          echo "Supabase CLI v3 database dump and Storage list/copy command compatibility verified."
 
   backup-encryption-roundtrip:
     runs-on: ubuntu-latest
