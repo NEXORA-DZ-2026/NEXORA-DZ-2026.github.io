@@ -4,9 +4,9 @@
  * This module defines policy only; a scheduler/ads connector must enforce it.
  */
 function instant(value, code) {
-  if (typeof value !== "string" || !/(Z|[+-]\\d{2}:\\d{2})$/.test(value)) {
-    throw new TypeError(code);
-  }
+  const hasOffset = typeof value === "string" &&
+    (value.endsWith("Z") || /[+-][0-9]{2}:[0-9]{2}$/.test(value));
+  if (!hasOffset) throw new TypeError(code);
   const parsed = Date.parse(value);
   if (!Number.isFinite(parsed)) throw new TypeError(code);
   return parsed;
