@@ -56,22 +56,38 @@ Tests use only Node's built-in test runner and an ephemeral loopback port.
 
 The default server still uses the in-memory session manager. A PostgreSQL-backed manager is available as an injectable adapter: `createPersistentSessionManager({ store })` in `server/core/persistent-sessions.mjs`, paired with `createPostgresSessionStore(pool)` in `server/core/postgres-session-store.mjs`. Inject it through `createNexoraServer({ verifyAccessToken, sessionManager })` or `startNexoraServer({ verifyAccessToken, sessionManager })`. The PostgreSQL adapter uses parameterized queries, stores token digests rather than raw credentials, wraps writes in transactions, and locks refresh-token/session rows during rotation. Its real PostgreSQL integration and concurrent-refresh replay test passed in GitHub Actions against an ephemeral PostgreSQL 16 service. The adapter is not configured as the default, and the migration has not been applied to any NEXORA production database. Production activation still requires a dedicated least-privilege DB role, expiry cleanup, backup/restore drills, monitoring, operational deployment design, and independent security review. Never log or persist raw access/refresh tokens.
 
+## Audit logging boundary
+
+The default audit logger emits a strict allowlist of metadata-only events. A separate
+PostgreSQL sink adapter and migration now provide a durable-storage path for those
+records: `createPostgresAuditSink(pool)` in
+`server/core/postgres-audit-sink.mjs`, with schema in
+`server/migrations/002_audit_events.sql`. The adapter rejects additional fields and
+uses parameterized inserts; the table intentionally has no subject, email, phone, IP,
+token, credential, request-body, or arbitrary JSON columns. It is not connected to
+the default server, no migration has been applied to production, and retention,
+INSERT-only grants, monitoring, and controlled audit access still require review.
+
 ## Security boundary
 
 This is not a complete gateway and must not be treated as an internet-facing API.
 Before adding business routes, implement and test authentication, authorization,
 tenant isolation, request/body limits, distributed production rate limiting,
-durable audit delivery/monitoring, secret handling, dependency controls, and a threat model. Readiness must remain closed
-until every mandatory dependency is actually checked.
+durable audit delivery/monitoring, secret handling, dependency controls, and a
+threat model. Readiness must remain closed until every mandatory dependency is
+actually checked.
 
 No production cutover, DNS change, provider shutdown, or data migration is part
 of this scaffold.
 
 ## Real PostgreSQL integration test (isolated database only)
 
-The Core Server GitHub Actions workflow runs this real-database test against an ephemeral PostgreSQL 16 service on matching pull requests. The test is also skipped locally unless
-`NEXORA_TEST_DATABASE_URL` is set. To run it manually, use a disposable
-PostgreSQL database named exactly `nexora_test` on a loopback host (the test refuses remote hosts and other database names). Do not point it at Supabase or any production database.
+The Core Server GitHub Actions workflow runs the real session-store test against an
+ephemeral PostgreSQL 16 service on matching pull requests. The test is also skipped
+locally unless `NEXORA_TEST_DATABASE_URL` is set. To run it manually, use a disposable
+PostgreSQL database named exactly `nexora_test` on a loopback host (the test refuses
+remote hosts and other database names). Do not point it at Supabase or any production
+database.
 
 From the repository root, with Node.js 22 and a PostgreSQL server available:
 
@@ -81,12 +97,16 @@ NEXORA_TEST_DATABASE_URL='postgres://USER:PASSWORD@127.0.0.1:5432/nexora_test' \
   node --test server/test/postgres-session-store.integration.test.mjs
 ```
 
-The test refuses non-loopback database hosts and requires the database name to be exactly `nexora_test`. It applies the session schema to that dedicated database, creates a
-synthetic session, verifies that a fresh manager instance can authenticate it
-(simulated process restart), and races two refresh requests using the same
-refresh token. It expects exactly one rotation result and verifies that replay
-detection revokes the whole token family. It removes its synthetic session
-afterward. The database and schema are disposable test resources; do not reuse
-a database containing valuable data.
+The test refuses non-loopback database hosts and requires the database name to be
+exactly `nexora_test`. It applies the session schema to that dedicated database,
+creates a synthetic session, verifies that a fresh manager instance can authenticate
+it (simulated process restart), and races two refresh requests using the same refresh
+token. It expects exactly one rotation result and verifies that replay detection
+revokes the whole token family. It removes its synthetic session afterward. The
+database and schema are disposable test resources; do not reuse a database containing
+valuable data.
 
-GitHub Actions provisions a disposable PostgreSQL service for this test; it does not use production credentials or Supabase. Fake-pool tests validate SQL contracts but are not evidence of real PostgreSQL concurrency behavior. Passing the real integration test is required before considering durable sessions for production.
+GitHub Actions provisions a disposable PostgreSQL service for this test; it does not
+use production credentials or Supabase. Fake-pool tests validate SQL contracts but
+are not evidence of real PostgreSQL concurrency behavior. Passing the real
+integration test is required before considering durable sessions for production.
