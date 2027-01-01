@@ -36,9 +36,16 @@ export function aggregateArtistPlayback(sessions, { minimumCohortSize = MIN_COHO
   const seenEvents = new Set();
   const seenSessions = new Set();
   const valid = [];
+  let reportAssetId = null;
+  let reportMediaType = null;
 
   for (const raw of sessions) {
     const session = validateSession(raw);
+    if (reportAssetId === null) {
+      reportAssetId = session.assetId;
+      reportMediaType = session.mediaType;
+    }
+    assert(session.assetId === reportAssetId && session.mediaType === reportMediaType, "mixed_analytics_report_scope");
     if (seenEvents.has(session.eventId)) continue;
     seenEvents.add(session.eventId);
     if (session.trafficQuality !== "valid" || seenSessions.has(session.sessionHash)) continue;
