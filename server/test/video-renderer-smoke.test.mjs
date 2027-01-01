@@ -4,8 +4,8 @@ import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { renderVideoRendition } from "../core/video-renderer.mjs";
+import { join, resolve } from "node:path";
+import { renderVideoRendition, renderPromotionalVideoRendition } from "../core/video-renderer.mjs";
 
 function run(command, args) {
   return new Promise((resolve, reject) => {
@@ -66,6 +66,24 @@ test("real FFmpeg smoke: encodes multiple platform renditions and preserves the 
       assert.match(result.outputSha256, /^[a-f0-9]{64}$/);
       assert.equal(result.sourceSha256, masterHash);
     }
+
+    const brandedPath = join(dir, "tiktok-branded.mp4");
+    const branded = await renderPromotionalVideoRendition({
+      sourcePath, outputPath: brandedPath, profileId: "tiktok_vertical",
+      focalPoint: { x: 0.5, y: 0.5, confidence: 0.95 },
+      branding: { logoPath: resolve("icon-192.png"), logoAssetId: "nexora-icon-192", position: "top_left", opacity: 0.82 },
+    });
+    assert.equal(branded.promotionReady, true);
+    assert.equal(branded.brandingApplied, true);
+    assert.equal(branded.brandingEmbedded, true);
+    assert.equal(branded.logoAssetId, "nexora-icon-192");
+    assert.equal(branded.safeAreaChecked, true);
+    assert.equal(branded.creatorReviewRequired, true);
+    assert.ok(branded.outputBytes > 0);
+
+    await assert.rejects(() => renderPromotionalVideoRendition({
+      sourcePath, outputPath: join(dir, "missing-brand.mp4"), profileId: "tiktok_vertical",
+    }), /promotion_branding_required/);
 
     const masterAfter = await readFile(sourcePath);
     assert.equal(sha256(masterAfter), masterHash, "master asset must remain byte-identical");

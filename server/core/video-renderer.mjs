@@ -4,6 +4,7 @@ import { createReadStream } from "node:fs";
 import { access, lstat, rename, rm } from "node:fs/promises";
 import { dirname, extname, resolve } from "node:path";
 import { getVideoRenditionProfile, createVideoRenditionPlan } from "./video-renditions.mjs";
+import { verifyPromotionBranding } from "./promotion-branding.mjs";
 
 const MAX_MEDIA_BYTES = 2 * 1024 * 1024 * 1024;
 const DEFAULT_TIMEOUT_MS = 20 * 60 * 1000;
@@ -97,6 +98,7 @@ export async function renderVideoRendition({
   runCommand = runProcess,
   signal,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  branding = null,
 }) {
   if (typeof sourcePath !== "string" || typeof outputPath !== "string" ||
       !sourcePath.trim() || !outputPath.trim()) throw new TypeError("source_and_output_paths_required");
@@ -107,6 +109,28 @@ export async function renderVideoRendition({
   if (extname(output).toLowerCase() !== ".mp4") throw new TypeError("output_must_be_mp4");
   const profile = getVideoRenditionProfile(profileId);
   if (!profile) throw new TypeError("unsupported_target");
+
+  let logoPath = null;
+  let logoAssetId = null;
+  let brandingPosition = null;
+  let brandingOpacity = null;
+  if (branding !== null) {
+    if (!branding || typeof branding !== "object" || typeof branding.logoPath !== "string" || !branding.logoPath.trim()) {
+      throw new TypeError("promotion_logo_path_required");
+    }
+    logoPath = resolve(branding.logoPath);
+    logoAssetId = branding.logoAssetId ?? "nexora-icon-192";
+    brandingPosition = branding.position ?? "top_left";
+    brandingOpacity = branding.opacity ?? 0.82;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(logoAssetId)) throw new TypeError("invalid_promotion_logo_asset_id");
+    if (!["top_left", "top_right", "bottom_left", "bottom_right"].includes(brandingPosition)) throw new TypeError("invalid_promotion_logo_position");
+    if (!Number.isFinite(brandingOpacity) || brandingOpacity < 0.35 || brandingOpacity > 1) throw new TypeError("invalid_promotion_logo_opacity");
+    const logoStat = await lstat(logoPath);
+    if (!logoStat.isFile() || logoStat.isSymbolicLink() || logoStat.size <= 0 || logoStat.size > 10 * 1024 * 1024) {
+      throw new TypeError("promotion_logo_file_invalid");
+    }
+    if (![".png", ".webp", ".jpg", ".jpeg"].includes(extname(logoPath).toLowerCase())) throw new TypeError("promotion_logo_format_unsupported");
+  }
 
   const sourceStat = await lstat(source);
   if (!sourceStat.isFile() || sourceStat.isSymbolicLink()) throw new TypeError("source_must_be_regular_file");
@@ -138,12 +162,21 @@ export async function renderVideoRendition({
   const temporaryOutput = `${output}.partial-${randomUUID()}.mp4`;
   let published = false;
   try {
-    await runCommand(ffmpegPath, [
-      "-hide_banner", "-nostdin", "-y",
-      "-i", source,
-      "-map", "0:v:0",
+    const ffmpegArgs = ["-hide_banner", "-nostdin", "-y", "-i", source];
+    if (branding) {
+      ffmpegArgs.push("-i", logoPath);
+      const logoWidth = Math.max(48, Math.floor(profile.width * 0.08));
+      const marginX = Math.floor(profile.width * 0.05);
+      const marginY = Math.floor(profile.height * 0.06);
+      const x = brandingPosition.endsWith("left") ? String(marginX) : `main_w-overlay_w-${marginX}`;
+      const y = brandingPosition.startsWith("top") ? String(marginY) : `main_h-overlay_h-${marginY}`;
+      const filter = `[0:v]${buildFilter(rendition.crop, profile)}[base];[1:v]scale=${logoWidth}:-1,format=rgba,colorchannelmixer=aa=${brandingOpacity}[mark];[base][mark]overlay=${x}:${y}:format=auto[vout]`;
+      ffmpegArgs.push("-filter_complex", filter, "-map", "[vout]");
+    } else {
+      ffmpegArgs.push("-map", "0:v:0", "-vf", buildFilter(rendition.crop, profile));
+    }
+    ffmpegArgs.push(
       "-map", "0:a:0?",
-      "-vf", buildFilter(rendition.crop, profile),
       "-c:v", "libx264",
       "-preset", "medium",
       "-crf", "20",
@@ -154,7 +187,8 @@ export async function renderVideoRendition({
       "-map_metadata", "-1",
       "-metadata", `comment=NEXORA rendition ${profile.id}`,
       temporaryOutput,
-    ], options);
+    );
+    await runCommand(ffmpegPath, ffmpegArgs, options);
 
     const renderedStat = await lstat(temporaryOutput);
     if (!renderedStat.isFile() || renderedStat.isSymbolicLink() || renderedStat.size <= 0) {
@@ -184,8 +218,23 @@ export async function renderVideoRendition({
       outputPath: output,
       sourceMutation: "forbidden",
       cropReviewRequired: rendition.crop.reviewRequired,
+      brandingApplied: Boolean(branding),
+      brandingEmbedded: Boolean(branding),
+      logoAssetId: branding ? logoAssetId : null,
+      brandingPosition: branding ? brandingPosition : null,
+      safeAreaChecked: Boolean(branding),
+      creatorReviewRequired: Boolean(branding),
     });
   } finally {
     if (!published) await rm(temporaryOutput, { force: true }).catch(() => {});
   }
+}
+
+
+/** Promotional exports fail closed unless the NEXORA mark is rendered and verified. */
+export async function renderPromotionalVideoRendition(options) {
+  if (!options || !options.branding) throw new TypeError("promotion_branding_required");
+  const result = await renderVideoRendition(options);
+  verifyPromotionBranding(result, options.branding.logoAssetId ?? "nexora-icon-192");
+  return Object.freeze({ ...result, promotionReady: true });
 }

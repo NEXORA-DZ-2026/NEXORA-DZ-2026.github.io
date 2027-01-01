@@ -4,7 +4,7 @@ const POSITIONS = Object.freeze(["bottom_right", "bottom_left", "top_right", "to
  * Mandatory NEXORA branding contract for every promotional creative.
  * This is a render specification and verification gate, not a renderer.
  */
-export function createPromotionBrandingSpec({ logoAssetId = "nexora-primary-mark", position = "bottom_right" } = {}) {
+export function createPromotionBrandingSpec({ logoAssetId = "nexora-icon-192", position = "top_left" } = {}) {
   if (typeof logoAssetId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/.test(logoAssetId)) {
     throw new TypeError("valid_nexora_logo_asset_required");
   }
@@ -22,6 +22,7 @@ export function createPromotionBrandingSpec({ logoAssetId = "nexora-primary-mark
     avoidFacesProductsCaptionsAndCallsToAction: true,
     mustBeEmbeddedInExport: true,
     verificationRequired: true,
+    creatorReviewRequired: true,
   });
 }
 
