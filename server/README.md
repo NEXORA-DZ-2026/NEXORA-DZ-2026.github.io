@@ -50,7 +50,7 @@ Tests use only Node's built-in test runner and an ephemeral loopback port.
 
 ## Session storage limitation
 
-The default server still uses the in-memory session manager. A PostgreSQL-backed manager is now available as an injectable adapter: `createPersistentSessionManager({ store })` in `server/core/persistent-sessions.mjs`, paired with `createPostgresSessionStore(pool)` in `server/core/postgres-session-store.mjs`. The HTTP server now awaits session-manager methods, so either manager can be injected into `createNexoraServer({ sessionManager })`. The PostgreSQL adapter uses parameterized queries, stores token digests rather than raw credentials, wraps writes in transactions, and locks refresh-token/session rows during rotation so concurrent refresh attempts serialize. This adapter is not configured as the default, has not been run against a real PostgreSQL instance, and the migration has not been applied to any database. Production activation still requires a dedicated least-privilege DB role, real PostgreSQL integration/concurrency tests, expiry cleanup, backup/restore drills, monitoring, and security review. Never log or persist raw access/refresh tokens.
+The default server still uses the in-memory session manager. A PostgreSQL-backed manager is available as an injectable adapter: `createPersistentSessionManager({ store })` in `server/core/persistent-sessions.mjs`, paired with `createPostgresSessionStore(pool)` in `server/core/postgres-session-store.mjs`. Inject it through `createNexoraServer({ verifyAccessToken, sessionManager })` or `startNexoraServer({ verifyAccessToken, sessionManager })`. The PostgreSQL adapter uses parameterized queries, stores token digests rather than raw credentials, wraps writes in transactions, and locks refresh-token/session rows during rotation. Its real PostgreSQL integration and concurrent-refresh replay test passed in GitHub Actions against an ephemeral PostgreSQL 16 service. The adapter is not configured as the default, and the migration has not been applied to any NEXORA production database. Production activation still requires a dedicated least-privilege DB role, expiry cleanup, backup/restore drills, monitoring, operational deployment design, and independent security review. Never log or persist raw access/refresh tokens.
 
 ## Security boundary
 
@@ -65,10 +65,9 @@ of this scaffold.
 
 ## Real PostgreSQL integration test (isolated database only)
 
-The Core Server GitHub Actions workflow runs this real-database test against an ephemeral PostgreSQL 16 service on every matching PR/push. The test is also skipped locally unless
+The Core Server GitHub Actions workflow runs this real-database test against an ephemeral PostgreSQL 16 service on matching pull requests. The test is also skipped locally unless
 `NEXORA_TEST_DATABASE_URL` is set. To run it manually, use a disposable
-PostgreSQL database whose database name contains `nexora_test` (the test refuses
-other database names). Do not point it at Supabase or any production database.
+PostgreSQL database named exactly `nexora_test` on a loopback host (the test refuses remote hosts and other database names). Do not point it at Supabase or any production database.
 
 From the repository root, with Node.js 22 and a PostgreSQL server available:
 
