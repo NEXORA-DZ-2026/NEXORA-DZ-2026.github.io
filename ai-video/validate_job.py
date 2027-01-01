@@ -15,7 +15,7 @@ FORBIDDEN_KEYS = {
     "authorization", "apikey", "clientsecret", "privatekey",
     "bearer", "csrf", "idtoken", "jwt", "secret",
 }
-URL_PATTERN = re.compile(r"(?:https?|wss?|file|data):\s*//|^data:", re.IGNORECASE)
+URL_PATTERN = re.compile(r"(?:https?|wss?|ftp|file|data|javascript|blob):|^\\s*//", re.IGNORECASE)
 
 
 def load_presets() -> dict[str, Any]:
