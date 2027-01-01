@@ -164,37 +164,33 @@ Deno.serve(async (req: Request) => {
       if (!Array.isArray(projects) || projects.length !== 1) return json({ error: "project_not_found" }, 404);
     }
 
-    const existingResponse = await db(
-      `nexora_ai_video_render_jobs?owner_id=eq.${encodeURIComponent(user.id)}&idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&select=*&limit=1`,
-    );
-    if (!existingResponse.ok) return json({ error: "idempotency_check_failed" }, 503);
-    const existing = await existingResponse.json();
-    if (Array.isArray(existing) && existing[0]) return json({ job: existing[0], reused: true });
-
-    const payload = {
-      owner_id: user.id,
-      project_id: projectId,
-      idempotency_key: idempotencyKey,
-      prompt,
-      input_media_paths: [],
-      target_platform: platform,
-      aspect_ratio: aspect,
-      requested_duration_seconds: duration,
-      model_key: "cogvideox-2b",
-      request_metadata: { prompt_language: "en", seed: 42 },
-    };
-    const response = await db("nexora_ai_video_render_jobs", {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/nexora_create_ai_video_render_job`, {
       method: "POST",
-      headers: { Prefer: "return=representation" },
-      body: JSON.stringify(payload),
+      headers: dbHeaders(),
+      body: JSON.stringify({
+        p_owner_id: user.id,
+        p_project_id: projectId,
+        p_idempotency_key: idempotencyKey,
+        p_prompt: prompt,
+        p_target_platform: platform,
+        p_aspect_ratio: aspect,
+        p_duration_seconds: duration,
+        p_model_key: "cogvideox-2b",
+      }),
     });
-    if (response.status === 409) {
-      const duplicate = await getOwnedJobByKey(user.id, idempotencyKey);
-      if (duplicate) return json({ job: duplicate, reused: true });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      if (detail.includes("video_daily_quota_exceeded")) {
+        return json({ error: "video_daily_quota_exceeded", limit: 3, window_hours: 24 }, 429);
+      }
+      if (detail.includes("video_active_job_limit")) {
+        return json({ error: "video_active_job_limit", limit: 1 }, 409);
+      }
+      if (detail.includes("invalid_render_request")) return json({ error: "invalid_render_request" }, 400);
+      return json({ error: "render_job_create_failed" }, 503);
     }
-    if (!response.ok) return json({ error: "render_job_create_failed" }, 503);
-    const rows = await response.json();
-    return json({ job: rows[0] ?? null, reused: false }, 201);
+    const result = await response.json();
+    return json(result, result.reused ? 200 : 201);
   }
 
   return json({ error: "unsupported_action" }, 400);
