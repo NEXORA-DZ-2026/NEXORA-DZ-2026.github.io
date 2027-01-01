@@ -279,3 +279,16 @@ adapter to transfer bytes, invokes the worker orchestration for portrait and
 landscape outputs, verifies MP4 containers and the stored result manifest, and
 checks that the source master remains byte-identical. This is a CI integration
 test with a fake Storage boundary; it is not a live Supabase Storage test.
+
+
+## Privacy-safe artist analytics aggregation (development-only)
+
+`server/core/artist-analytics.mjs` validates normalized first-party playback-session records and produces aggregate song/music-video metrics. It requires explicit consent, pseudonymous SHA-256 actor and session hashes, valid traffic-quality status, bounded media/consumption durations, and a single asset/media type per report. It deduplicates event/session identifiers, excludes invalid or pending traffic, suppresses unique-audience counts below a configurable cohort threshold, and returns no individual identities.
+
+Focused tests:
+
+```sh
+node --test server/test/artist-analytics.test.mjs
+```
+
+This is not connected to a real event collector, database, consent UI, HTTP endpoint, dashboard, exports, retention/deletion workflow, or external-platform APIs. It does not identify individual viewers/listeners. No production database or user data is modified.
