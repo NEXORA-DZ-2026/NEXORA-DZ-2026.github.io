@@ -345,3 +345,14 @@ Every released song and music video must have an artist-facing analytics dashboa
 - [ ] Pass controlled analytics, privacy, security, and Android usability acceptance tests.
 
 This analytics feature is **specified, not implemented or validated**. No claim is made that NEXORA can currently identify individual listeners/viewers or retrieve external-platform analytics. It remains open until the first-party dashboard and supported official integrations pass the acceptance tests.
+
+
+### Development implementation slice: privacy-safe analytics aggregation contract
+
+- Added `server/core/artist-analytics.mjs` as a pure validation and aggregation boundary for consented, normalized first-party playback sessions.
+- It requires pseudonymous SHA-256 actor/session hashes, explicit consent, a trusted traffic-quality state, bounded duration values, and a single asset/media type per report.
+- It deduplicates event IDs and playback session IDs, excludes invalid or pending traffic, computes total valid sessions, threshold-suppressed unique audience counts, average consumed duration, and completion rate.
+- The returned report contains aggregate metrics only; it does not return actor hashes or a list of listeners/viewers. Analytics request authorization is owner-scoped at the contract boundary.
+- Added focused Node tests for deduplication, quality filtering, privacy threshold suppression, empty reports, validation, mixed-asset isolation, and owner authorization.
+
+This is a tested-in-source development contract only. It is **not** connected to playback event collection, consent UI, persistent storage, authenticated HTTP routes, scheduled aggregation, artist dashboard, exports, deletion/retention controls, or official external-platform APIs. The test file has been added to the repository but its CI result is pending; no live database or production data was changed.
