@@ -428,3 +428,8 @@ These checks validate code, fixtures, encryption mechanics, and an isolated Post
 A CI-only restore rehearsal now creates a synthetic Storage export containing one fixture bucket, metadata snapshot, manifest and object file. It packages the fixture as a tar.gz archive, extracts it into a separate empty temporary directory using non-owner/non-permission-preserving extraction, then reruns the full metadata, manifest, path and SHA-256 verifier against the restored directory. It also checks the restored object bytes.
 
 This is an isolated archive/file restore test only. It does not recreate Supabase buckets, policies, ownership, timestamps, Auth records, Edge Functions, or managed Storage metadata in a live Supabase project. No NEXORA production data is involved.
+
+
+### Database export workflow secret-scope hardening (2027-01-01)
+
+The logical database export workflow now exposes `SUPABASE_DB_URL` and the age recipient only to the configuration-validation and export steps. CLI and encryption-tool installation steps run without backup secrets. Plaintext SQL dumps and the temporary tar archive are created only under a per-run temporary directory with an exit cleanup trap; only the encrypted archive and its checksum are written to the workspace for artifact upload. No live export was started as part of this change.
