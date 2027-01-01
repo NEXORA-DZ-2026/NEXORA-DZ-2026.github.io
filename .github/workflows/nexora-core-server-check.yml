@@ -74,6 +74,9 @@ jobs:
       - name: Run real FFmpeg multi-rendition smoke test
         run: node --test server/test/video-renderer-smoke.test.mjs
 
+      - name: Run real FFmpeg worker-to-Storage-adapter smoke test
+        run: node --test server/test/video-rendition-worker-smoke.test.mjs
+
   postgres-integration:
     runs-on: ubuntu-latest
     services:
