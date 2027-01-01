@@ -142,3 +142,28 @@ integration test is required before considering durable sessions for production.
 ## Storage archive restore rehearsal
 
 The Storage export verifier also has a CI-only synthetic archive restore test. It creates a fixture export, packages it, extracts it into a separate empty temporary directory, and verifies restored object bytes plus the metadata/manifest relationship and SHA-256 values. This validates the archive/file round trip without connecting to Supabase. It is not a live Storage API restore and does not restore Supabase-managed ownership, original timestamps, policies, Auth, or Edge Functions.
+
+## Cross-platform video rendition planner (development-only)
+
+`server/core/video-renditions.mjs` currently provides version-1 platform rendition
+profiles and a deterministic, non-destructive crop/edit-plan generator. It supports
+initial TikTok vertical, YouTube landscape/Shorts, Facebook square/Reels, and Instagram
+Reels output profiles. The planner validates source dimensions, duration, and SHA-256;
+records the source asset identity; computes a crop window from a supplied focal point;
+flags low-confidence framing for creator review; and preserves source duration rather
+than silently trimming content.
+
+**This is a planning component only. It does not decode, crop, encode, render, upload,
+or publish video.** It does not perform AI subject detection/tracking, caption/audio
+layout, platform API upload, or device playback validation. Platform profiles are
+initial presets and must be checked against current official platform requirements
+before release. The source master must remain immutable; actual rendering belongs in
+a separately tested worker that consumes these edit plans and writes new rendition
+assets.
+
+Run the focused tests with:
+
+```sh
+node --test server/test/video-renditions.test.mjs
+```
+
