@@ -208,3 +208,21 @@ not a user-video test, not Android playback, and not evidence that a production
 worker, queue, or Storage integration exists. The feature remains open until
 real creator media, framing quality, Android playback, and the remaining
 acceptance criteria are tested.
+
+
+## Multi-platform rendition batch (development-only)
+
+`server/core/video-rendition-batch.mjs` orchestrates multiple independent renditions
+from one source master. It runs sequentially to bound worker resource pressure,
+continues after an individual target fails, returns per-target outcomes, rejects
+duplicate/aliased destinations, and verifies the source SHA-256 before and after
+each render. If the source changes during a render, the affected output is removed
+and marked failed. This is still a local orchestration primitive: it is not wired
+to authenticated API requests, a durable generation queue, private object storage,
+creator editing UI, or a deployed worker.
+
+Focused tests:
+
+```sh
+node --test server/test/video-rendition-batch.test.mjs
+```
