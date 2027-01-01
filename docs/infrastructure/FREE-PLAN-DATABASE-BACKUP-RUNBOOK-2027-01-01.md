@@ -225,3 +225,30 @@ GitHub Actions run 92 completed successfully for the Storage CLI compatibility c
 Scope: this verifies CLI command availability and target selection syntax only. It does not verify recursive bucket traversal, downloading private objects, object integrity, rate limits, or restore. No connection to the live NEXORA Supabase project was made and no Storage objects were read or modified.
 
 Important completeness note: Storage object bytes and their metadata are separate. A complete recovery plan must explicitly preserve bucket configuration and object metadata (bucket, path, MIME type, cache control, size, timestamps/metadata where required) alongside the raw object bytes. The ordinary database dump workflow does not, by itself, prove coverage of Supabase-managed Storage metadata. Until an end-to-end isolated fixture proves enumeration, pagination, download, manifest/checksum generation, encryption, and restore, Storage backup remains unimplemented.
+
+
+### Storage export engine and isolated REST verification
+
+Added:
+- `server/core/storage-export.mjs`: a server-side read-only Supabase Storage REST adapter and export engine.
+- `server/test/storage-export.test.mjs`: synthetic fixtures covering public and private buckets, nested folders, offset pagination, object downloads, SHA-256 manifest verification, path traversal rejection, object/total-size bounds, duplicate buckets, HTTPS enforcement, and ensuring credentials/response bodies are not exposed in errors.
+
+Safety properties:
+- Uses server-only key headers; never intended for browser code.
+- Requires HTTPS for non-loopback remote endpoints.
+- Does not log credentials or object URLs; response errors expose only HTTP status.
+- Traverses folders with depth and count limits; limits object count, per-object size, and total export bytes.
+- Writes files with restrictive permissions and atomic temporary-file rename; writes the manifest only after the export completes.
+- Manifest records bucket visibility/configuration, object bucket/path, size, SHA-256, timestamps and object metadata.
+- Defaults: page size 100, max 100,000 objects, max 100,000 folders, depth 64, max 250 MiB per object, max 5 GiB total. These are conservative safeguards, not proof the current project fits them.
+
+CI run 101 on commit `cc9e7d7ceeb6a18d4921d01285497002f426450f`:
+- `core-server` completed successfully: 71 tests, 70 passed, 0 failed, 1 skipped.
+- The Storage REST adapter was exercised against a local synthetic HTTP server, including an authenticated private-object download.
+- `backup-cli-compatibility` passed for Supabase CLI 3.8.0.
+- PostgreSQL integration and age encryption round-trip were still running when this note was written; check the final run result before claiming the entire workflow passed.
+
+Critical boundary:
+- The REST test server is synthetic. No live NEXORA Supabase request, bucket enumeration, object download, or restore was performed.
+- The export engine is not yet wired into the manual encrypted export workflow. Do not run it against production until a reviewed workflow includes explicit user confirmation, a server-side secret, disk-space checks, safe failure cleanup, encrypted-only artifact upload, and a tested offline decryption/restore path.
+- The DB dump and Storage export are still separate pieces. Complete recovery must also include and validate Storage bucket/object metadata, Auth/provider settings, Edge Functions, project settings, and migration source recovery.
