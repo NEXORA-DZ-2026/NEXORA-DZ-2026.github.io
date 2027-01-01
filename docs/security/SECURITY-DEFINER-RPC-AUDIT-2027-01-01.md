@@ -429,3 +429,23 @@ This follow-up inspected the complete live definitions and effective authenticat
 
 - These are read-only catalog and one-file frontend source checks. No storage object list or content was read, no RPC was executed, and no production bucket, policy, function, or data was changed.
 - Recommended before changing production: map every media upload call site and path format; define per-media byte/type/duration limits; set bucket-level MIME/size limits consistent with the product; implement a reliable unsend cleanup workflow with retry/idempotency and orphan reconciliation; test cross-user access and deletion using separate synthetic accounts; and complete repository-wide call-site plus deployed-client compatibility checks for the legacy group RPC.
+
+
+## 17. Storage upload call-site and path compatibility review — read-only (2027-01-01)
+
+### Public-media policy versus owner mascot path
+
+- The live `storage.objects` INSERT policy for `public-media` requires the first folder segment of every uploaded object name to equal `auth.uid()`.
+- The checked branch's owner mascot save paths are hard-coded as `nexora-ai/mascot.png` in two frontend code paths, while the upload is made directly through the authenticated Supabase Storage client. The first path segment `nexora-ai` is not a UUID user ID, so the current policy should reject these uploads for ordinary authenticated sessions. This is a concrete policy/path mismatch in source and catalog; no upload was attempted against production. Resolve with a narrowly scoped owner-only policy or a user-owned path plus server-mediated publishing, not by broadening public uploads.
+- The same bucket is public. Any object successfully uploaded there is publicly retrievable, so it must not be used for private user or owner-only media.
+
+### Frontend checks versus bucket-enforced limits
+
+- `uploadPublicFile` restricts the browser helper to JPEG/PNG/WebP and 5 MiB, but the live `public-media` bucket has no MIME allowlist and no bucket-level byte limit. These checks are client-side only and can be bypassed by direct Storage API requests.
+- Post media and story upload functions check an allowlist of image/video MIME values and a 50 MiB limit in the browser. The `nexora-stories` bucket has a 50 MiB size cap but no MIME allowlist. The server-side size cap is useful, but content type is not enforced by bucket metadata.
+- Story publishing also accepts multiple selected media files and uses the first file's type as the story-level `media_type`; confirm that the product intentionally supports mixed image/video arrays and that every downstream renderer handles mixed arrays safely. No runtime media upload was performed.
+- The checked `index.html` contains no direct `storage.from('nexora-message-media')` upload call. Message attachment upload may live in another asset or a cached client; its absence from this one file is not evidence that the feature is unused. Keep the previously noted message-bucket limits and metadata/object cleanup concern open until all assets and deployed clients are mapped.
+
+### Scope
+
+- This review combined live Storage policy metadata with source inspection of the current PR branch's `index.html`. It did not upload, read, alter, or delete any Storage object, and made no production policy or bucket changes.
