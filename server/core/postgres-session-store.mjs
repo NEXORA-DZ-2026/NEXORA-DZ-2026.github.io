@@ -180,6 +180,7 @@ export function createPostgresSessionStore(pool) {
           tenantId: row.tenant_id,
           roles: Object.freeze(Array.isArray(row.roles) ? [...row.roles] : []),
         }),
+        sessionExpiresAt: row.session_expires_at,
       };
     });
   }
