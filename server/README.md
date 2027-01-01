@@ -34,6 +34,8 @@ does not make it production-ready.
 - `POST /v1/session/revoke`: revokes the active NEXORA session associated with the bearer access token.
 - `GET /v1/me`: requires a valid NEXORA session token or a bearer token accepted by the trusted verifier and returns normalized principal fields.
 - `GET /v1/tenants/:tenantId`: requires a verified principal whose tenant ID exactly matches the requested tenant; cross-tenant access is denied.
+- `GET /v1/owned-ads/selection?placement=feed|stories|video_feed|stores`: authenticated, non-billable selection of one currently eligible paid campaign; selection is not an impression.
+- `POST /v1/owned-ads/impressions`: accepts an impression only after a configured trusted viewability-proof verifier succeeds; unavailable verifier fails closed.
 - Other paths return a structured 404.
 
 Every response includes a random request ID and conservative baseline response
