@@ -167,3 +167,28 @@ Run the focused tests with:
 node --test server/test/video-renditions.test.mjs
 ```
 
+## FFmpeg rendition rendering worker (development-only)
+
+`server/core/video-renderer.mjs` adds a single-rendition MP4 rendering primitive
+using locally installed `ffmpeg` and `ffprobe` binaries. It probes the source,
+computes a non-destructive crop from the selected profile/focal point, writes a
+separate temporary output, validates dimensions/audio/duration, and atomically
+renames the validated output into a new destination. It hashes both source and
+output and refuses to overwrite an existing destination or use the source path
+as the output path.
+
+Install FFmpeg/FFprobe on the worker host before invoking this function. The
+function accepts explicit binary paths and an injectable process runner for tests.
+It is not wired to an HTTP route, queue, Supabase Storage, user authorization,
+quotas, or a deployed worker. It does not yet perform AI subject tracking,
+subtitle/safe-area adaptation, timeline editing, platform publishing, or real
+device playback validation. The current automated tests use a controlled fake
+process runner and synthetic media bytes; they validate orchestration and safety
+contracts, not actual codec quality or FFmpeg binary compatibility.
+
+Run focused tests:
+
+```sh
+node --test server/test/video-renditions.test.mjs server/test/video-renderer.test.mjs
+```
+\n
