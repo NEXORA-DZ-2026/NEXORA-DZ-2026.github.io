@@ -118,3 +118,21 @@ test("session refresh writes a metadata-only denied audit event", async () => {
     assert.equal("refreshToken" in events[0], false);
   }, { auditLogger, sessionManager });
 });
+
+test("refresh endpoint rejects malformed opaque token before store access", async () => {
+  let calls = 0;
+  const sessionManager = {
+    refreshSession: async () => { calls += 1; return { ok: false }; },
+  };
+  await withServer(async (baseUrl) => {
+    const response = await fetch(`${baseUrl}/v1/session/refresh`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ refreshToken: "not-a-valid-token" }),
+    });
+    const body = await response.json();
+    assert.equal(response.status, 400);
+    assert.equal(body.error, "invalid_refresh_token_format");
+    assert.equal(calls, 0);
+  }, { sessionManager });
+});
