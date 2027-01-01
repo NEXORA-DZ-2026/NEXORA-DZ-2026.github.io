@@ -332,3 +332,46 @@ test("enforces byte limits again during the Storage verification pass", async ()
     await rm(destination, { recursive: true, force: true });
   }
 });
+
+
+test("REST adapter stops streaming a download once its byte limit is exceeded", async () => {
+  const server = createServer((_req, res) => {
+    res.writeHead(200, { "content-type": "application/octet-stream" });
+    res.end(Buffer.alloc(64));
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  try {
+    const client = createSupabaseStorageRestClient({
+      projectUrl: `http://127.0.0.1:${address.port}`,
+      serviceKey: "synthetic",
+      maxDownloadBytes: 8,
+    });
+    await assert.rejects(
+      () => client.downloadObject("private", "large.bin"),
+      /configured byte limit/,
+    );
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test("REST adapter refuses HTTP redirects rather than forwarding credentials", async () => {
+  const server = createServer((_req, res) => {
+    res.writeHead(302, { location: "https://example.invalid/collect" }).end();
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  try {
+    const client = createSupabaseStorageRestClient({
+      projectUrl: `http://127.0.0.1:${address.port}`,
+      serviceKey: "synthetic",
+    });
+    await assert.rejects(
+      () => client.listBuckets(),
+      /Storage request failed before receiving a response/,
+    );
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
