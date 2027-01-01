@@ -47,6 +47,10 @@ jobs:
         with:
           node-version: 22
 
+      - name: Install pinned PostgreSQL driver without backup secrets
+        shell: bash
+        run: npm install --prefix server --no-save --package-lock=false --ignore-scripts pg@8.23.1
+
       - name: Install age
         shell: bash
         run: |
@@ -78,7 +82,6 @@ jobs:
           trap 'rm -rf "$work"' EXIT
           mkdir "$work/storage"
           export NEXORA_STORAGE_EXPORT_DIR="$work/storage"
-          npm install --prefix server --no-save --package-lock=false pg@8.23.1
           if ! node server/scripts/export-storage-metadata.mjs; then
             echo "::error::Storage metadata export failed. Sensitive details were withheld."
             exit 1
