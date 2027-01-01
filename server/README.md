@@ -251,3 +251,22 @@ A separate CI integration test applies this migration only to the ephemeral
 local PostgreSQL database named `nexora_test`, then exercises real enqueue,
 claim, idempotency, stale-lease rejection, completion, cancellation and cleanup.
 No production database credentials are used.
+
+
+## Isolated rendition worker orchestration (development-only)
+
+`server/core/video-rendition-worker.mjs` adds a one-job worker processor that
+claims a leased queue job, downloads the source through an injected Storage
+adapter, verifies the exact SHA-256 recorded at enqueue, invokes the tested
+multi-rendition renderer, uploads each output as a new non-upserted object,
+and records a manifest through the lease-guarded queue completion call. It
+renews the lease while long work runs, records partial success when one target
+upload fails, and removes already-uploaded objects if durable completion is
+rejected. Temporary workspaces are removed after each job.
+
+The worker is not deployed or connected to a real Storage adapter. The target
+bucket `nexora-generated-media` has not been provisioned. It does not yet
+perform AI subject tracking, subtitle/safe-area adaptation, creator timeline
+editing, or platform publishing. Unit tests use fake Storage and renderer
+adapters; a real-media worker integration smoke test and Android playback
+remain required.
