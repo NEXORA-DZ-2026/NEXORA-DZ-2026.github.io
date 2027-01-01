@@ -29,7 +29,10 @@ does not make it production-ready.
 - `GET /healthz`: process liveness only.
 - `GET /readyz`: intentionally returns HTTP 503 until required dependencies and
   their real readiness checks exist.
-- `GET /v1/me`: requires a successfully verified bearer token and returns only normalized principal fields.
+- `POST /v1/session/exchange`: exchanges an upstream token accepted by the injected trusted verifier for a NEXORA session.
+- `POST /v1/session/refresh`: rotates the refresh token and access token; replay of a consumed refresh token revokes that token family.
+- `POST /v1/session/revoke`: revokes the active NEXORA session associated with the bearer access token.
+- `GET /v1/me`: requires a valid NEXORA session token or a bearer token accepted by the trusted verifier and returns normalized principal fields.
 - `GET /v1/tenants/:tenantId`: requires a verified principal whose tenant ID exactly matches the requested tenant; cross-tenant access is denied.
 - Other paths return a structured 404.
 
@@ -44,6 +47,10 @@ node --test server/test/*.test.mjs
 ```
 
 Tests use only Node's built-in test runner and an ephemeral loopback port.
+
+## Session storage limitation
+
+The current session manager stores only token digests but keeps session state in process memory. It is a test/development adapter: sessions disappear on restart, are not shared across multiple server instances, and are not safe for production deployment. Production requires a durable shared store with atomic refresh rotation, transaction-safe reuse detection, expiry cleanup, revocation propagation, and operational backup/monitoring. Never log or persist raw access/refresh tokens.
 
 ## Security boundary
 
