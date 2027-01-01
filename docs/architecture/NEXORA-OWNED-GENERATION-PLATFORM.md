@@ -201,3 +201,21 @@ remains a development-only implementation slice; the feature stays open.
 The batch runner is not a production worker and does not claim AI tracking or
 platform publishing. The source master remains immutable; each output is a
 separate rendition asset.
+
+
+### Durable rendition job queue slice
+
+- [x] Add a private PostgreSQL queue schema for video rendition jobs (migration file only; not applied to Supabase or production).
+- [x] Enforce owner-scoped source object paths, source bucket allowlist, SHA-256 validation, and bounded platform targets.
+- [x] Enqueue idempotently and reject reuse of one client request ID with different job input.
+- [x] Claim with `FOR UPDATE SKIP LOCKED`, bounded worker batches, and random lease tokens.
+- [x] Renew active leases; reject completion/failure from expired or replaced leases.
+- [x] Add capped retry/backoff, dead-lettering for exhausted leases, owner-only status reads, and pending-only owner cancellation.
+- [ ] Pass the real PostgreSQL queue integration suite on the latest branch head.
+- [ ] Implement and deploy a least-privilege worker that downloads private source objects, runs FFmpeg, writes renditions to private Storage, and records output manifests.
+- [ ] Add authenticated API routes, per-user quotas, audit events, worker monitoring, and operational recovery.
+- [ ] Test actual creator videos, visual crop quality, Android playback, and editing/re-export flows.
+
+The queue adapter is backend infrastructure only. It is not connected to an API
+route or a running worker and has not processed user media. No production schema,
+credentials, buckets, or deployments were changed.
