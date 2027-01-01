@@ -53,7 +53,7 @@ def validate_job(job: dict[str, Any]) -> list[str]:
     platforms = job.get("platforms")
     if not isinstance(platforms, list) or not platforms:
         errors.append("platforms must be a non-empty list")
-    elif any(platform not in ALLOWED_PLATFORMS for platform in platforms):
+    elif any(not isinstance(platform, str) or platform not in ALLOWED_PLATFORMS for platform in platforms):
         errors.append("platforms contains an unsupported target")
     elif len(set(platforms)) != len(platforms):
         errors.append("platforms must not contain duplicates")
