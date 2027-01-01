@@ -2,7 +2,8 @@ const ALLOWED_EVENTS = new Set([
   "session_exchange",
   "session_refresh",
   "session_revoke",
-  "owned_ad_campaign_create",\n  "owned_ad_campaign_update",
+  "owned_ad_campaign_create",
+  "owned_ad_campaign_update",
 ]);
 
 const ALLOWED_OUTCOMES = new Set(["success", "denied", "error", "payment_denied", "creative_denied"]);
