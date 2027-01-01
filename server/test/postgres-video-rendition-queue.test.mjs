@@ -30,6 +30,8 @@ function fakePool() {
     async query(sql, values) {
       calls.push({ sql, values });
       if (sql.includes("WITH exhausted")) return { rows: rows.splice(0) };
+      if (sql.includes("SET lease_until =")) return { rows: [{ id: values[0], lease_until: new Date(values[2].getTime() + values[3] * 1000) }] };
+      if (sql.startsWith("SELECT id, state, targets")) return { rows: [{ id: values[1], state: "processing", targets: ["tiktok_vertical"], attempts: 1 }] };
       if (sql.includes("SET state = $3")) return { rows: [{ id: values[0], state: values[2], completed_at: values[4] }] };
       if (sql.includes("SET state = CASE")) return { rows: [{ id: values[0], state: "pending", attempts: 1, available_at: values[2] }] };
       if (sql.includes("SET state = 'cancelled'")) return { rows: [{ id: values[0], state: "cancelled" }] };
@@ -94,6 +96,24 @@ test("cancellation is owner-scoped and only applies before a worker claims the j
   const call = pool.calls.find((entry) => entry.sql.includes("SET state = 'cancelled'"));
   assert.match(call.sql, /owner_id = \$2 AND state = 'pending'/);
   assert.equal(call.values[1], ownerId);
+});
+
+
+test("renews only a live lease and exposes job status only to its owner", async () => {
+  const pool = fakePool();
+  const queue = createPostgresVideoRenditionQueue(pool, { leaseSeconds: 75 });
+  const renewed = await queue.renewLease({ jobId, leaseToken });
+  assert.equal(renewed.id, jobId);
+  const renewCall = pool.calls.find((entry) => entry.sql.includes("SET lease_until ="));
+  assert.match(renewCall.sql, /lease_until > \$3/);
+  assert.equal(renewCall.values[3], 75);
+
+  const visible = await queue.getForOwner({ ownerId, jobId });
+  assert.equal(visible.id, jobId);
+  const statusCall = pool.calls.find((entry) => entry.sql.startsWith("SELECT id, state, targets"));
+  assert.match(statusCall.sql, /WHERE id = \$1 AND owner_id = \$2/);
+  assert.equal(statusCall.values[0], jobId);
+  assert.equal(statusCall.values[1], ownerId);
 });
 
 test("rejects invalid worker limits and lease durations", async () => {
