@@ -23,7 +23,6 @@ LEASE_SECONDS = max(180, int(os.environ.get("NEXORA_VIDEO_LEASE_SECONDS", "300")
 INFERENCE_STEPS = max(10, min(50, int(os.environ.get("NEXORA_VIDEO_STEPS", "50"))))
 OUTPUT_DIR = Path(os.environ.get("NEXORA_VIDEO_TMP", "/tmp/nexora-video"))
 BUCKET = "nexora-ai-video"
-ORIGIN = os.environ.get("NEXORA_VIDEO_ORIGIN", "https://nexora-dz-2026.github.io")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 HEADERS = {
@@ -73,10 +72,9 @@ def patch_job(job_id: str, fields: dict):
     params = {"id": f"eq.{job_id}", "worker_id": f"eq.{WORKER_ID}"}
     response = requests.patch(
         rest("nexora_ai_video_render_jobs"),
-        headers=HEADERS,
+        headers={**HEADERS, "Prefer": "return=representation"},
         params=params,
         json=fields,
-        headers={"Prefer": "return=representation"},
         timeout=30,
     )
     response.raise_for_status()
