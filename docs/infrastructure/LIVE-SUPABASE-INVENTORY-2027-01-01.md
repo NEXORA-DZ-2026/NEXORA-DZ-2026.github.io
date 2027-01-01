@@ -122,3 +122,15 @@ These are configuration findings, not proof of a known account compromise. Enabl
 - Read-only inventory only; no schema, policy, grants, function, bucket, Auth, Edge Function, or production data mutation occurred.
 - No production credentials or secret values were read or recorded.
 - The findings are a point-in-time snapshot. They do not replace penetration testing, full source review, storage object-policy testing, backup/restore drills, or real-device acceptance tests.
+
+
+## 8. Follow-up grant verification for the seven RLS-without-policy tables
+
+A read-only `information_schema.table_privileges` query checked `anon`, `authenticated`, `service_role`, and `PUBLIC` grants for the seven application tables listed above.
+
+- No direct table privileges were returned for `anon`, `authenticated`, or `PUBLIC` on these seven tables.
+- `service_role` has backend privileges on the verification, AI image usage, and video-source tables.
+- The app-installation, ad-deduplication, AI model registry, and platform-settings tables expose only selected service-role privileges (including non-row privileges such as TRIGGER/REFERENCES/TRUNCATE); no direct client-role row access was returned.
+- This supports the interpretation that these are intentionally backend-only tables, but it does not prove that every SECURITY DEFINER function or service-role caller is safe. Function bodies and service-role secret handling still need review.
+
+This is a useful narrowing of the seven-table finding: **no direct anon/authenticated table grant was observed in this query**, so no broad RLS policy should be added to these tables just to remove the linter warning.
