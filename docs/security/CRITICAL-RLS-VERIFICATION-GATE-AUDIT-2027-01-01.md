@@ -86,3 +86,9 @@ A separate read-only inspection of `pg_class.relacl` and effective privilege che
 **Risk interpretation:** PostgreSQL TRUNCATE does not apply row-level security, so these are unnecessarily broad database privileges and must be reviewed. However, this catalog inspection alone does not demonstrate that a browser client can execute TRUNCATE through the Supabase Data API; PostgREST's ordinary table endpoints do not provide a raw TRUNCATE operation. No truncate, delete-all, or other write was attempted. Treat this as a high-priority least-privilege ACL finding, with practical reachability dependent on exposed SQL/RPC/connection paths.
 
 Recommended next step: map the origin of these ACLs (including `pg_default_acl` and grants) and inspect all exposed SECURITY DEFINER functions / RPCs for any path that could invoke privileged DDL or truncate operations. Do not issue blanket REVOKE statements until function dependencies and intended service-role workflows are mapped. No production ACL was changed.
+
+### Default ACL origin and exposed privileged-function scan
+
+- `pg_default_acl` contains default table privileges for both `postgres` and `supabase_admin` in `public` that include `TRUNCATE`, `TRIGGER`, and `REFERENCES` for `anon` and `authenticated` (alongside other role-specific grants). This explains why the broad ACLs appear repeatedly on tables; the default ACL affects newly created tables for those owners.
+- A catalog scan of `public` SECURITY DEFINER functions executable by `anon` or `authenticated`, searching their definitions for `TRUNCATE`, dynamic `EXECUTE`, or `format(`, returned no matches. This is a bounded text scan, not proof that no indirect or obfuscated privileged path exists.
+- No SQL execution as `anon` or `authenticated` was attempted. No privilege was revoked and no default ACL was changed. Any cleanup must be staged after confirming Supabase platform dependencies and testing new-table defaults.
