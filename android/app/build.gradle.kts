@@ -1,49 +1,43 @@
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
+ id("com.android.application")
+ id("org.jetbrains.kotlin.android")
 }
-
-val releaseStoreFile = providers.environmentVariable("NEXORA_KEYSTORE_PATH").orNull
-val releaseStorePassword = providers.environmentVariable("NEXORA_KEYSTORE_PASSWORD").orNull
-val releaseKeyAlias = providers.environmentVariable("NEXORA_KEY_ALIAS").orNull
-val releaseKeyPassword = providers.environmentVariable("NEXORA_KEY_PASSWORD").orNull
-
+val signingStoreFile = System.getenv("ANDROID_KEYSTORE_FILE")
+val signingStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+val signingKeyAlias = System.getenv("ANDROID_KEY_ALIAS")
+val signingKeyPassword = System.getenv("ANDROID_KEY_PASSWORD")
 android {
-    namespace = "dz.nexora.app"
-    compileSdk = 35
-
-    defaultConfig {
-        applicationId = "dz.nexora.app"
-        minSdk = 23
-        targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+ namespace = "dz.nexora.app"
+ compileSdk = 35
+ defaultConfig {
+  applicationId = "dz.nexora.app"
+  minSdk = 23
+  targetSdk = 35
+  versionCode = 1
+  versionName = "1.0.0"
+ }
+ buildTypes {
+  debug { applicationIdSuffix = ".debug"; versionNameSuffix = "-debug" }
+  release {
+   isMinifyEnabled = false
+   if (!signingStoreFile.isNullOrBlank() && !signingStorePassword.isNullOrBlank() &&
+       !signingKeyAlias.isNullOrBlank() && !signingKeyPassword.isNullOrBlank()) {
+    signingConfigs {
+     create("nexoraRelease") {
+      storeFile = file(signingStoreFile)
+      storePassword = signingStorePassword
+      keyAlias = signingKeyAlias
+      keyPassword = signingKeyPassword
+     }
     }
-
-    buildTypes {
-        getByName("release") {
-            isMinifyEnabled = false
-            if (releaseStoreFile != null && releaseStorePassword != null &&
-                releaseKeyAlias != null && releaseKeyPassword != null) {
-                signingConfig = signingConfigs.create("nexoraRelease") {
-                    storeFile = file(releaseStoreFile)
-                    storePassword = releaseStorePassword
-                    keyAlias = releaseKeyAlias
-                    keyPassword = releaseKeyPassword
-                }
-            }
-        }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
+    signingConfig = signingConfigs.getByName("nexoraRelease")
+   }
+  }
+ }
+ compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+ kotlinOptions { jvmTarget = "17" }
 }
-
 dependencies {
-    implementation("com.google.androidbrowserhelper:androidbrowserhelper:2.5.0")
+ implementation("androidx.activity:activity-ktx:1.10.1")
+ implementation("androidx.core:core-ktx:1.15.0")
 }
