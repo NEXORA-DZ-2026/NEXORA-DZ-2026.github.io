@@ -61,7 +61,7 @@ The default server still uses the in-memory session manager. A PostgreSQL-backed
 This is not a complete gateway and must not be treated as an internet-facing API.
 Before adding business routes, implement and test authentication, authorization,
 tenant isolation, request/body limits, distributed production rate limiting,
-audit-safe logging, secret handling, dependency controls, and a threat model. Readiness must remain closed
+durable audit delivery/monitoring, secret handling, dependency controls, and a threat model. Readiness must remain closed
 until every mandatory dependency is actually checked.
 
 No production cutover, DNS change, provider shutdown, or data migration is part
