@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
 
 function stable(value) {
@@ -18,6 +19,37 @@ function sameTime(a, b) {
   const left = Date.parse(a);
   const right = Date.parse(b);
   return Number.isFinite(left) && Number.isFinite(right) && left === right;
+}
+
+function safeRelativeObjectPath(bucket, objectPath) {
+  const parts = [bucket, ...objectPath.split("/")];
+  if (parts.some((part) => !part || part === "." || part === ".." ||
+      part.includes("\\\\") || part.includes("\0"))) {
+    throw new TypeError("Unsafe Storage archive path");
+  }
+  return parts;
+}
+
+async function verifyArchivedFile(root, item) {
+  if (!Number.isSafeInteger(item.size) || item.size < 0 ||
+      typeof item.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(item.sha256)) {
+    throw new TypeError("Invalid Storage archive file integrity metadata");
+  }
+  const parts = safeRelativeObjectPath(item.bucket, item.path);
+  let current = root;
+  for (let i = 0; i < parts.length; i += 1) {
+    current = path.join(current, parts[i]);
+    const stat = await lstat(current);
+    if (stat.isSymbolicLink() ||
+        (i === parts.length - 1 ? !stat.isFile() : !stat.isDirectory())) {
+      throw new Error("Storage archive contains a non-regular path");
+    }
+  }
+  const bytes = await readFile(current);
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  if (bytes.byteLength !== item.size || hash !== item.sha256) {
+    throw new Error("Storage archive file failed SHA-256 verification");
+  }
 }
 
 function sameLimit(a, b) {
@@ -107,6 +139,7 @@ export async function verifyStorageExportPair({ destination }) {
     if (!item || typeof item.bucket !== "string" || typeof item.path !== "string") {
       throw new TypeError("Invalid Storage object manifest entry");
     }
+    await verifyArchivedFile(root, item);
     const key = `${item.bucket}/${item.path}`;
     if (files.has(key)) throw new Error("Duplicate Storage object file manifest entry");
     files.set(key, item);
