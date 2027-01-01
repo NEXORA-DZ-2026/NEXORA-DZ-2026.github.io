@@ -29,7 +29,7 @@ async function fixture() {
     format: "nexora-storage-export-v1",
     bucketCount: 1, objectCount: 1,
     buckets: [{
-      name: "public-media", public: true, fileSizeLimit: 5000,
+      id: "public-media", name: "public-media", public: true, fileSizeLimit: 5000,
       allowedMimeTypes: ["image/png"],
     }],
     objects: [{
