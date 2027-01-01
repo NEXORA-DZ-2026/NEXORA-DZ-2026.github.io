@@ -28,22 +28,22 @@ test("PostgreSQL audit sink rejects extra fields and malformed records", async (
   const calls = [];
   const write = createPostgresAuditSink({ async query(...args) { calls.push(args); } });
   await assert.rejects(
-    sink.writeAuditLine(`${JSON.stringify({ ...valid, token: "must-not-persist" })}\n`),
+    write(`${JSON.stringify({ ...valid, token: "must-not-persist" })}\n`),
     /unsupported fields/,
   );
-  await assert.rejects(sink.writeAuditLine("not-json\n"), /JSON/);
-  await assert.rejects(sink.writeAuditLine(JSON.stringify(valid)), /encoding/);
+  await assert.rejects(write("not-json\n"), /JSON/);
+  await assert.rejects(write(JSON.stringify(valid)), /encoding/);
   assert.equal(calls.length, 0);
 });
 
 test("PostgreSQL audit sink validates allowlisted values and request identifiers", async () => {
   const write = createPostgresAuditSink({ async query() { assert.fail("must not write"); } });
   await assert.rejects(
-    sink.writeAuditLine(`${JSON.stringify({ ...valid, event: "arbitrary_event" })}\n`),
+    write(`${JSON.stringify({ ...valid, event: "arbitrary_event" })}\n`),
     /unsupported fields/,
   );
   await assert.rejects(
-    sink.writeAuditLine(`${JSON.stringify({ ...valid, requestId: "req/with/path" })}\n`),
+    write(`${JSON.stringify({ ...valid, requestId: "req/with/path" })}\n`),
     /unsupported fields/,
   );
 });
