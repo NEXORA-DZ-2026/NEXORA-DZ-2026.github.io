@@ -170,6 +170,11 @@ export function createNexoraServer({
         }
 
         const body = await readJsonBody(request);
+        if (typeof body.refreshToken !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(body.refreshToken)) {
+          const error = new Error("invalid_refresh_token_format");
+          error.statusCode = 400;
+          throw error;
+        }
         const result = await sessionManager.refreshSession(body.refreshToken);
         if (!result.ok) {
           await auditLogger.record({ event: "session_refresh", outcome: "denied", requestId });
