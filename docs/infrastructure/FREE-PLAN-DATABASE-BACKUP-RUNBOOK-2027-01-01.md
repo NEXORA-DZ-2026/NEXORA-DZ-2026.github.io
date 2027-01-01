@@ -122,3 +122,15 @@ The first real GitHub Actions run proved that `v3.stable` is not a published CLI
 Sources:
 - https://www.npmjs.com/package/supabase
 - https://supabase.com/docs/guides/local-development/cli/migrating-to-v3
+
+
+### Observed CI failures and corrective commits
+
+The first PR run (run 78) provided real evidence:
+- `core-server`: passed.
+- `postgres-integration`: passed against an ephemeral PostgreSQL 16 service, including persistence/replay/concurrency coverage.
+- `backup-cli-compatibility`: failed during setup because `v3.stable` is not a valid current-major tag. This was corrected to exact published CLI version `3.8.0`.
+
+The next PR run (run 79) confirmed CLI setup succeeded and reported CLI version `3.8.0`, but the flag-check script itself failed because GNU grep interpreted a flag beginning with `--` as an option. The check was corrected to use `grep -Fq -- "$flag"`. A subsequent run for the latest correction has not yet been observed.
+
+No DB URL or age recipient was supplied to these checks. They did not connect to the live NEXORA project and did not export any data. The real export workflow remains unrun.
