@@ -319,7 +319,7 @@ test("enforces byte limits again during the Storage verification pass", async ()
     listObjects: (...args) => base.listObjects(...args),
     async downloadObject(bucket, objectPath) {
       downloads += 1;
-      if (downloads === 2) return Buffer.alloc(20);
+      if (downloads === 4) return Buffer.alloc(20);
       return base.downloadObject(bucket, objectPath);
     },
   };
