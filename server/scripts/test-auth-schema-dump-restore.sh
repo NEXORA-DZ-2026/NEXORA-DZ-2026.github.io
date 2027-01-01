@@ -69,7 +69,21 @@ if ! psql "$TARGET_URL" -Atqc "SELECT has_table_privilege('supabase_auth_admin',
   echo "Synthetic Auth ACL restore verification failed." >&2
   exit 1
 fi
-echo "Synthetic PostgreSQL 17 Auth-schema dump/restore, identity FK, and ACL checks passed."
+if ! psql "$TARGET_URL" -Atqc "SELECT has_schema_privilege('supabase_auth_admin', 'auth', 'USAGE')" | grep -Fxq t; then
+  echo "Synthetic Auth schema ACL restore verification failed." >&2
+  exit 1
+fi
+restored_fk="$(psql "$TARGET_URL" -Atqc "SELECT count(*) FROM pg_constraint WHERE conrelid = 'auth.identities'::regclass AND confrelid = 'auth.users'::regclass AND contype = 'f'")"
+if [[ "$restored_fk" != 1 ]]; then
+  echo "Synthetic Auth identity foreign-key restore verification failed." >&2
+  exit 1
+fi
+restored_unique="$(psql "$TARGET_URL" -Atqc "SELECT count(*) FROM pg_constraint WHERE conrelid = 'auth.users'::regclass AND contype = 'u'")"
+if [[ "$restored_unique" != 1 ]]; then
+  echo "Synthetic Auth unique-constraint restore verification failed." >&2
+  exit 1
+fi
+echo "Synthetic PostgreSQL 17 Auth-schema dump/restore, identity FK, unique constraint, and schema/table ACL checks passed."
 INNER
 
 docker run --rm --network host \
