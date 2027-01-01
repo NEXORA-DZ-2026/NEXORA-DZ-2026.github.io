@@ -79,12 +79,14 @@ jobs:
           test -s backup-work/schema.sql
           test -s backup-work/data.sql
           tar -czf nexora-db-export.tar.gz -C backup-work roles.sql schema.sql data.sql
-          age --encrypt --recipient "$AGE_RECIPIENT" --output nexora-db-export.tar.gz.age nexora-db-export.tar.gz
-          sha256sum nexora-db-export.tar.gz.age > nexora-db-export.tar.gz.age.sha256
+          age --encrypt --recipient "$AGE_RECIPIENT" \\
+            --output "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age" \\
+            "$work/nexora-db-export.tar.gz"
+          sha256sum "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age" \\
+            > "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age.sha256"
           rm -rf backup-work nexora-db-export.tar.gz
-          test -s nexora-db-export.tar.gz.age
-          test -s nexora-db-export.tar.gz.age.sha256
-          cd "$GITHUB_WORKSPACE"
+          test -s "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age"
+          test -s "$GITHUB_WORKSPACE/nexora-db-export.tar.gz.age.sha256"
 
       - name: Upload encrypted export artifact
         uses: actions/upload-artifact@v4
