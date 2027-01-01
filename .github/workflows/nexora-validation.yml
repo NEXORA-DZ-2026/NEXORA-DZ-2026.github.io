@@ -54,6 +54,7 @@ jobs:
           node --check server/core/server.mjs
           node --check server/core/identity.mjs
           node --check server/core/sessions.mjs
+          node --check server/core/persistent-sessions.mjs
           node --check server/core/postgres-session-store.mjs
           for file in server/test/*.test.mjs; do node --check "$file"; done
       - name: Test NEXORA Core server in isolation
