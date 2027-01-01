@@ -41,6 +41,7 @@ jobs:
           node --check server/core/postgres-audit-sink.mjs
           node --check server/core/rate-limit.mjs
           node --check server/core/audit-log.mjs
+          node --check server/core/storage-export.mjs
           for file in server/test/*.test.mjs; do node --check "$file"; done
 
       - name: Run isolated server tests
