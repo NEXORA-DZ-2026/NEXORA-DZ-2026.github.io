@@ -32,7 +32,8 @@ jobs:
         run: |
           node --check server/index.mjs
           node --check server/core/server.mjs
-          node --check server/test/server.test.mjs
+          node --check server/core/identity.mjs
+          for file in server/test/*.test.mjs; do node --check "$file"; done
 
       - name: Run isolated server tests
         run: node --test server/test/*.test.mjs
