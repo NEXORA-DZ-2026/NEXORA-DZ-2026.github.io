@@ -292,3 +292,18 @@ node --test server/test/artist-analytics.test.mjs
 ```
 
 This is not connected to a real event collector, database, consent UI, HTTP endpoint, dashboard, exports, retention/deletion workflow, or external-platform APIs. It does not identify individual viewers/listeners. No production database or user data is modified.
+
+
+## Customer campaign intake and approval gate (development-only)
+
+`server/core/campaign-intake.mjs` validates HTTPS destination URLs, classifies known social-platform hosts, rejects obvious local/private IP destinations and credential-bearing URLs, and creates a customer-owned campaign request with selected platforms, objective, duration, budget and rights confirmation. The approval validator requires explicit approval of creatives, platforms/audience, schedule and budget, but deliberately leaves both spending and launch authorization false. It does not create advertisements, charge payments, publish posts, resolve redirects, fetch customer URLs, or call advertising APIs.
+
+**Security boundary:** URL syntax checks are not an SSRF defense by themselves. Before any server-side URL preview or redirect resolution, a production worker must resolve and validate every DNS result and redirect hop, block private/reserved address ranges at connection time, defend against DNS rebinding, and enforce outbound network controls. Platform availability, ad-account authorization, objective support and destination eligibility must be checked against official platform APIs and current policies. Unsupported actions require an honest manual handoff. No customer credentials or OTPs may be collected.
+
+Focused tests:
+
+```sh
+node --test server/test/campaign-intake.test.mjs
+```
+
+This is an isolated validation foundation only. It is not connected to customer accounts, campaign persistence, payment capture, creative generation, platform ad APIs, campaign delivery, reporting or a public UI. No campaign has been launched and no money has been spent.
