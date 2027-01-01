@@ -58,7 +58,7 @@ test("accepts matching bucket and object records from PostgreSQL and Storage RES
 test("fails closed when an object row has no matching REST file", async () => {
   const f = await fixture();
   try {
-    f.metadata.tables.objects.rows[0].owner_id = "different-owner";
+    f.metadata.tables.objects.rows[0].metadata.size = 99;
     await writeFile(path.join(f.destination, "nexora-storage-metadata.json"), JSON.stringify(f.metadata));
     await assert.rejects(
       () => verifyStorageExportPair({ destination: f.destination }),
