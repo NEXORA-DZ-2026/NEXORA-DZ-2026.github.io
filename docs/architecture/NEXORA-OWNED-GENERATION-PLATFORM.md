@@ -166,3 +166,20 @@ Never state that one profile is universally optimal for every placement. The cre
 - [ ] Run real-media acceptance tests and Android/device playback review.
 - [ ] Obtain creator acceptance before marking the feature complete.
 
+### Implemented development slice: FFmpeg rendition renderer
+
+The development branch now includes `server/core/video-renderer.mjs`, a single-output
+FFmpeg/FFprobe rendering primitive. It probes source metadata, verifies source
+audio, creates a deterministic crop based on the selected rendition profile and
+focal point, renders to a distinct temporary MP4 path, validates output dimensions,
+audio presence and duration, calculates SHA-256 checksums, and only then atomically
+publishes the rendition to a new destination path. It refuses source/output path
+identity and existing output destinations.
+
+Automated tests currently use a controlled fake process runner and synthetic file
+bytes. They cover the worker orchestration, output validation, source immutability,
+and failure cleanup. They do **not** prove real FFmpeg rendering, visual crop
+quality, platform compliance, or playback. The worker is not connected to an API,
+durable queue, storage, authorization, quotas, or a deployed compute host. This
+remains a development-only implementation slice; the feature stays open.
+\n
