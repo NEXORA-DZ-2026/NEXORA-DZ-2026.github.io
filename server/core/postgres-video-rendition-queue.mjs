@@ -161,7 +161,7 @@ export function createPostgresVideoRenditionQueue(pool, {
           SET state = $3, result_manifest = $4::jsonb, lease_token = NULL,
               lease_until = NULL, completed_at = $5, updated_at = $5,
               last_error_code = NULL
-        WHERE id = $1 AND lease_token = $2 AND state = 'processing'
+        WHERE id = $1 AND lease_token = $2 AND state = 'processing' AND lease_until > $5
        RETURNING id, state, completed_at`,
       [jobId, leaseToken, state, JSON.stringify(resultManifest), now()],
     );
@@ -180,12 +180,40 @@ export function createPostgresVideoRenditionQueue(pool, {
               lease_token = NULL, lease_until = NULL, last_error_code = $4,
               completed_at = CASE WHEN attempts >= max_attempts THEN $3 ELSE NULL END,
               updated_at = $3
-        WHERE id = $1 AND lease_token = $2 AND state = 'processing'
+        WHERE id = $1 AND lease_token = $2 AND state = 'processing' AND lease_until > $3
        RETURNING id, state, attempts, available_at`,
       [jobId, leaseToken, now(), errorCode],
     );
     if (!result.rows?.[0]) throw new Error("Video job lease is stale or not owned by this worker");
     return Object.freeze(result.rows[0]);
+  }
+
+
+  async function renewLease({ jobId, leaseToken }) {
+    assertUuid(jobId, "jobId");
+    assertUuid(leaseToken, "leaseToken");
+    const timestamp = now();
+    const result = await pool.query(
+      `UPDATE nexora_core.video_rendition_jobs
+          SET lease_until = $3 + ($4::integer * interval '1 second'), updated_at = $3
+        WHERE id = $1 AND lease_token = $2 AND state = 'processing' AND lease_until > $3
+       RETURNING id, lease_until`,
+      [jobId, leaseToken, timestamp, leaseSeconds],
+    );
+    return result.rows?.[0] ? Object.freeze(result.rows[0]) : null;
+  }
+
+  async function getForOwner({ ownerId, jobId }) {
+    assertUuid(ownerId, "ownerId");
+    assertUuid(jobId, "jobId");
+    const result = await pool.query(
+      `SELECT id, state, targets, attempts, max_attempts, available_at,
+              created_at, completed_at, result_manifest, last_error_code
+         FROM nexora_core.video_rendition_jobs
+        WHERE id = $1 AND owner_id = $2`,
+      [jobId, ownerId],
+    );
+    return result.rows?.[0] ? Object.freeze(result.rows[0]) : null;
   }
 
   async function cancel({ ownerId, jobId }) {
@@ -202,5 +230,5 @@ export function createPostgresVideoRenditionQueue(pool, {
     return result.rows?.[0] ? Object.freeze(result.rows[0]) : null;
   }
 
-  return Object.freeze({ enqueue, claim, complete, fail, cancel });
+  return Object.freeze({ enqueue, claim, renewLease, complete, fail, getForOwner, cancel });
 }
