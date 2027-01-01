@@ -103,3 +103,9 @@ Security review:
 
 The workflow commands now follow Supabase's current Backup and Restore guide: role-only dump, schema dump, and data-only COPY dump excluding `storage.buckets_vectors` and `storage.vector_indexes`. The schema/data dumps no longer hard-limit output to `public,private`, so other user-created schemas are not silently omitted. This still excludes Supabase-managed schemas and extension-created schemas by design.
 Reference: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+
+
+### Workflow log confidentiality
+
+The export workflow redirects each Supabase CLI dump's standard output and error output to temporary runner files and emits only a generic failure message. This avoids accidentally printing the resolved remote database target or connection details into GitHub Actions logs. The temporary diagnostic files are not included in the encrypted archive and are removed with the temporary export directory.
+A separate secret-free pull-request workflow installs the same Supabase CLI v3 maintenance line and checks that the required `db dump` flags exist. It does not connect to NEXORA or export data. Its GitHub Actions run has not yet appeared for the latest branch commit, so this compatibility check is not yet proven by CI.
