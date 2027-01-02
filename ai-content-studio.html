@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7655df"><title>NEXORA AI | قوالب المحتوى واستوديو الفيديو</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+<style>
+:root{--ink:#171923;--muted:#697184;--paper:#f5f6fb;--card:#fff;--line:#e5e7ef;--violet:#7655df;--blue:#1877f2;--soft:#f0edff;--danger:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.wrap{max-width:1100px;margin:auto;padding:14px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.brand{font-weight:950;letter-spacing:.5px;font-size:23px}.brand span{color:var(--violet)}a.back{color:var(--ink);text-decoration:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-weight:700}.hero{background:linear-gradient(120deg,#e9e4ff,#e6f1ff 65%,#f9eaff);border:1px solid #e0d9ff;border-radius:20px;padding:20px;margin-bottom:14px}.hero h1{margin:0 0 7px;font-size:clamp(22px,4vw,32px)}.muted{color:var(--muted);line-height:1.7}.hero p{margin:0}.tabs{display:flex;gap:8px;overflow:auto;margin:12px 0}.tab{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:12px;padding:11px 15px;font-weight:800;white-space:nowrap}.tab.active{background:var(--soft);border-color:var(--violet);color:#4e35a7}.panel{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:16px;margin-bottom:14px;box-shadow:0 5px 18px #18204408}.panel h2{font-size:19px;margin:0 0 10px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:6px;margin-top:10px}.field label{font-size:13px;font-weight:800}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);padding:11px;min-width:0}.field textarea{min-height:100px;resize:vertical;line-height:1.6}.platforms{display:flex;gap:7px;flex-wrap:wrap}.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 10px;font-size:13px;background:#fff}.chip input{accent-color:var(--violet)}.btn{border:0;border-radius:11px;padding:11px 15px;font-weight:850}.primary{background:linear-gradient(110deg,var(--blue),var(--violet));color:#fff}.secondary{background:#f0edff;color:#4e35a7;border:1px solid #ded6ff}.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}.danger{background:#fff0ef;color:var(--danger)}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.status{border-radius:12px;background:#f5f2ff;padding:11px;color:#493b83;font-size:13px;line-height:1.65;margin:10px 0}.status.warn{background:#fff6e8;color:#744900}.status.good{background:#eaf8f0;color:#17633b}.template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.template{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#fff;min-width:0}.template-preview{height:130px;display:flex;align-items:center;justify-content:center;text-align:center;padding:15px;color:#fff;font-weight:900;font-size:18px;background:radial-gradient(circle at 25% 15%,#b8a4ff,#5d43b5 55%,#172d5b)}.template:nth-child(3n+2) .template-preview{background:radial-gradient(circle at 25% 15%,#83d8ef,#2667b9 60%,#152c53)}.template:nth-child(3n) .template-preview{background:radial-gradient(circle at 25% 15%,#ffc3d6,#a83d83 60%,#4a1b53)}.template-body{padding:12px}.template-body h3{font-size:16px;margin:0 0 6px}.template-body p{font-size:12px;color:var(--muted);line-height:1.6;min-height:38px;margin:0 0 8px}.meta{display:flex;gap:6px;flex-wrap:wrap;color:#5d6474;font-size:11px}.template-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.template-actions button{font-size:12px;padding:8px 9px}.hidden{display:none!important}.empty{text-align:center;color:var(--muted);padding:25px;line-height:1.8}.engine{border:1px solid #d9d2ff;background:linear-gradient(145deg,#f7f4ff,#f1f7ff);border-radius:17px;padding:15px}.engine-state{display:flex;align-items:center;gap:8px;font-weight:850;color:#6b4bd1}.dot{width:9px;height:9px;border-radius:50%;background:#e59b28}.readonly{background:#f7f7fa!important}.small{font-size:12px;color:var(--muted)}.output{white-space:pre-wrap;line-height:1.8;background:#f7f8fc;border:1px solid var(--line);border-radius:12px;padding:13px;min-height:90px}.footer{text-align:center;color:#8b91a0;font-size:11px;padding:15px}
+@media(max-width:680px){.grid,.template-grid{grid-template-columns:1fr}.wrap{padding:10px}.hero,.panel{padding:13px}.template-preview{height:115px}.top{align-items:flex-start}}
+</style></head>
+<body><main class="wrap">
+<header class="top"><div class="brand">NEX<span>ORA</span> <small>AI STUDIO</small></div><a class="back" href="./">العودة إلى NEXORA</a></header>
+<section class="hero"><h1>قوالب المحتوى وNEXORA Video Engine</h1><p class="muted">مكتبة قوالب لإعداد محتوى TikTok وReels وShorts وFacebook، واستوديو لتجهيز سيناريوهات الفيديو. توليد الفيديو النهائي غير متاح حتى الآن لعدم ربط نموذج فيديو فعلي.</p></section>
+<div class="tabs" role="tablist"><button class="tab active" data-tab="library">📚 قوالب المحتوى</button><button class="tab" data-tab="studio">🎬 استوديو الفيديو</button><button class="tab" data-tab="manage">＋ إضافة / تعديل قالب</button></div>
+
+<section id="library" class="panel">
+<div class="grid"><div><h2>مكتبة القوالب</h2><div class="small" id="authState">جارٍ التحقق من الحساب…</div></div><div class="field" style="margin:0"><label for="search">ابحث في القوالب</label><input id="search" placeholder="اسم القالب أو نوع المحتوى"></div></div>
+<div class="tabs" id="filters"><button class="tab active" data-filter="all">الكل</button><button class="tab" data-filter="TikTok">TikTok</button><button class="tab" data-filter="Instagram">Instagram</button><button class="tab" data-filter="YouTube">YouTube</button><button class="tab" data-filter="Facebook">Facebook</button><button class="tab" data-filter="favorites">المفضلة</button><button class="tab" data-filter="mine">قوالبي</button></div>
+<div id="libraryStatus" class="status">يتم تحميل القوالب…</div><div id="templates" class="template-grid"></div>
+</section>
+
+<section id="studio" class="panel hidden">
+<h2>🎬 NEXORA Video Engine</h2>
+<div class="engine"><div class="engine-state"><i class="dot"></i><span id="engineStateText">استوديو NEXORA جاهز — قاعدة بيانات المهام والتخزين الخاص جاهزان — خادم GPU غير متصل</span></div><p class="muted" id="engineDescription">يمكنك إعداد مشروعك ومخطط مشاهده مجاناً. أُعدّت بنية آمنة لاستقبال المهام وتتبعها، لكن نموذج الفيديو لم يُشغّل بعد ولا يوجد خادم GPU متصل. لا يتم استدعاء أي مزود مدفوع من هذه الصفحة.</p></div>
+<div class="field"><label for="videoBrief">صف الفيديو الذي تريد إنشاءه</label><textarea id="videoBrief" rows="5" maxlength="1800" placeholder="مثال: أنشئ فيديو تعريفياً كاملاً بمنصة NEXORA يبدأ من تسجيل الدخول ويعرض جميع الأقسام بالترتيب مع الحفاظ على أغلفتها..."></textarea></div>
+<div class="grid">
+<div class="field"><label for="videoPlatform">المنصة المستهدفة</label><select id="videoPlatform"><option value="TikTok + Instagram Reels">TikTok وInstagram Reels</option><option value="YouTube Shorts">YouTube Shorts</option><option value="Facebook">Facebook</option><option value="YouTube">YouTube فيديو أفقي</option><option value="all">كل المنصات</option></select></div>
+<div class="field"><label for="videoRatio">نسبة العرض</label><select id="videoRatio"><option value="9:16">عمودي 9:16</option><option value="16:9">أفقي 16:9</option><option value="1:1">مربع 1:1</option><option value="4:5">عمودي 4:5</option></select></div>
+</div>
+<div class="grid"><div class="field"><label for="videoDuration">المدة المستهدفة</label><select id="videoDuration"><option value="30">30 ثانية</option><option value="60" selected>دقيقة واحدة</option><option value="90">دقيقة ونصف</option><option value="180">3 دقائق</option><option value="300">5 دقائق</option></select></div><div class="field"><label for="projectTitle">اسم مشروع الفيديو</label><input id="projectTitle" maxlength="140" placeholder="مثلاً: فيديو تعريفي شامل بمنصة NEXORA"></div></div><div class="actions"><button class="btn secondary" id="fillNexoraBrief">✨ وصف فيديو NEXORA الكامل</button><button class="btn primary" id="makeAIScript">🤖 أنشئ السيناريو بواسطة NEXORA AI</button><button class="btn ghost" id="makeScript">مخطط أولي دون AI</button><button class="btn ghost" id="copyScript">نسخ السيناريو</button></div><div class="status warn">تنبيه التكلفة: إنشاء السيناريو بواسطة NEXORA AI يستعمل خدمة الذكاء الاصطناعي الحالية عبر API وقد يستهلك رصيداً مدفوعاً بحسب إعدادات الحساب. لن يُرسل الطلب إلا بعد موافقتك في رسالة التأكيد. إنشاء المخطط الأولي دون AI مجاني داخل المتصفح. ولا ينتج أي من الخيارين ملف فيديو MP4.</div><div class="actions"><button class="btn secondary" id="saveProject">حفظ المشروع في حسابي</button><button class="btn ghost" id="loadProjects">مشاريعي المحفوظة</button><button class="btn ghost" id="exportProject">تصدير خطة المشروع JSON</button></div><div id="projectsList" class="small"></div>
+<div id="scriptStatus" class="status warn">اكتب وصف الفيديو لإنشاء مخطط أولي مجاني داخل المتصفح. تسجيل الدخول مطلوب فقط لحفظ المشاريع.</div>
+<div id="scriptOutput" class="output">سيظهر السيناريو هنا…</div>
+<div class="status warn"><strong>توليد MP4 الفعلي:</strong> غير مفعّل حتى يتصل خادم GPU ويجتاز اختبار إنتاج ملف قابل للتشغيل. النموذج المرشح الأولي محدود بمقاطع قصيرة باللغة الإنجليزية، ولا يدعم الصوت أو التوليد من الصور في هذا النموذج الأولي. سنضيف العربية وتجميع المشاهد والصوت والتصدير متعدد المنصات بعد إثبات التوليد الأساسي.</div>
+<div class="panel" style="margin-top:14px"><div class="actions" style="justify-content:space-between;align-items:center"><h3 style="margin:0">طلبات توليد الفيديو</h3><button class="btn ghost" id="refreshRenderJobs">تحديث الحالة</button></div><div id="renderJobsStatus" class="status warn">سجّل الدخول لعرض طلباتك. لا تُقبل طلبات توليد جديدة قبل اتصال خادم GPU.</div><div id="renderJobsList" class="small"></div></div>
+</section>
+
+<section id="manage" class="panel hidden">
+<h2 id="formTitle">إضافة قالب خاص بك</h2><p class="muted">القوالب التي تحفظها هنا تُخزّن في قاعدة بيانات NEXORA ضمن حسابك، وتبقى خاصة بك. القوالب العامة المعتمدة تُدار من مالك المنصة.</p>
+<div class="grid">
+<div class="field"><label for="title">اسم القالب</label><input id="title" maxlength="100" placeholder="مثلاً: إعلان منتج سريع"></div>
+<div class="field"><label for="kind">نوع المحتوى</label><select id="kind"><option value="video">فيديو</option><option value="reel">Reel</option><option value="short">Short</option><option value="story">قصة</option><option value="post">منشور</option></select></div>
+<div class="field"><label for="ratio">نسبة العرض</label><select id="ratio"><option>9:16</option><option>16:9</option><option>1:1</option><option>4:5</option><option>custom</option></select></div>
+<div class="field"><label for="duration">المدة بالثواني</label><input id="duration" type="number" min="1" max="600" value="30"></div>
+</div>
+<div class="field"><label>المنصات</label><div class="platforms" id="platformChecks"><label class="chip"><input type="checkbox" value="TikTok"> TikTok</label><label class="chip"><input type="checkbox" value="Instagram"> Instagram</label><label class="chip"><input type="checkbox" value="YouTube"> YouTube</label><label class="chip"><input type="checkbox" value="Facebook"> Facebook</label></div></div>
+<div class="field"><label for="description">وصف القالب</label><textarea id="description" rows="2" maxlength="1200" placeholder="ما نوع الفيديو الذي يساعد هذا القالب على إنشائه؟"></textarea></div>
+<div class="field"><label for="prompt">تعليمات القالب للذكاء الاصطناعي</label><textarea id="prompt" rows="5" maxlength="8000" placeholder="اكتب وصف الأسلوب والمشاهد والتعليمات التي يجب اتباعها..."></textarea></div>
+<div class="field"><label for="scenes">خطة المشاهد (JSON اختياري)</label><textarea id="scenes" rows="5" placeholder='[{"title":"المقدمة","duration":5,"visual":"..."}]'></textarea><div class="small">يجب أن تكون الخطة مصفوفة JSON صحيحة. يمكنك تركها فارغة.</div></div>
+<div class="actions"><button class="btn primary" id="saveTemplate">حفظ القالب</button><button class="btn ghost" id="clearForm">تفريغ</button><button class="btn danger hidden" id="cancelEdit">إلغاء التعديل</button></div>
+<div id="formStatus" class="status">سجّل الدخول إلى NEXORA لإضافة قالب شخصي.</div>
+</section>
+<div class="footer">NEXORA — قوالب المحتوى واستوديو الفيديو</div>
+</main>
+<script>
+(function(){
+"use strict";
+const SUPABASE_URL="https://axobukkkzamsejlemzhn.supabase.co";
+const SUPABASE_KEY="sb_publishable_jUWlfOTgM22C-GUyQGXj5w_AKP7YKjS";
+const db=window.supabase?.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:"nexora-auth-login"}}):null;
+const $=id=>document.getElementById(id);let user=null,templates=[],favorites=new Set(),filter="all",editing=null,lastScript="";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function status(id,msg,type){const el=$(id);el.textContent=msg;el.className="status"+(type?" "+type:"")}
+function tab(name){document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));["library","studio","manage"].forEach(id=>$(id).classList.toggle("hidden",id!==name));}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>tab(b.dataset.tab)));
+document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===b));render()}));
+$("search").addEventListener("input",render);
+async function init(){
+ if(!db){$("authState").textContent="تعذر تحميل خدمة قاعدة البيانات.";status("libraryStatus","تعذر تحميل مكتبة القوالب. تحقق من اتصال الإنترنت.","warn");return}
+ const {data,error}=await db.auth.getSession();user=data?.session?.user||null;
+ $("authState").textContent=user?"تم تسجيل الدخول — يمكنك حفظ قوالبك الخاصة.":"تصفح القوالب العامة متاح؛ سجّل الدخول لحفظ قوالبك والمفضلة.";
+ await loadTemplates();
+ await refreshEngineCapabilities();
+ await loadRenderJobs();
+}
+async function loadTemplates(){
+ status("libraryStatus","جارٍ تحميل القوالب…");
+ const {data,error}=await db.from("nexora_ai_video_templates").select("*").order("is_system",{ascending:false}).order("created_at",{ascending:false});
+ if(error){status("libraryStatus","تعذر تحميل القوالب: "+error.message,"warn");return}
+ templates=data||[];
+ if(user){const f=await db.from("nexora_ai_video_template_favorites").select("template_id").eq("user_id",user.id);if(!f.error)favorites=new Set((f.data||[]).map(x=>x.template_id))}
+ status("libraryStatus",templates.length+" قالباً متاحاً في المكتبة.","good");render();
+}
+function render(){
+ const q=$("search").value.trim().toLowerCase();let rows=templates.filter(t=>{
+  if(filter==="favorites"&&!favorites.has(t.id))return false;
+  if(filter==="mine"&&t.owner_id!==user?.id)return false;
+  if(["TikTok","Instagram","YouTube","Facebook"].includes(filter)&&!(t.platform_targets||[]).includes(filter))return false;
+  return !q||(t.title+" "+t.description+" "+(t.tags||[]).join(" ")).toLowerCase().includes(q)
+ });
+ $("templates").innerHTML=rows.length?rows.map(t=>{
+  const own=!!user&&t.owner_id===user.id&&!t.is_system;
+  const platform=(t.platform_targets||[]).join(" • ")||"عام";
+  return '<article class="template"><div class="template-preview">'+esc(t.title)+'</div><div class="template-body"><h3>'+esc(t.title)+'</h3><p>'+esc(t.description||"قالب محتوى من مكتبة NEXORA.")+'</p><div class="meta"><span>'+esc(t.content_type)+'</span><span>• '+esc(t.aspect_ratio)+'</span><span>• '+Number(t.duration_seconds||0)+' ثانية</span><span>• '+esc(platform)+'</span></div><div class="template-actions"><button class="btn primary" data-use="'+t.id+'">استخدم القالب</button><button class="btn ghost" data-fav="'+t.id+'">'+(favorites.has(t.id)?"★":"☆")+'</button><button class="btn ghost" data-copy="'+t.id+'">نسخ التعليمات</button>'+(own?'<button class="btn secondary" data-edit="'+t.id+'">تعديل</button><button class="btn danger" data-delete="'+t.id+'">حذف</button>':(user?'<button class="btn ghost" data-duplicate="'+t.id+'">نسخ إلى قوالبي</button>':''))+'</div></div></article>';
+ }).join(""):'<div class="empty">لا توجد قوالب مطابقة لهذا الاختيار.<br>يمكنك تغيير التصفية أو إضافة قالب خاص بك.</div>';
+}
+$("templates").addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;const t=templates.find(x=>x.id===(b.dataset.use||b.dataset.fav||b.dataset.copy||b.dataset.edit||b.dataset.delete||b.dataset.duplicate));if(!t)return;
+ if(b.dataset.use){$("videoBrief").value=t.prompt_template||t.description||t.title;$("videoRatio").value=t.aspect_ratio==="custom"?"9:16":t.aspect_ratio;tab("studio");return}
+ if(b.dataset.copy){await navigator.clipboard?.writeText(t.prompt_template||"");status("libraryStatus","تم نسخ تعليمات القالب.","good");return}
+ if(b.dataset.fav){if(!user){status("libraryStatus","سجّل الدخول لإضافة القوالب إلى المفضلة.","warn");return}if(favorites.has(t.id)){const r=await db.from("nexora_ai_video_template_favorites").delete().eq("template_id",t.id).eq("user_id",user.id);if(!r.error)favorites.delete(t.id)}else{const r=await db.from("nexora_ai_video_template_favorites").insert({user_id:user.id,template_id:t.id});if(!r.error)favorites.add(t.id);else status("libraryStatus",r.error.message,"warn")}render();return}
+ if(b.dataset.duplicate){if(!user){status("libraryStatus","سجّل الدخول أولاً.","warn");return}editing=null;fillForm({...t,id:undefined,title:t.title+" — نسخة",visibility:"private",is_system:false});tab("manage");return}
+ if(b.dataset.edit){if(!user)return;editing=t;fillForm(t);tab("manage");return}
+ if(b.dataset.delete){if(!confirm("هل تريد حذف هذا القالب من مكتبتك؟"))return;const r=await db.from("nexora_ai_video_templates").delete().eq("id",t.id).eq("owner_id",user.id);if(r.error)status("libraryStatus",r.error.message,"warn");else{status("libraryStatus","تم حذف القالب.","good");await loadTemplates()} }
+});
+function fillForm(t){$("title").value=t.title||"";$("kind").value=t.content_type||"video";$("ratio").value=t.aspect_ratio||"9:16";$("duration").value=t.duration_seconds||30;$("description").value=t.description||"";$("prompt").value=t.prompt_template||"";$("scenes").value=JSON.stringify(t.scene_plan||[],null,2);document.querySelectorAll("#platformChecks input").forEach(x=>x.checked=(t.platform_targets||[]).includes(x.value));$("formTitle").textContent=editing?"تعديل القالب":"إضافة قالب إلى مكتبتك";$("cancelEdit").classList.toggle("hidden",!editing)}
+function clearForm(){editing=null;fillForm({});$("formTitle").textContent="إضافة قالب خاص بك";$("cancelEdit").classList.add("hidden")}
+$("clearForm").addEventListener("click",clearForm);$("cancelEdit").addEventListener("click",clearForm);
+$("saveTemplate").addEventListener("click",async()=>{
+ if(!user){status("formStatus","سجّل الدخول إلى NEXORA أولاً لحفظ قالبك.","warn");return}
+ const title=$("title").value.trim(),duration=Number($("duration").value);
+ if(title.length<2){status("formStatus","اكتب اسماً للقالب من حرفين على الأقل.","warn");return}
+ if(!Number.isInteger(duration)||duration<1||duration>600){status("formStatus","المدة يجب أن تكون بين 1 و600 ثانية.","warn");return}
+ let scenes=[];if($("scenes").value.trim()){try{scenes=JSON.parse($("scenes").value);if(!Array.isArray(scenes))throw new Error()}catch{status("formStatus","خطة المشاهد ليست JSON صحيحاً أو ليست مصفوفة.","warn");return}}
+ const payload={owner_id:user.id,title,description:$("description").value.trim(),content_type:$("kind").value,platform_targets:[...document.querySelectorAll("#platformChecks input:checked")].map(x=>x.value),aspect_ratio:$("ratio").value,duration_seconds:duration,prompt_template:$("prompt").value.trim(),scene_plan:scenes,visibility:"private",is_system:false,updated_at:new Date().toISOString()};
+ const r=editing?await db.from("nexora_ai_video_templates").update(payload).eq("id",editing.id).eq("owner_id",user.id):await db.from("nexora_ai_video_templates").insert(payload);
+ if(r.error){status("formStatus","لم يتم الحفظ: "+r.error.message,"warn");return}
+ status("formStatus",editing?"تم تحديث القالب في مكتبتك.":"تم حفظ القالب في مكتبتك الخاصة.","good");clearForm();await loadTemplates();tab("library");
+});
+$("makeScript").addEventListener("click",()=>{
+ const brief=$("videoBrief").value.trim();
+ if(!brief){status("scriptStatus","اكتب وصف الفيديو أولاً.","warn");return}
+ const targets=$("videoPlatform").value,ratio=$("videoRatio").value;
+ const title=$("projectTitle").value.trim()||"مشروع فيديو NEXORA";
+ const duration=Number($("videoDuration").value)||60;
+ const points=brief.split(/[.!؟؛\n]+/).map(x=>x.trim()).filter(Boolean);
+ const isNexora=/nexora|نيكسورا|المنصة كاملة|المنصة بالكامل|منصة التواصل والخدمات/i.test(brief);
+ const scenes=isNexora?[
+  ["افتتاحية NEXORA","عرض شعار NEXORA وفكرة المنصة كمساحة رقمية متعددة الخدمات."],
+  ["الحساب والملف الشخصي","لقطات فعلية لإنشاء الحساب والملف الشخصي بعد التحقق من الوظائف."],
+  ["التواصل والمجتمع","عرض الأصدقاء والرسائل والمجموعات والإشعارات المتاحة."],
+  ["المحتوى والترفيه","عرض المنشورات والفيديوهات والقصص ومكتبة الموسيقى."],
+  ["الصفحات والمتاجر","عرض الصفحات والمتاجر وطريقة استكشاف المحتوى والمنتجات."],
+  ["العمل والخدمات","عرض الوظائف والتوصيل وميزة اقضيلي إذا كانت مفعلة ومختبرة."],
+  ["الترويج والذكاء الاصطناعي","عرض أدوات الترويج واستوديو الذكاء الاصطناعي مع توضيح ما هو متاح فعلياً."],
+  ["الخاتمة","تلخيص قيمة NEXORA ودعوة الجمهور لاكتشاف المنصة."]
+ ]:[
+  ["المقدمة والخطّاف","لقطة افتتاحية جذابة تعرض الفكرة الأساسية."],
+  ["تقديم الموضوع","تعريف سريع بما سيشاهده الجمهور ولماذا يهمه."],
+  ["المحتوى الأساسي","تقسيم المعلومات إلى نقاط ومشاهد بصرية واضحة."],
+  ["التجربة والفائدة","عرض طريقة الاستفادة دون ادعاء ميزات غير متاحة."],
+  ["الخاتمة","رسالة قصيرة ودعوة مناسبة للتفاعل."]
+ ];
+ const each=Math.max(1,Math.floor(duration/scenes.length)),remainder=duration-(each*scenes.length);
+ const lines=["مشروع الفيديو: "+title,"الوصف الأصلي: "+brief,"منصة النشر: "+targets,"نسبة العرض: "+ratio,"المدة المستهدفة: "+duration+" ثانية","نوع الخطة: "+(isNexora?"تعريف شامل بمنصة NEXORA":"فيديو مخصص"),"ملاحظة: هذا مخطط أولي مجاني داخل المتصفح، وليس استجابة من نموذج ذكاء اصطناعي أو ملف فيديو.",""];
+ scenes.forEach((s,i)=>{
+  const detail=points.length?points[Math.min(i,points.length-1)]:brief;
+  lines.push("المشهد "+(i+1)+" — "+s[0],"المدة المقترحة: "+(each+(i<remainder?1:0))+" ثوانٍ","الصورة والحركة: "+s[1],"المعلومة المطلوب إبرازها: "+detail,"التعليق الصوتي: صياغة عربية موجزة وواضحة دون إضافة معلومات غير مؤكدة.","النص الظاهر: عنوان قصير ومقروء ضمن مساحة آمنة.","");
+ });
+ lines.push("الصوت والمونتاج: موسيقى أصلية أو مرخصة فقط، توازن للصوت وانتقالات هادئة.","الهوية: شعار NEXORA صغير وواضح في مساحة آمنة.","فحوص التصدير: صحة المعلومات، حقوق الوسائط، جودة الصوت والصورة، المقاس، وثبات الشعار.","الحالة: مخطط فقط — لم يتم إنشاء MP4 أو صوت.");
+ lastScript=lines.join("\n");
+ $("scriptOutput").textContent=lastScript;
+ status("scriptStatus","تم إنشاء مخطط أولي مجاني. لم يتم الاتصال بمزود مدفوع أو إنشاء فيديو MP4.","good");
+ });
+
+
+$("fillNexoraBrief").addEventListener("click",()=>{
+ $("projectTitle").value="الفيديو التعريفي الشامل لمنصة NEXORA";
+ $("videoBrief").value="أنشئ فيديو إعلانياً تعريفياً شاملاً لمنصة NEXORA، المنصة الرقمية متعددة الخدمات. اشرح رحلة المستخدم من فتح التطبيق وإنشاء الحساب والملف الشخصي، ثم التواصل الاجتماعي: الأصدقاء وطلبات الصداقة والرسائل والمجموعات والإشعارات والمنشورات والتفاعلات والتعليقات والمشاركة. انتقل إلى القصص والفيديوهات وReels ومكتبة الموسيقى، ثم الصفحات العامة والمتاجر واستكشاف المنتجات والتواصل مع المتاجر، ثم الوظائف وفرص العمل، وخدمات التوصيل وتتبع الطلبات وميزة اقضيلي، وطلب التاكسي حيث تكون الخدمة مفعلة، ثم الترويج للمنشورات والصفحات والمتاجر، ومساعد NEXORA AI للكتابة والترجمة والتعلم وإنشاء الصور. اجعل العرض متسلسلاً وسهل الفهم ويُظهر الفائدة العملية لكل قسم، ولا تخترع أرقام مستخدمين أو أسعاراً أو نتائج أو ميزات غير مؤكدة. لا تعرض أي ميزة على أنها متاحة إذا لم تكن مفعلة فعلياً. استخدم لقطات حقيقية من واجهة NEXORA وأغلفتها وأيقوناتها الأصلية كما هي دون إعادة رسم أو تغيير ألوان أو قص أو تشويه أو استبدال. اجعل شخصية NEXORA AI الرسمية هي المقدّم إن كانت صورتها المعتمدة متاحة، وحافظ على شكلها نفسه في جميع المشاهد. أضف تعليقاً صوتياً عربياً واضحاً، موسيقى مرخصة أو أصلية، انتقالات احترافية، وشعار NEXORA صغيراً وواضحاً في مساحة آمنة. أخرج نسخة رئيسية ثم خطط لتكييفها عمودياً لـ TikTok وInstagram Reels وYouTube Shorts، وأفقياً لـ YouTube وFacebook. اختم بدعوة الجمهور لاكتشاف NEXORA.";
+ $("videoPlatform").value="all";$("videoRatio").value="9:16";$("videoDuration").value="180";
+ status("scriptStatus","تم وضع وصف شامل لكل أقسام NEXORA. اضغط «أنشئ السيناريو بواسطة NEXORA AI» لإنتاج النص والمشاهد.","good");
+});
+$("makeAIScript").addEventListener("click",async()=>{
+ const brief=$("videoBrief").value.trim();
+ if(!brief){status("scriptStatus","اكتب وصف الفيديو أو اضغط أولاً على «وصف فيديو NEXORA الكامل».","warn");return}
+ if(!db){status("scriptStatus","خدمة الحساب غير متاحة حالياً.","warn");return}
+ if(!window.confirm("هذا الخيار يستخدم خدمة NEXORA AI الحالية عبر API وقد يستهلك رصيداً مدفوعاً. لن يتم إنشاء فيديو، بل سيناريو فقط. هل توافق على إرسال طلب الذكاء الاصطناعي الآن؟"))return;
+ const button=$("makeAIScript");button.disabled=true;button.textContent="NEXORA AI يكتب السيناريو…";
+ status("scriptStatus","جارٍ الاتصال بمساعد NEXORA AI لإعداد النص والمشاهد والتعليق الصوتي. لم يبدأ توليد الفيديو بعد.");
+ try{
+  const {data,error}=await db.auth.getSession();
+  const token=data?.session?.access_token;
+  if(error||!token)throw new Error("AUTH");
+  const prompt=[
+   "أنت المخرج الإبداعي وكاتب السيناريو الرسمي لمنصة NEXORA. أعد حزمة سيناريو احترافية قابلة للإنتاج من وصف المستخدم أدناه.",
+   "أخرج إجابة موجزة ومنظمة لا تتجاوز 260 كلمة لتناسب حدود المساعد الحالية. المطلوب: عنوان وفكرة، تعليق صوتي عربي متصل ومختصر، ثم 8 مشاهد بالضبط مرقمة؛ لكل مشهد المدة والصورة الحقيقية المطلوبة وحركة كاميرا ونص شاشة قصير وانتقال. اختم بتوجيه الموسيقى والشعار وفحوص الجودة وتكييف النشر للمنصات.",
+   "الحقائق: NEXORA منصة اجتماعية وخدمية تضم الحسابات والملفات الشخصية والأصدقاء والطلبات والرسائل والمجموعات والإشعارات والمنشورات والتفاعلات والتعليقات والمشاركة والقصص والفيديوهات وReels ومكتبة الموسيقى والصفحات والمتاجر والوظائف والتوصيل وتتبع الطلبات وميزة اقضيلي والتاكسي حيث تكون مفعلة والترويج ومساعد NEXORA AI للكتابة والترجمة والتعلم وإنشاء الصور.",
+   "لا تخترع أرقاماً أو إحصاءات أو أسعاراً أو ضمانات. لا تصف ميزة غير مفعلة على أنها تعمل الآن. لا تدّع أن NEXORA Video Engine ينتج فيديو نهائياً حالياً؛ هذا الطلب يجهّز السيناريو فقط.",
+   "شرط بصري مهم: استخدم واجهة NEXORA الفعلية والأغلفة والأيقونات الأصلية دون إعادة رسمها أو تغييرها أو قصها أو استبدالها. إذا لم يتوفر أصل بصري، اطلب لقطة شاشة حقيقية بدلاً من اختراع واجهة. استخدم شخصية NEXORA AI الرسمية نفسها إذا كان مرجعها متاحاً، ولا تخترع شخصية بديلة.",
+   "المقاس: "+$("videoRatio").value+"؛ المدة المستهدفة: "+$("videoDuration").value+" ثانية؛ الجمهور: مستخدمو الجزائر والجمهور العربي؛ منصات النشر: "+$("videoPlatform").value+".",
+   "وصف المستخدم: "+brief
+  ].join("\n\n");
+  const response=await fetch("https://axobukkkzamsejlemzhn.supabase.co/functions/v1/nexora-ai-chat",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},
+   body:JSON.stringify({messages:[{role:"user",content:prompt}]})
+  });
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok){
+   if(response.status===401)throw new Error("AUTH");
+   if(response.status===429)throw new Error("LIMIT");
+   if(response.status===503&&payload.error==="ai_provider_not_configured")throw new Error("PROVIDER");
+   if(response.status===503)throw new Error("NOT_READY");
+   throw new Error("FAILED");
+  }
+  const script=String(payload.reply||"").trim();if(!script)throw new Error("EMPTY");
+  lastScript=script;$("scriptOutput").textContent=script;
+  status("scriptStatus","أنشأ NEXORA AI السيناريو والتعليق الصوتي وخطة المشاهد. احفظ المشروع عند رغبتك. هذا ليس ملف MP4 بعد.","good");
+ }catch(err){
+  const messages={AUTH:"سجّل الدخول إلى حساب NEXORA ثم أعد المحاولة.",LIMIT:"تم بلوغ حد استخدام المساعد مؤقتاً؛ حاول لاحقاً.",PROVIDER:"مفتاح خدمة الذكاء الاصطناعي غير مهيأ على الخادم. لم نضع أي مفتاح داخل التطبيق.",NOT_READY:"خدمة NEXORA AI غير جاهزة حالياً.",EMPTY:"لم يرجع المساعد نصاً. حاول مرة أخرى.",FAILED:"تعذر إنشاء السيناريو الآن. تحقق من الاتصال ثم أعد المحاولة."};
+  status("scriptStatus",messages[err.message]||messages.FAILED,"warn");
+ }finally{button.disabled=false;button.textContent="🤖 أنشئ السيناريو بواسطة NEXORA AI"}
+});
+
+async function refreshEngineCapabilities(){
+ if(!db||!user)return;
+ const {data,error}=await db.functions.invoke("nexora-video-render",{body:{action:"capabilities"}});
+ if(error||!data)return;
+ $("engineStateText").textContent=data.render_enabled?"خادم NEXORA Video Engine متصل وجاهز":"بنية المهام جاهزة — خادم GPU غير متصل أو غير معتمد بعد";
+ $("engineDescription").textContent=data.render_enabled
+  ?"تم تفعيل خادم التوليد بعد اجتياز فحوص الجاهزية. راقب حالة كل مهمة هنا."
+  :"تم ربط واجهة متابعة المهام الآمنة. لن تُرسل مهام توليد حتى يتم اعتماد خادم GPU والحصص؛ لا توجد تكلفة أو مهمة معلّقة.";
+}
+async function loadRenderJobs(){
+ const host=$("renderJobsList");
+ if(!user){$("renderJobsStatus").textContent="سجّل الدخول لعرض طلبات الفيديو الخاصة بحسابك.";host.innerHTML="";return}
+ $("renderJobsStatus").textContent="جارٍ تحميل طلبات التوليد الخاصة بك…";
+ const {data,error}=await db.functions.invoke("nexora-video-render",{body:{action:"list"}});
+ if(error||!data||!Array.isArray(data.jobs)){
+  $("renderJobsStatus").textContent="تعذر تحميل الطلبات حالياً. تحقق من تسجيل الدخول ثم أعد المحاولة.";
+  host.innerHTML="";return;
+ }
+ const jobs=data.jobs;
+ $("renderJobsStatus").textContent=jobs.length?"هذه طلبات الفيديو الخاصة بحسابك فقط.":"لا توجد طلبات توليد محفوظة بعد.";
+ const labels={queued:"في الانتظار",validating:"التحقق",preparing:"التحضير",generating:"توليد المشاهد",encoding:"إخراج MP4",quality_check:"فحص الجودة",completed:"مكتمل",failed:"فشل",cancelled:"ملغى"};
+ const cards=[];
+ for(const job of jobs){
+  const pct=Math.max(0,Math.min(100,Number(job.progress)||0));
+  const active=["queued","validating","preparing","generating","encoding","quality_check"].includes(job.status);
+  let output="";
+  if(job.status==="completed"&&job.output_object_path){
+   const signed=await db.storage.from("nexora-ai-video").createSignedUrl(job.output_object_path,1800);
+   if(!signed.error&&signed.data?.signedUrl)output='<a href="'+esc(signed.data.signedUrl)+'" target="_blank" rel="noopener">فتح الفيديو (رابط خاص لمدة 30 دقيقة)</a>';
+  }
+  cards.push('<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>'+esc(labels[job.status]||job.status)+'</strong><span>'+pct+'%</span></div><div style="height:7px;background:var(--line);border-radius:10px;overflow:hidden;margin:8px 0"><div style="height:100%;width:'+pct+'%;background:#7654d6"></div></div><div>'+esc(job.target_platform||"")+' • '+esc(job.aspect_ratio||"")+' • '+esc(job.requested_duration_seconds||0)+' ثانية</div><small>'+esc(job.created_at||"")+'</small>'+(job.error_message?'<p class="status warn">'+esc(job.error_message)+'</p>':"")+(output?'<p>'+output+'</p>':"")+(active?'<div class="actions"><button class="btn danger" data-render-cancel="'+esc(job.id)+'">إلغاء الطلب</button></div>':"")+'</div>');
+ }
+ host.innerHTML=cards.join("");
+}
+$("refreshRenderJobs").addEventListener("click",async()=>{await refreshEngineCapabilities();await loadRenderJobs()});
+$("renderJobsList").addEventListener("click",async e=>{
+ const button=e.target.closest("[data-render-cancel]");
+ if(!button||!user)return;
+ button.disabled=true;
+ const {data,error}=await db.functions.invoke("nexora-video-render",{body:{action:"cancel",job_id:button.dataset.renderCancel}});
+ if(error||!data){$("renderJobsStatus").textContent="تعذر إرسال طلب الإلغاء. حاول مرة أخرى.";button.disabled=false;return}
+ $("renderJobsStatus").textContent="تم إرسال طلب الإلغاء؛ قد يحتاج العامل إلى لحظات لإيقاف المهمة الحالية.";
+ await loadRenderJobs();
+});
+$("saveProject").addEventListener("click",async()=>{
+ if(!user){status("scriptStatus","سجّل الدخول لحفظ المشروع في حسابك.","warn");return}
+ if(!lastScript){status("scriptStatus","أنشئ السيناريو أولاً ثم احفظ المشروع.","warn");return}
+ const rawTitle=$("projectTitle").value.trim()||$("videoBrief").value.trim().slice(0,120)||"مشروع فيديو جديد";
+ const title=rawTitle.length<2?"مشروع فيديو جديد":rawTitle.slice(0,140);
+ const payload={owner_id:user.id,title,brief:$("videoBrief").value.trim(),script:lastScript,target_platform:$("videoPlatform").value,aspect_ratio:$("videoRatio").value,project_state:"storyboard_ready",render_state:"not_connected",updated_at:new Date().toISOString()};
+ const r=await db.from("nexora_ai_video_projects").insert(payload).select("id").single();
+ if(r.error){status("scriptStatus","تعذر حفظ المشروع: "+r.error.message,"warn");return}
+ status("scriptStatus","تم حفظ مشروع الفيديو وخطة المشاهد في حسابك. لم يتم إنشاء MP4.","good");await listProjects();
+});
+$("loadProjects").addEventListener("click",listProjects);
+async function listProjects(){
+ if(!user){$("projectsList").textContent="سجّل الدخول لعرض مشاريعك.";return}
+ const r=await db.from("nexora_ai_video_projects").select("id,title,project_state,render_state,updated_at").eq("owner_id",user.id).order("updated_at",{ascending:false}).limit(30);
+ if(r.error){$("projectsList").textContent="تعذر تحميل المشاريع: "+r.error.message;return}
+ const rows=r.data||[];
+ $("projectsList").innerHTML=rows.length?'<div class="panel"><strong>مشاريعك المحفوظة</strong>'+rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border-top:1px solid var(--line);padding:9px 0"><span>'+esc(x.title)+'<br><small>'+esc(x.project_state)+' • '+esc(x.render_state)+'</small></span><button class="btn secondary" data-project-open="'+x.id+'">فتح</button><button class="btn danger" data-project-delete="'+x.id+'">حذف</button></div>').join("")+'</div>':'لا توجد مشاريع محفوظة بعد.';
+}
+$("projectsList").addEventListener("click",async e=>{
+ const open=e.target.closest("[data-project-open]");if(open&&user){const r=await db.from("nexora_ai_video_projects").select("*").eq("id",open.dataset.projectOpen).eq("owner_id",user.id).single();if(r.error){$("projectsList").textContent="تعذر فتح المشروع: "+r.error.message;return}const p=r.data;$("projectTitle").value=p.title;$("videoBrief").value=p.brief;$("videoPlatform").value=p.target_platform;$("videoRatio").value=p.aspect_ratio;const savedDuration=String(p.script||"").match(/المدة المستهدفة:\s*(\d+)\s*ثانية/);if(savedDuration)$("videoDuration").value=savedDuration[1];lastScript=p.script||"";$("scriptOutput").textContent=lastScript||"لا يوجد سيناريو محفوظ";status("scriptStatus","تم فتح المشروع المحفوظ. حالة الفيديو: "+p.render_state,"good");tab("studio");return}
+ const b=e.target.closest("[data-project-delete]");if(!b||!user)return;
+ if(!confirm("حذف هذا المشروع نهائياً؟"))return;
+ const r=await db.from("nexora_ai_video_projects").delete().eq("id",b.dataset.projectDelete).eq("owner_id",user.id);
+ if(r.error){$("projectsList").textContent="تعذر حذف المشروع: "+r.error.message;return}await listProjects();
+});
+$("exportProject").addEventListener("click",()=>{
+ if(!lastScript){status("scriptStatus","لا توجد خطة لتصديرها.","warn");return}
+ const data={title:$("projectTitle").value.trim(),brief:$("videoBrief").value,target_platform:$("videoPlatform").value,aspect_ratio:$("videoRatio").value,duration_seconds:Number($("videoDuration").value)||60,script:lastScript,render_state:"not_connected",exported_at:new Date().toISOString()};
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="nexora-video-project.json";a.click();URL.revokeObjectURL(url);status("scriptStatus","تم تصدير خطة المشروع بصيغة JSON، وليس فيديو MP4.","good");
+});
+$("copyScript").addEventListener("click",async()=>{if(!lastScript){status("scriptStatus","لا يوجد سيناريو لنسخه بعد.","warn");return}try{await navigator.clipboard.writeText(lastScript);status("scriptStatus","تم نسخ السيناريو.","good")}catch{status("scriptStatus","تعذر النسخ من المتصفح.","warn")}});
+init();
+})();
+</script></body></html>

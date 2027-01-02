@@ -2,7 +2,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini";
 const OWNER_ID = "3ec455f7-810c-42db-a51c-534393ba2856";
@@ -15,17 +14,22 @@ const cors = {
   "Vary": "Origin",
 };
 
-async function reserveChatQuota(userId: string) {
+async function reserveChatQuota(userId: string, userAuthorization: string) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/nexora_reserve_ai_chat`, {
     method: "POST",
     headers: {
-      apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: userAuthorization,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ p_user_id: userId }),
+    signal: AbortSignal.timeout(12_000),
   });
-  if (!response.ok) throw new Error("QUOTA_SERVICE");
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => "")).slice(0, 300);
+    console.error("AI quota RPC failed", { status: response.status, detail });
+    throw new Error("QUOTA_SERVICE");
+  }
   const rows = await response.json();
   const row = Array.isArray(rows) ? rows[0] : null;
   if (!row || typeof row.allowed !== "boolean") throw new Error("QUOTA_RESPONSE");
@@ -56,9 +60,6 @@ Deno.serve(async (req: Request) => {
   if (user.id !== OWNER_ID && user.app_metadata?.nexora_verified === false) {
     return Response.json({ error: "account_verification_required" }, { status: 403, headers: cors });
   }
-  if (!SUPABASE_SERVICE_ROLE_KEY) {
-    return Response.json({ error: "quota_service_not_configured" }, { status: 503, headers: cors });
-  }
   if (!OPENAI_API_KEY) {
     return Response.json({ error: "ai_provider_not_configured" }, { status: 503, headers: cors });
   }
@@ -85,7 +86,7 @@ Deno.serve(async (req: Request) => {
 
   let quota: { allowed: boolean; minute_count: number; day_count: number };
   try {
-    quota = await reserveChatQuota(user.id);
+    quota = await reserveChatQuota(user.id, auth);
   } catch {
     return Response.json({ error: "ai_quota_service_unavailable" }, { status: 503, headers: cors });
   }
