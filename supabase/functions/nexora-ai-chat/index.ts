@@ -5,6 +5,10 @@ const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini";
 const OWNER_ID = "3ec455f7-810c-42db-a51c-534393ba2856";
+const MUSIC_ENGINE_READY = Deno.env.get("NEXORA_MUSIC_GENERATION_ENABLED") === "true";
+const VIDEO_ENGINE_READY = Deno.env.get("NEXORA_VIDEO_RENDER_ENABLED") === "true"
+  && Deno.env.get("NEXORA_VIDEO_WORKER_READY") === "true"
+  && Deno.env.get("NEXORA_VIDEO_QUOTAS_READY") === "true";
 const ORIGIN = "https://nexora-dz-2026.github.io";
 const cors = {
   "Access-Control-Allow-Origin": ORIGIN,
@@ -84,18 +88,21 @@ Deno.serve(async (req: Request) => {
     return Response.json({ error: "conversation_too_long" }, { status: 413, headers: cors });
   }
 
-  let quota: { allowed: boolean; minute_count: number; day_count: number };
-  try {
-    quota = await reserveChatQuota(user.id, auth);
-  } catch {
-    return Response.json({ error: "ai_quota_service_unavailable" }, { status: 503, headers: cors });
-  }
-  if (!quota.allowed) {
-    const retryAfter = quota.day_count > 100 ? "86400" : "60";
-    return new Response(JSON.stringify({ error: "ai_rate_limit_exceeded", retry_after_seconds: Number(retryAfter) }), {
-      status: 429,
-      headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": retryAfter },
-    });
+  const isOwner = user.id === OWNER_ID;
+  if (!isOwner) {
+    let quota: { allowed: boolean; minute_count: number; day_count: number };
+    try {
+      quota = await reserveChatQuota(user.id, auth);
+    } catch {
+      return Response.json({ error: "ai_quota_service_unavailable" }, { status: 503, headers: cors });
+    }
+    if (!quota.allowed) {
+      const retryAfter = quota.day_count > 100 ? "86400" : "60";
+      return new Response(JSON.stringify({ error: "ai_rate_limit_exceeded", retry_after_seconds: Number(retryAfter) }), {
+        status: 429,
+        headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "Retry-After": retryAfter },
+      });
+    }
   }
 
   let upstream: Response;
@@ -107,9 +114,14 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model: OPENAI_MODEL,
         temperature: 0.6,
-        max_tokens: 800,
+        max_tokens: isOwner ? 2400 : 800,
         messages: [
-          { role: "system", content: "أنت NEXORA AI، مساعد شخصي مفيد ومحترم لمستخدمي منصة NEXORA. أجب بلغة المستخدم، وافهم العربية والدارجة الجزائرية والفرنسية والإنجليزية. ساعد في الكتابة والترجمة والتعلم والأفكار وشرح استخدام المنصة. لا تدّع تنفيذ إجراءات داخل الحساب أو المنصة، ولا تطلب كلمات المرور أو رموز التحقق أو معلومات الدفع. لا تكشف بيانات مستخدمين آخرين. اذكر حدود معرفتك بوضوح." },
+          {
+            role: "system",
+            content: isOwner
+              ? `أنت NEXORA AI OWNER، المساعد الخاص حصرياً بمالك تطبيق NEXORA. أجب بلغة المستخدم وافهم العربية والدارجة الجزائرية والفرنسية والإنجليزية. ساعد المالك في تطوير NEXORA وإدارة أقسامها، وخطط المشاريع، وتأليف الأغاني الأصلية (الكلمات، البنية، اللحن بوصف موسيقي، التوزيع، الآلات، الأداء والمكس)، وكتابة السيناريوهات والستوريبورد وخطط إنتاج الفيديو والكليبات. صلاحياتك النصية للمالك واسعة، لكن لا تدّع أنك أنشأت ملفاً صوتياً أو فيديو أو نفذت إجراءً في المنصة إلا إذا أكد نظام إنتاج فعلي نجاح العملية. حالة محرك الموسيقى: ${MUSIC_ENGINE_READY ? "مفعّل حسب إعداد الخادم" : "غير مربوط/غير مفعّل"}؛ حالة محرك الفيديو: ${VIDEO_ENGINE_READY ? "مفعّل حسب إعداد الخادم" : "غير جاهز؛ يحتاج محرك إنتاج وعاملاً وحصصاً مفعّلة"}. عندما يكون المحرك غير جاهز، قدّم التأليف والخطة النصية فقط واذكر بوضوح أن ملف الصوت أو الفيديو لم يُنتج بعد. لا تكشف الأسرار أو مفاتيح API ولا تطلب كلمات المرور أو رموز التحقق أو بيانات الدفع. لا تكشف بيانات المستخدمين الآخرين. لا تنفذ عمليات مالية أو نشر خارجي دون موافقة صريحة من المالك.`
+              : "أنت NEXORA AI، مساعد شخصي مفيد ومحترم لمستخدمي منصة NEXORA. أجب بلغة المستخدم، وافهم العربية والدارجة الجزائرية والفرنسية والإنجليزية. ساعد في الكتابة والترجمة والتعلم والأفكار وشرح استخدام المنصة. لا تدّع تنفيذ إجراءات داخل الحساب أو المنصة، ولا تطلب كلمات المرور أو رموز التحقق أو معلومات الدفع. لا تكشف بيانات مستخدمين آخرين. اذكر حدود معرفتك بوضوح.",
+          },
           ...messages,
         ],
       }),
@@ -125,5 +137,5 @@ Deno.serve(async (req: Request) => {
   if (typeof reply !== "string" || !reply.trim()) {
     return Response.json({ error: "empty_ai_response" }, { status: 502, headers: cors });
   }
-  return Response.json({ reply: reply.trim() }, { headers: { ...cors, "Cache-Control": "no-store" } });
+  return Response.json({ reply: reply.trim(), owner_mode: isOwner, media_capabilities: isOwner ? { music_generation: MUSIC_ENGINE_READY, video_render: VIDEO_ENGINE_READY } : undefined }, { headers: { ...cors, "Cache-Control": "no-store" } });
 });
