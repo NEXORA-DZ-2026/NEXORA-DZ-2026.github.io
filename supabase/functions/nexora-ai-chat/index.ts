@@ -2,17 +2,6 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const LEGACY_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const SECRET_KEYS_RAW = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
-let namedSecretKey = "";
-try {
-  const parsed = JSON.parse(SECRET_KEYS_RAW);
-  if (parsed && typeof parsed.default === "string") namedSecretKey = parsed.default;
-} catch {
-  console.error("SUPABASE_SECRET_KEYS is present but could not be parsed");
-}
-const ADMIN_API_KEY = namedSecretKey || LEGACY_SERVICE_ROLE_KEY;
-const USES_NEW_SECRET_KEY = Boolean(namedSecretKey);
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
 const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-4o-mini";
 const OWNER_ID = "3ec455f7-810c-42db-a51c-534393ba2856";
@@ -25,18 +14,14 @@ const cors = {
   "Vary": "Origin",
 };
 
-async function reserveChatQuota(userId: string) {
-  const headers: Record<string, string> = {
-    apikey: ADMIN_API_KEY,
-    "Content-Type": "application/json",
-  };
-  // New sb_secret_* keys must be sent on apikey only. Legacy service_role JWT
-  // keys continue to use the Authorization bearer header.
-  if (!USES_NEW_SECRET_KEY) headers.Authorization = `Bearer ${ADMIN_API_KEY}`;
-
+async function reserveChatQuota(userId: string, userAuthorization: string) {
   const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/nexora_reserve_ai_chat`, {
     method: "POST",
-    headers,
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: userAuthorization,
+      "Content-Type": "application/json",
+    },
     body: JSON.stringify({ p_user_id: userId }),
     signal: AbortSignal.timeout(12_000),
   });
@@ -75,9 +60,6 @@ Deno.serve(async (req: Request) => {
   if (user.id !== OWNER_ID && user.app_metadata?.nexora_verified === false) {
     return Response.json({ error: "account_verification_required" }, { status: 403, headers: cors });
   }
-  if (!ADMIN_API_KEY) {
-    return Response.json({ error: "quota_service_not_configured" }, { status: 503, headers: cors });
-  }
   if (!OPENAI_API_KEY) {
     return Response.json({ error: "ai_provider_not_configured" }, { status: 503, headers: cors });
   }
@@ -104,7 +86,7 @@ Deno.serve(async (req: Request) => {
 
   let quota: { allowed: boolean; minute_count: number; day_count: number };
   try {
-    quota = await reserveChatQuota(user.id);
+    quota = await reserveChatQuota(user.id, auth);
   } catch {
     return Response.json({ error: "ai_quota_service_unavailable" }, { status: 503, headers: cors });
   }
