@@ -8185,8 +8185,8 @@ html,body,#app,main,#homePage,#profilePage,#privacyPage,#settingsPage,#pagesPage
    save.disabled=true;status.textContent="جارٍ حفظ الشخصية وربطها بأيقونة المساعد...";
    try{
     const blob=await (await fetch(imageData)).blob();
-    const storagePath="nexora-ai/mascot.png";
-    const {error:uploadError}=await db.storage.from("public-media").upload(storagePath,blob,{contentType:blob.type||"image/png",upsert:true,cacheControl:"3600"});
+    const storagePath=currentUser.id+"/nexora-ai/mascot-"+Date.now()+".png";
+    const {error:uploadError}=await db.storage.from("public-media").upload(storagePath,blob,{contentType:blob.type||"image/png",upsert:false,cacheControl:"3600"});
     if(uploadError)throw uploadError;
     const publicResult=db.storage.from("public-media").getPublicUrl(storagePath);
     const mascotUrl=publicResult?.data?.publicUrl;
